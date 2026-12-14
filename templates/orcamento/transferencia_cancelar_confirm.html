@@ -32,13 +32,21 @@
           <td>{{ transferencia.destino.setor.sigla|default:"—" }} — {{ transferencia.destino.origem_recurso }}</td></tr>
     </table>
 
+    {% if bloqueio %}
+    <div class="alert alert-warning small mb-3">
+      <i class="bi bi-exclamation-octagon me-1"></i><strong>Cancelamento bloqueado.</strong> {{ bloqueio }}
+    </div>
+    {% endif %}
+
     <div class="d-flex gap-2">
+      {% if not bloqueio %}
       <form method="post">
         {% csrf_token %}
         <button type="submit" class="btn btn-danger btn-sm">
           <i class="bi bi-x-circle me-1"></i>Confirmar cancelamento
         </button>
       </form>
+      {% endif %}
       <a href="{% url 'transferencia_list' %}" class="btn btn-light btn-sm">Voltar</a>
     </div>
   </div>

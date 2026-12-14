@@ -3,15 +3,15 @@
 
 {% block extra_head %}
 <style>
-  .fase-em-lic  { background:#cfe2ff; color:#084298; }
+  .fase-em-lic  { background:#E3EAEF; color:#1f3240; }
   .fase-homolog { background:#d1e7dd; color:#0a3622; }
 
   /* Inline edit cells */
   .cell-edit { position: relative; cursor: pointer; min-width: 120px; }
   .cell-edit .edit-input {
     display: none; width: 100%;
-    font-family: 'Open Sans', sans-serif; font-size: .875rem;
-    border: 1px solid #86b7fe; border-radius: 4px; padding: 2px 6px;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .875rem;
+    border: 1px solid #cfd9e1; border-radius: 4px; padding: 2px 6px;
     outline: none; background: #fff;
   }
   .cell-edit:hover .display-val { text-decoration: underline dotted #adb5bd; }
@@ -26,7 +26,7 @@
     border-radius: 6px;
     border: 1px solid #b6dcc8;
     background: #e8f5ee;
-    color: #198754;
+    color: #1E6B37;
     transition: all .15s;
     text-decoration: none;
   }
@@ -39,7 +39,7 @@
     min-width: 1.18em;
     height: 1.18em;
     margin-right: .5rem;
-    color: var(--ct-primary, #465C78);
+    color: var(--ct-primary, #283E4C);
     vertical-align: -.16em;
   }
 </style>
@@ -48,7 +48,7 @@
 {% block content %}
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <span class="icon-auction-gavel licitacao-title-gavel" aria-hidden="true">
       <svg viewBox="0 0 24 24" focusable="false">
         <path d="M1 21h12v-2H1v2Zm4.25-12.93 2.83-2.83 14.14 14.15-2.83 2.82L5.25 8.07Zm7.07-7.07 5.66 5.66-2.83 2.83L9.49 3.83 12.32 1ZM3.83 9.49l5.66 5.65-2.83 2.83L1 12.31l2.83-2.82Z"/>
@@ -166,7 +166,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+          <td colspan="7" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
             <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
             Nenhuma IRP aprovada pelo CT ainda.
           </td>
@@ -212,6 +212,12 @@ function salvarPregao(pregaoPk, campo, valor) {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF},
     body: new URLSearchParams({campo, valor})
+  }).then(function (r) {
+    if (!r.ok) {
+      alert('Não foi possível salvar (erro ' + r.status + '). Recarregue a página e tente de novo.');
+      return Promise.reject(new Error('HTTP ' + r.status));
+    }
+    return r;
   });
 }
 

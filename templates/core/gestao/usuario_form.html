@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends base_tpl|default:'base_gestao.html' %}
 {% block title %}{{ titulo_pagina }} – IRP CT/UFPB{% endblock %}
 
 {% block extra_head %}
@@ -7,13 +7,13 @@
     font-size: .72rem; font-weight: 700; letter-spacing: .05em;
     text-transform: uppercase; color: #6c757d;
     padding-bottom: .4rem; border-bottom: 1px solid #dee2e6;
-    margin-bottom: 1rem; font-family: 'Open Sans', sans-serif;
+    margin-bottom: 1rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   }
-  .form-label { font-size: .875rem; font-family: 'Open Sans', sans-serif; }
+  .form-label { font-size: .875rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
   .form-control, .form-select, .form-text {
-    font-family: 'Open Sans', sans-serif; font-size: .875rem;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .875rem;
   }
-  .text-danger.small { font-family: 'Open Sans', sans-serif; }
+  .text-danger.small { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
 
   /* ── Perfil radio cards ──────────────────────────────────────── */
   .perfil-cards { display: flex; flex-direction: column; gap: .5rem; }
@@ -23,15 +23,15 @@
     border: 1.5px solid #dee2e6; border-radius: .5rem;
     padding: .65rem .9rem; cursor: pointer;
     transition: border-color .15s, background .15s;
-    font-family: 'Open Sans', sans-serif;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   }
   .perfil-card:hover:not(.perfil-disabled) { border-color: #6ea8fe; background: #f8faff; }
-  .perfil-card.perfil-selected { border-color: #0d6efd; background: #eef3ff; }
+  .perfil-card.perfil-selected { border-color: #283E4C; background: #EEF2F5; }
   .perfil-card.perfil-disabled {
     opacity: .38; cursor: not-allowed; background: #f8f9fa;
     border-color: #e2e6ea;
   }
-  .perfil-card input[type=radio] { margin-top: .15rem; flex-shrink: 0; accent-color: #0d6efd; }
+  .perfil-card input[type=radio] { margin-top: .15rem; flex-shrink: 0; accent-color: #283E4C; }
   .perfil-card .perfil-icon {
     font-size: 1.1rem; flex-shrink: 0; width: 1.4rem; text-align: center;
   }
@@ -44,14 +44,14 @@
   .perfil-card.perfil-disabled .perfil-nome { color: #adb5bd; }
 
   .setor-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem;
-                background: #e7f1ff; color: #084298; border-radius: 20px; padding: 3px 6px 3px 12px; }
+                background: #EEF2F5; color: #1f3240; border-radius: 20px; padding: 3px 6px 3px 12px; }
   .setor-chip .btn-close { font-size: .75rem; }
 </style>
 {% endblock %}
 
 {% block content %}
 <nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small" style="font-family:'Open Sans',sans-serif">
+  <ol class="breadcrumb small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     {% if modo_perfil %}
       <li class="breadcrumb-item"><a href="{% url 'irp_list' %}">Início</a></li>
     {% else %}
@@ -62,7 +62,7 @@
 </nav>
 
 <div class="d-flex align-items-center mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <i class="bi bi-person-gear me-2 text-primary"></i>{{ titulo_pagina }}
   </h4>
 </div>
@@ -99,7 +99,7 @@
             </div>
             <!-- Senha | Confirmar senha (visíveis apenas na edição pela gestão;
                  no Meu Perfil a troca é pela tela "Alterar senha") -->
-            {% if form.instance.pk and not modo_perfil %}
+            {% if form.instance.pk and not modo_perfil and 'senha' in form.fields %}
             <div class="col-md-6">
               <label class="form-label fw-semibold">{{ form.senha.label }}</label>
               {{ form.senha }}
@@ -305,7 +305,27 @@
               <span class="perfil-icon text-dark"><i class="bi bi-stars"></i></span>
               <span>
                 <div class="perfil-nome">Administrador do Sistema</div>
-                <div class="perfil-desc">Acesso total — gerencia usuários, setores, IRPs e aprovações.</div>
+                <div class="perfil-desc">Acesso total a todos os módulos — usuários, setores, IRPs e orçamento.</div>
+              </span>
+            </label>
+
+            <label class="perfil-card" data-perfil="gestor_financeiro">
+              <input type="radio" name="perfil_tipo" value="gestor_financeiro"
+                     {% if form.perfil_tipo.value == 'gestor_financeiro' %}checked{% endif %}>
+              <span class="perfil-icon" style="color:var(--vinho)"><i class="bi bi-cash-coin"></i></span>
+              <span>
+                <div class="perfil-nome">Gestor Financeiro</div>
+                <div class="perfil-desc">Registra recursos, despesas e transferências no módulo de Execução Orçamentária.</div>
+              </span>
+            </label>
+
+            <label class="perfil-card" data-perfil="ordenador_despesa">
+              <input type="radio" name="perfil_tipo" value="ordenador_despesa"
+                     {% if form.perfil_tipo.value == 'ordenador_despesa' %}checked{% endif %}>
+              <span class="perfil-icon" style="color:var(--vinho)"><i class="bi bi-pen-fill"></i></span>
+              <span>
+                <div class="perfil-nome">Ordenador de Despesa</div>
+                <div class="perfil-desc">Acompanha e autoriza a execução orçamentária.</div>
               </span>
             </label>
 
@@ -359,19 +379,19 @@
       <!-- Ações -->
       <div class="d-flex gap-2 align-items-center pb-2">
         <button type="submit" class="btn btn-primary fw-semibold"
-                style="font-family:'Open Sans',sans-serif">
+                style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
           <i class="bi bi-save me-1"></i>Salvar
         </button>
         {% if modo_perfil %}
           <a href="{% url 'irp_list' %}" class="btn btn-outline-secondary"
-             style="font-family:'Open Sans',sans-serif">Cancelar</a>
+             style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
           <a href="{% url 'password_change' %}" class="btn btn-link btn-sm text-muted ms-2"
-             style="font-family:'Open Sans',sans-serif">
+             style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
             <i class="bi bi-key me-1"></i>Alterar senha
           </a>
         {% else %}
           <a href="{% url 'gestao_usuario_list' %}" class="btn btn-outline-secondary"
-             style="font-family:'Open Sans',sans-serif">Cancelar</a>
+             style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
         {% endif %}
       </div>
     </form>

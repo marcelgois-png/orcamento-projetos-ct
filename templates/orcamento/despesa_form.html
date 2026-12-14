@@ -89,8 +89,8 @@
   font-weight: 700;
   color: #212529;
 }
-.res-saldo.is-negative { color: #dc3545; }
-.res-saldo.is-positive { color: #198754; }
+.res-saldo.is-negative { color: #7A2632; }
+.res-saldo.is-positive { color: #1E6B37; }
 
 .desp-page-header {
   display: flex;
@@ -202,7 +202,7 @@
 }
 .pdi-inline-panel {
   background: #f0faf4;
-  border-top: 2px solid #198754;
+  border-top: 2px solid #1E6B37;
   padding: .75rem 1rem;
 }
 .pdi-inline-panel .form-select {
@@ -244,7 +244,7 @@
   <div class="panel-card mb-3">
     <div class="panel-header">
       <div class="panel-title">
-        <span class="icon" style="background:#e8f0fe;color:#3b5bdb"><i class="bi bi-wallet2"></i></span>
+        <span class="icon" style="background:#EEF2F5;color:#283E4C"><i class="bi bi-wallet2"></i></span>
         <div>
           <h6 class="mb-0 fw-bold" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.05em">Recurso utilizado</h6>
           <small class="text-muted" style="font-size:.72rem;">Selecione o recurso que será debitado</small>
@@ -550,14 +550,35 @@ function totalItemLivre(row) {
   return numeroPt(row.quantidade) * numeroPt(row.valor_unitario);
 }
 
-const pdiData     = {{ pdi_json|default:'[]'|safe }};
-const pdiPerspMap = new Map(pdiData.map(p => [p.id, p]));
+// Um PDI por vigência; os vínculos usam o PDI do exercício (ano fiscal) da despesa.
+const pdisPorVigencia = {{ pdis_json|default:'[]'|safe }};
+let   pdiData     = [];
+let   pdiAtual    = null;
+const pdiPerspMap = new Map();
 const pdiObjMap   = new Map();
 const pdiIndMap   = new Map();
-pdiData.forEach(p => p.objetivos.forEach(o => {
-  pdiObjMap.set(o.id, o);
-  o.indicadores.forEach(i => pdiIndMap.set(i.id, i));
-}));
+function exercicioDaDespesa() {
+  let doRecurso = 0;
+  try { doRecurso = parseInt(estado['ano_fiscal'] || '', 10); } catch (e) { /* estado ainda não criado */ }
+  if (doRecurso) return doRecurso;
+  const d = document.getElementById('id_data_despesa');
+  return parseInt(((d && d.value) || '').slice(0, 4), 10) || ANO_ATUAL;
+}
+function carregarPdiDoExercicio() {
+  const ano = exercicioDaDespesa();
+  pdiAtual = pdisPorVigencia.find(p => ano >= p.ano_inicio && ano <= p.ano_fim) || null;
+  pdiData  = pdiAtual ? pdiAtual.perspectivas : [];
+  pdiPerspMap.clear(); pdiObjMap.clear(); pdiIndMap.clear();
+  pdiData.forEach(p => {
+    pdiPerspMap.set(p.id, p);
+    p.objetivos.forEach(o => {
+      pdiObjMap.set(o.id, o);
+      o.indicadores.forEach(i => pdiIndMap.set(i.id, i));
+    });
+  });
+  return ano;
+}
+carregarPdiDoExercicio();
 
 const camposRecurso   = ['ano_fiscal', 'setor', 'origem_recurso', 'natureza', 'rubrica'];
 const estado          = {};
@@ -935,6 +956,10 @@ function rebuildPdiSelect(sel, items, keepId) {
 
 function renderPdiPanelRow(row, colspan) {
   colspan = colspan || 9;
+  const exercicio = carregarPdiDoExercicio();
+  const pdiRotulo = pdiAtual
+    ? `${escapeHtml(pdiAtual.nome)} · exercício ${exercicio}`
+    : `Nenhum PDI cadastrado para o exercício ${exercicio} (cadastre no módulo de Gestão)`;
   const links  = row.pdi_links || [];
   const itemId = row.id !== undefined ? String(row.id) : String(row.registro_preco_item);
 
@@ -960,7 +985,7 @@ function renderPdiPanelRow(row, colspan) {
       <td colspan="${colspan}" class="p-0">
         <div class="pdi-inline-panel">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="fw-semibold small" style="color:#198754"><i class="bi bi-diagram-3 me-1"></i>Vínculos PDI deste item</span>
+            <span class="fw-semibold small" style="color:#1E6B37"><i class="bi bi-diagram-3 me-1"></i>Vínculos PDI deste item <span class="fw-normal text-muted ms-1">${pdiRotulo}</span></span>
             <button type="button" class="btn btn-xs btn-outline-secondary" data-pdi-close="${escapeHtml(itemId)}"><i class="bi bi-x-lg"></i></button>
           </div>
           <div class="mb-2">${badgesHtml}</div>

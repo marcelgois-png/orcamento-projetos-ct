@@ -72,3 +72,21 @@ def nome_curto(value):
     if len(partes) <= 2:
         return value
     return f"{partes[0]} {partes[-1]}"
+
+
+@register.filter
+def brl_curto(value):
+    """Moeda resumida para cartões: R$ 1,2 mi · R$ 350 mil · R$ 980."""
+    try:
+        v = float(value or 0)
+    except (ValueError, TypeError):
+        return 'R$ 0'
+    sinal = '−' if v < 0 else ''
+    v = abs(v)
+    if v >= 1_000_000:
+        txt = f'{v / 1_000_000:.1f}'.replace('.', ',') + ' mi'
+    elif v >= 10_000:
+        txt = f'{v / 1_000:.0f} mil'
+    else:
+        txt = f'{v:,.0f}'.replace(',', '.')
+    return f'{sinal}R$ {txt}'

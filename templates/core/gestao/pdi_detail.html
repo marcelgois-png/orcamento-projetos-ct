@@ -1,0 +1,133 @@
+{% extends 'base_gestao.html' %}
+{% block title %}{{ pdi.nome }} – Gestão – Financeiro CT{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pdi-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .persp { border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; margin-bottom: 18px; background: #fff; }
+  .persp-cab { display: flex; align-items: center; gap: 10px; background: var(--petroleo); color: #fff; padding: 10px 16px; }
+  .persp-cab .nm { font-size: 17px; font-weight: 500; flex: 1; }
+  .persp-cab .cod { font-size: 11px; font-weight: 600; letter-spacing: .06em; background: rgba(255,255,255,.18); padding: 2px 8px; border-radius: 5px; }
+  .persp-cab .btn { --bs-btn-color: #fff; --bs-btn-border-color: rgba(255,255,255,.45); --bs-btn-hover-bg: rgba(255,255,255,.18);
+                    --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #fff; }
+  .obj { border-top: 1px solid var(--linha); padding: 12px 16px; }
+  .obj:first-of-type { border-top: 0; }
+  .obj-cab { display: flex; gap: 10px; align-items: flex-start; }
+  .obj-cab .cod { flex: 0 0 auto; font-size: 12px; font-weight: 600; color: #fff; background: var(--terracota); border-radius: 5px; padding: 2px 7px; margin-top: 2px; }
+  .obj-cab .nm { flex: 1; font-weight: 600; color: var(--petroleo); font-size: 15px; }
+  .obj-cab .area { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+  .obj .desc { font-size: 13px; color: var(--texto-2); margin: 4px 0 0; }
+  .ind-tab { width: 100%; font-size: 13px; margin-top: 10px; border-collapse: separate; border-spacing: 0; }
+  .ind-tab th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3);
+                border-bottom: 2px solid var(--petroleo); padding: 6px 8px; white-space: nowrap; text-align: left; }
+  .ind-tab td { border-bottom: 1px solid var(--linha); padding: 6px 8px; vertical-align: top; }
+  .ind-tab tr:last-child td { border-bottom: 0; }
+  .ind-tab .ano { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ind-tab th.ano.atual, .ind-tab td.ano.atual { background: var(--pastel-tc); }
+  .ind-tab .cod { white-space: nowrap; color: var(--texto-3); }
+  .ind-tab .meta { color: var(--texto-2); }
+  .bt-mini { font-size: 12px; padding: 1px 7px; }
+  .tab-rola { overflow-x: auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{% url 'gestao_pdi_list' %}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Todos os PDIs</a>
+<div class="vg-cab mt-1">
+  <div>
+    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-bullseye me-2 text-primary"></i>{{ pdi.nome }}</h4>
+    <p class="vg-kicker">Exercícios {{ pdi.ano_inicio }} a {{ pdi.ano_fim }}{% if pdi.documento %} · <a href="{{ pdi.documento }}" target="_blank" rel="noopener">documento <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}{% if pdi.observacoes %}<br>{{ pdi.observacoes }}{% endif %}</p>
+  </div>
+  <div class="pdi-acoes flex-shrink-0">
+    <a href="{% url 'gestao_pdi_edit' pdi.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Editar</a>
+    <a href="{% url 'gestao_pdi_planilha' pdi.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Planilha</a>
+  </div>
+</div>
+
+<div class="vg-grade">
+  <div class="stat"><div class="v">{{ linhas|length }}</div><div class="l">Perspectivas</div></div>
+  <div class="stat"><div class="v">{{ n_obj }}</div><div class="l">Objetivos estratégicos</div></div>
+  <div class="stat"><div class="v">{{ n_ind }}</div><div class="l">Indicadores</div></div>
+  <div class="stat g"><div class="v">{{ pdi.exercicios|length }}</div><div class="l">Exercícios</div></div>
+</div>
+
+<div class="vg-cartao">
+  <div class="vg-cab">
+    <div><h3>Cadastrar</h3>
+      <div class="cap">Inclua itens um a um ou importe uma planilha com as colunas Perspectiva, Objetivo Estratégico, Indicador, Meta para o período e uma coluna por exercício ({{ pdi.ano_inicio }}…{{ pdi.ano_fim }}). Baixe a <a href="{% url 'gestao_pdi_planilha' pdi.pk %}">planilha deste PDI</a> como modelo. Itens que já existem são mantidos.</div></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <a href="{% url 'gestao_pdi_perspectiva_create' pdi.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Perspectiva</a>
+    {% if linhas %}<a href="{% url 'gestao_pdi_objetivo_create' pdi.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Objetivo</a>{% endif %}
+    {% if n_obj %}<a href="{% url 'gestao_pdi_indicador_create' pdi.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Indicador</a>{% endif %}
+    <form method="post" action="{% url 'gestao_pdi_importar' pdi.pk %}" enctype="multipart/form-data" class="d-flex gap-2 ms-md-auto">
+      {% csrf_token %}
+      <input type="file" name="arquivo" accept=".xlsx" class="form-control form-control-sm" required aria-label="Planilha do PDI">
+      <button class="btn btn-outline-secondary btn-sm text-nowrap"><i class="bi bi-upload me-1"></i>Importar</button>
+    </form>
+  </div>
+</div>
+
+{% for l in linhas %}
+<section class="persp">
+  <div class="persp-cab">
+    {% if l.persp.codigo %}<span class="cod">{{ l.persp.codigo }}</span>{% endif %}
+    <span class="nm">{{ l.persp.nome }}</span>
+    <a class="btn btn-sm bt-mini" href="{% url 'gestao_pdi_objetivo_create' pdi.pk %}?perspectiva={{ l.persp.pk }}" title="Novo objetivo nesta perspectiva"><i class="bi bi-plus-lg"></i> Objetivo</a>
+    <a class="btn btn-sm bt-mini" href="{% url 'gestao_pdi_perspectiva_edit' l.persp.pk %}" title="Editar perspectiva"><i class="bi bi-pencil"></i></a>
+    <form method="post" action="{% url 'gestao_pdi_item_delete' 'perspectiva' l.persp.pk %}" onsubmit="return confirm('Apagar a perspectiva {{ l.persp.nome|escapejs }} com todos os seus objetivos e indicadores?')">
+      {% csrf_token %}<button class="btn btn-sm bt-mini" title="Apagar perspectiva"><i class="bi bi-trash"></i></button></form>
+  </div>
+  {% for o in l.objetivos %}
+  <div class="obj">
+    <div class="obj-cab">
+      {% if o.obj.codigo %}<span class="cod">{{ o.obj.codigo }}</span>{% endif %}
+      <div class="nm">{% if o.obj.area %}<div class="area">{{ o.obj.area }}</div>{% endif %}{{ o.obj.nome }}</div>
+      <a class="btn btn-outline-secondary btn-sm bt-mini" href="{% url 'gestao_pdi_indicador_create' pdi.pk %}?objetivo={{ o.obj.pk }}" title="Novo indicador"><i class="bi bi-plus-lg"></i> Indicador</a>
+      <a class="btn btn-outline-secondary btn-sm bt-mini" href="{% url 'gestao_pdi_objetivo_edit' o.obj.pk %}" title="Editar objetivo"><i class="bi bi-pencil"></i></a>
+      <form method="post" action="{% url 'gestao_pdi_item_delete' 'objetivo' o.obj.pk %}" onsubmit="return confirm('Apagar o objetivo e os seus indicadores?')">
+        {% csrf_token %}<button class="btn btn-outline-danger btn-sm bt-mini" title="Apagar objetivo"><i class="bi bi-trash"></i></button></form>
+    </div>
+    {% if o.obj.descricao %}<p class="desc">{{ o.obj.descricao }}</p>{% endif %}
+    {% if o.indicadores %}
+    <div class="tab-rola">
+      <table class="ind-tab">
+        <thead><tr><th>Código</th><th>Indicador</th><th>Meta</th>
+          {% for a in pdi.exercicios %}<th class="ano {% if a == ano %}atual{% endif %}">{{ a }}</th>{% endfor %}<th></th></tr></thead>
+        <tbody>
+          {% for i in o.indicadores %}
+          <tr>
+            <td class="cod">{{ i.ind.codigo }}</td>
+            <td>{{ i.ind.nome }}{% if i.ind.unidade_medida %} <span class="text-muted">({{ i.ind.unidade_medida }})</span>{% endif %}</td>
+            <td class="meta">{{ i.ind.meta|default:"—" }}</td>
+            {% for m in i.metas %}<td class="ano {% if forloop.counter0|add:pdi.ano_inicio == ano %}atual{% endif %}">{{ m|default:"—" }}</td>{% endfor %}
+            <td class="text-nowrap text-end">
+              <a class="btn btn-outline-secondary btn-sm bt-mini" href="{% url 'gestao_pdi_indicador_edit' i.ind.pk %}" title="Editar indicador e metas"><i class="bi bi-pencil"></i></a>
+              <form method="post" class="d-inline" action="{% url 'gestao_pdi_item_delete' 'indicador' i.ind.pk %}" onsubmit="return confirm('Apagar o indicador e as suas metas?')">
+                {% csrf_token %}<button class="btn btn-outline-danger btn-sm bt-mini" title="Apagar indicador"><i class="bi bi-trash"></i></button></form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="small text-muted mb-0 mt-2">Nenhum indicador neste objetivo.</p>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="obj"><p class="small text-muted mb-0">Nenhum objetivo nesta perspectiva.</p></div>
+  {% endfor %}
+</section>
+{% empty %}
+<div class="vg-cartao"><p class="mb-0 text-muted">Este PDI ainda não tem perspectivas. Cadastre a primeira ou importe uma planilha.</p></div>
+{% endfor %}
+
+<div class="vg-cartao" style="border-left:4px solid var(--vinho)">
+  <h3>Apagar este PDI</h3>
+  <div class="cap">Só é possível apagar um PDI sem despesas vinculadas. Para corrigir a vigência, use Editar.</div>
+  <form method="post" action="{% url 'gestao_pdi_delete' pdi.pk %}" onsubmit="return confirm('Apagar {{ pdi.nome|escapejs }} com todas as perspectivas, objetivos, indicadores e metas?')">
+    {% csrf_token %}<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Apagar PDI</button>
+  </form>
+</div>
+{% endblock %}

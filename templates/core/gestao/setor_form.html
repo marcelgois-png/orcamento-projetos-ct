@@ -1,26 +1,26 @@
-{% extends 'base.html' %}
+{% extends 'base_gestao.html' %}
 {% block title %}{{ titulo_pagina }} – IRP CT/UFPB{% endblock %}
 
 {% block extra_head %}
 <style>
-  .form-label { font-size: .875rem; font-family: 'Open Sans', sans-serif; }
+  .form-label { font-size: .875rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
   .form-control, .form-select, .form-check-label, .form-text {
-    font-family: 'Open Sans', sans-serif; font-size: .875rem;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .875rem;
   }
-  .text-danger.small { font-family: 'Open Sans', sans-serif; }
+  .text-danger.small { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
 </style>
 {% endblock %}
 
 {% block content %}
 <nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small" style="font-family:'Open Sans',sans-serif">
+  <ol class="breadcrumb small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <li class="breadcrumb-item"><a href="{% url 'gestao_setor_list' %}">Setores</a></li>
     <li class="breadcrumb-item active">{{ titulo_pagina }}</li>
   </ol>
 </nav>
 
 <div class="d-flex align-items-center mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <i class="bi bi-diagram-3 me-2 text-primary"></i>{{ titulo_pagina }}
   </h4>
 </div>
@@ -29,7 +29,7 @@
   <div class="col-md-6 col-lg-5">
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-white py-2">
-        <span class="fw-semibold" style="font-family:'Open Sans',sans-serif;font-size:.875rem">
+        <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
           <i class="bi bi-pencil-square me-1 text-muted"></i>Dados do Setor
         </span>
       </div>
@@ -54,11 +54,11 @@
           {% endfor %}
           <div class="d-flex gap-2 mt-4 pt-2 border-top">
             <button type="submit" class="btn btn-primary fw-semibold"
-                    style="font-family:'Open Sans',sans-serif">
+                    style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
               <i class="bi bi-save me-1"></i>Salvar
             </button>
             <a href="{% url 'gestao_setor_list' %}" class="btn btn-outline-secondary"
-               style="font-family:'Open Sans',sans-serif">Cancelar</a>
+               style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
           </div>
         </form>
       </div>

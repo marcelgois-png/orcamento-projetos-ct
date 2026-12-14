@@ -7,9 +7,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
-  .dash-label { font-family:'Open Sans',sans-serif; font-size:.72rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#6c757d; }
-  .kpi-val    { font-family:'Open Sans',sans-serif; font-size:1.6rem; font-weight:700; line-height:1.1; }
-  .kpi-sub    { font-family:'Open Sans',sans-serif; font-size:.78rem; color:#6c757d; }
+  .dash-label { font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; font-size:.72rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#6c757d; }
+  .kpi-val    { font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; font-size:1.6rem; font-weight:700; line-height:1.1; }
+  .kpi-sub    { font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; font-size:.78rem; color:#6c757d; }
   .setor-raiz-row { cursor:pointer; }
   .setor-raiz-row:hover { background:#f8f9fa; }
   .sub-row { background:#fdfdfe; }
@@ -17,8 +17,8 @@
   .toggle-icon { transition:transform .2s; display:inline-block; }
   .expanded .toggle-icon { transform:rotate(90deg); }
   .pct-bar-wrap { background:#e9ecef; border-radius:4px; height:6px; min-width:50px; }
-  .pct-bar      { background:#0d6efd; border-radius:4px; height:6px; }
-  .filtro-label { font-family:'Open Sans',sans-serif; font-size:.78rem; font-weight:600; color:#6c757d; margin-bottom:2px; }
+  .pct-bar      { background:#283E4C; border-radius:4px; height:6px; }
+  .filtro-label { font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; font-size:.78rem; font-weight:600; color:#6c757d; margin-bottom:2px; }
   .filtros-sticky { position: sticky; top: var(--tb-h); z-index: 2200; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   /* card-header da tabela fica abaixo do filtro sticky */
   #card-tabela-irp .card-header { top: var(--dash-sticky-top, var(--tb-h)); }
@@ -76,7 +76,7 @@
   /* Sub-item row */
   .sub-item-row td { background-color: #fafbfc; }
   .irp-header-row { cursor: pointer; }
-  .irp-header-row:hover td { background-color: #f0f4ff !important; }
+  .irp-header-row:hover td { background-color: #EEF2F5 !important; }
   .toggle-icon { transition: transform .2s; display: inline-block; }
   .expanded .toggle-icon { transform: rotate(90deg); }
 
@@ -86,35 +86,35 @@
     border-color: #dee2e6; background: #fff; gap: 4px; cursor: text;
   }
   .ts-dash.ts-wrapper.focus .ts-control {
-    border-color: #86b7fe; box-shadow: 0 0 0 .2rem rgba(13,110,253,.15);
+    border-color: #cfd9e1; box-shadow: 0 0 0 .2rem rgba(40,62,76,.15);
   }
   .ts-dash.ts-wrapper .ts-control input {
-    font-size: .82rem; font-family: 'Open Sans', sans-serif;
+    font-size: .82rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   }
   .ts-dash .ts-control .item {
-    background: #e7f1ff; color: #0d6efd; border: 1px solid #c7d8fc;
+    background: #EEF2F5; color: #283E4C; border: 1px solid #cfd9e1;
     border-radius: 4px; font-size: .72rem; font-weight: 600; padding: 1px 5px;
   }
   .ts-dash .ts-control .item .remove {
-    color: #0d6efd; border-left: 1px solid #c7d8fc; margin-left: 4px; padding-left: 4px;
+    color: #283E4C; border-left: 1px solid #cfd9e1; margin-left: 4px; padding-left: 4px;
   }
   .ts-dash .ts-dropdown {
-    font-family: 'Open Sans', sans-serif; font-size: .82rem;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .82rem;
     border-color: #dee2e6; border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0,0,0,.1);
   }
   .ts-dash .ts-dropdown .option { padding: 6px 12px; }
-  .ts-dash .ts-dropdown .option.active { background: #e7f1ff; color: #0d6efd; }
-  .ts-dash .ts-dropdown .option.selected { background: #f0f4ff; color: #0a58ca; font-weight: 600; }
+  .ts-dash .ts-dropdown .option.active { background: #EEF2F5; color: #283E4C; }
+  .ts-dash .ts-dropdown .option.selected { background: #EEF2F5; color: #1f3240; font-weight: 600; }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <i class="bi bi-bar-chart-fill me-2 text-primary"></i>Painel de Controle de IRPs
   </h4>
-  <span class="badge bg-secondary" style="font-family:'Open Sans',sans-serif">Acesso público</span>
+  <span class="badge bg-secondary" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Acesso público</span>
 </div>
 
 <!-- ── Filtros ─────────────────────────────────────────────────────────────── -->
@@ -193,10 +193,10 @@
 
         <!-- Botões Filtrar e Limpar -->
         <div class="col-12 col-md-4 d-flex gap-2">
-          <button type="submit" class="btn btn-primary btn-sm fw-semibold flex-grow-1" style="font-family:'Open Sans',sans-serif; height: 31px;">
+          <button type="submit" class="btn btn-primary btn-sm fw-semibold flex-grow-1" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; height: 31px;">
             <i class="bi bi-funnel me-1"></i>Filtrar
           </button>
-          <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm flex-grow-1" style="font-family:'Open Sans',sans-serif; height: 31px; display: inline-flex; align-items: center; justify-content: center;">
+          <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm flex-grow-1" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; height: 31px; display: inline-flex; align-items: center; justify-content: center;">
             <i class="bi bi-x-lg me-1"></i>Limpar
           </a>
         </div>
@@ -278,7 +278,7 @@
           <canvas id="grafico-setores-dash"></canvas>
         </div>
       </div>
-      <div class="card-footer bg-white border-top-0 pt-0 pb-2 px-3" style="font-size:.68rem;color:#6c757d;font-family:'Open Sans',sans-serif">
+      <div class="card-footer bg-white border-top-0 pt-0 pb-2 px-3" style="font-size:.68rem;color:#6c757d;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
         <i class="bi bi-info-circle me-1"></i>Valores intencionados pelos solicitantes — podem diferir dos valores homologados pela chefia.
       </div>
     </div>
@@ -295,7 +295,7 @@
           <canvas id="grafico-solicitante"></canvas>
         </div>
       </div>
-      <div class="card-footer bg-white border-top-0 pt-0 pb-2 px-3" style="font-size:.68rem;color:#6c757d;font-family:'Open Sans',sans-serif">
+      <div class="card-footer bg-white border-top-0 pt-0 pb-2 px-3" style="font-size:.68rem;color:#6c757d;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
         <i class="bi bi-info-circle me-1"></i>Valores intencionados pelos solicitantes — podem diferir dos valores homologados pela chefia.
       </div>
     </div>
@@ -306,10 +306,10 @@
 <div class="card border-0 shadow-sm" id="card-tabela-irp">
   <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center sticky-top"
        style="z-index: 1999; box-shadow: 0 2px 4px rgba(0,0,0,.05);">
-    <span class="fw-semibold" style="font-family:'Open Sans',sans-serif;font-size:.875rem">
+    <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
       <i class="bi bi-table me-1 text-muted"></i>Resumo de intenções por IRP
     </span>
-    <span class="text-muted small" style="font-family:'Open Sans',sans-serif">
+    <span class="text-muted small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
       <i class="bi bi-chevron-right me-1 opacity-50"></i>Clique em uma IRP para expandir os itens
     </span>
   </div>
@@ -393,7 +393,7 @@
           {% endfor %}
           {% empty %}
           <tr>
-            <td colspan="6" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+            <td colspan="6" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
               <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
               Nenhuma intenção registrada.
             </td>
@@ -421,7 +421,7 @@
       </table>
     </div>
     <!-- Rodapé informativo -->
-    <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Open Sans',sans-serif;color:#6c757d">
+    <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#6c757d">
       <i class="bi bi-info-circle me-1"></i>
       Passe o cursor sobre a <strong>descrição do item</strong> para ver o texto completo.
     </div>
@@ -429,7 +429,7 @@
 </div>
 
 {% else %}
-<div class="alert alert-secondary border-0 shadow-sm" style="font-family:'Open Sans',sans-serif">
+<div class="alert alert-secondary border-0 shadow-sm" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
   <i class="bi bi-inbox me-1"></i>
   Nenhuma intenção registrada para os filtros selecionados.
 </div>
@@ -628,7 +628,7 @@ if (wrapSol) {
         datasets: [{
           label: 'R$ Intencionado',
           data: solValues,
-          backgroundColor: '#4C7FA5',
+          backgroundColor: '#55697A',
           borderRadius: 0,
           barThickness: 28,
         }]
@@ -670,7 +670,7 @@ document.querySelectorAll('select.ts-dash').forEach(function(el) {
     placeholder: placeholders[el.id] || 'Selecione...',
     selectOnTab: true,
     onInitialize: function() {
-      this.wrapper.style.fontFamily = "'Open Sans', sans-serif";
+      this.wrapper.style.fontFamily = "'Source Sans 3', 'Segoe UI', Arial, sans-serif";
       this.wrapper.style.fontSize = '.875rem';
       if (placeholders[el.id]) this.control_input.placeholder = placeholders[el.id];
     },

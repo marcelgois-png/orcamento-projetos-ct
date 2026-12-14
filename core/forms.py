@@ -2,12 +2,14 @@ import datetime
 
 from django import forms
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone as tz
 
 from .models import (Setor, PerfilUsuario, IRP, Item,
                      TIPO_SETOR_CHOICES, TIPOS_SETOR_SEM_RESPOSTA,
-                     PERFIL_POR_TIPO_SETOR, PERFIL_TIPO_CHOICES)
+                     PERFIL_POR_TIPO_SETOR, PERFIL_POR_TIPO_COMPLETO, PERFIL_TIPO_CHOICES)
 from .rubricas import rubrica_choices
+from .acesso import e_gestor_pleno, perfis_atribuiveis
 
 
 def _setor_qs():
@@ -134,6 +136,16 @@ def _validar_foto(foto):
         ext = foto.name.rsplit('.', 1)[-1].lower() if '.' in foto.name else ''
         if ext not in ('jpg', 'jpeg', 'png', 'gif', 'webp'):
             raise forms.ValidationError('Formato inválido. Use JPG, PNG, GIF ou WebP.')
+        # Confere o conteúdo, não só a extensão (assinatura do arquivo)
+        pos = foto.tell() if hasattr(foto, 'tell') else 0
+        foto.seek(0)
+        cabeca = foto.read(12)
+        foto.seek(pos)
+        e_imagem = (cabeca.startswith(b'\xff\xd8\xff') or cabeca.startswith(b'\x89PNG\r\n\x1a\n')
+                    or cabeca[:6] in (b'GIF87a', b'GIF89a')
+                    or (cabeca[:4] == b'RIFF' and cabeca[8:12] == b'WEBP'))
+        if not e_imagem:
+            raise forms.ValidationError('O arquivo não é uma imagem válida. Use JPG, PNG, GIF ou WebP.')
     return foto
 
 
@@ -294,8 +306,15 @@ class UsuarioForm(forms.ModelForm):
         com_setores_adicionais = kwargs.pop('com_setores_adicionais', False)
         # Perfis permitidos por tipo de setor. O módulo Orçamento passa um mapa
         # que inclui também os perfis financeiros.
-        self._perfil_por_tipo = kwargs.pop('perfil_por_tipo', PERFIL_POR_TIPO_SETOR)
+        self._perfil_por_tipo = kwargs.pop('perfil_por_tipo', PERFIL_POR_TIPO_COMPLETO)
+        # Quem está usando o formulário: define o que pode ser atribuído.
+        self._ator = kwargs.pop('ator', None)
         super().__init__(*args, **kwargs)
+        # Só o gestor pleno (superusuário ou Administrador) define senha de terceiros;
+        # os demais usam o link de redefinição enviado por e-mail.
+        if not e_gestor_pleno(self._ator):
+            del self.fields['senha']
+            del self.fields['senha2']
         self.fields['setor'].queryset = _setor_qs()
         if com_setores_adicionais:
             self.fields['setores_adicionais'].queryset = (
@@ -307,8 +326,9 @@ class UsuarioForm(forms.ModelForm):
                 )
         else:
             del self.fields['setores_adicionais']
-        # email is always required
-        self.fields['email'].required = True
+        # E-mail obrigatório só na criação pela gestão (o link de ativação vai por e-mail).
+        # Contas importadas do inventário não têm e-mail e precisam poder ser editadas.
+        self.fields['email'].required = not self.instance.pk
         # perfil_tipo is always required
         self.fields['perfil_tipo'].required = True
         # email2 required when creating a new user
@@ -337,13 +357,13 @@ class UsuarioForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
 
-        # E-mail obrigatório sempre
-        email = cleaned.get('email', '').strip()
-        if not email:
+        # E-mail obrigatório na criação
+        email = (cleaned.get('email') or '').strip()
+        if not email and not self.instance.pk:
             self.add_error('email', 'O e-mail é obrigatório.')
 
         # E-mail de confirmação: obrigatório na criação, opcional na edição
-        email2 = cleaned.get('email2', '').strip()
+        email2 = (cleaned.get('email2') or '').strip()
         if not self.instance.pk and not email2:
             self.add_error('email2', 'Confirme o e-mail.')
         elif email and email2 and email.lower() != email2.lower():
@@ -354,6 +374,23 @@ class UsuarioForm(forms.ModelForm):
         senha2 = cleaned.get('senha2', '')
         if senha and senha != senha2:
             self.add_error('senha2', 'As senhas não coincidem.')
+        elif senha:
+            try:
+                validate_password(senha, self.instance if self.instance.pk else None)
+            except forms.ValidationError as e:
+                self.add_error('senha', e)
+
+        perfil_novo = cleaned.get('perfil_tipo')
+        perfil_atual = self._perfil.perfil_tipo if (self.instance.pk and self._perfil) else None
+        if self._ator and perfil_novo and perfil_novo != perfil_atual:
+            if perfil_novo == 'admin' and not e_gestor_pleno(self._ator):
+                self.add_error('perfil_tipo', 'Somente um administrador pode atribuir o perfil Administrador.')
+            elif perfil_novo not in perfis_atribuiveis(self._ator):
+                rotulo = dict(PERFIL_TIPO_CHOICES).get(perfil_novo, perfil_novo)
+                self.add_error('perfil_tipo', f'Você não pode atribuir o perfil "{rotulo}". Peça a um administrador.')
+        if (self._ator and self.instance.pk and self.instance.pk == self._ator.pk
+                and self._perfil and perfil_novo and perfil_novo != self._perfil.perfil_tipo):
+            self.add_error('perfil_tipo', 'Você não pode alterar o seu próprio perfil de acesso.')
 
         setor = cleaned.get('setor')
         perfil_tipo = cleaned.get('perfil_tipo')

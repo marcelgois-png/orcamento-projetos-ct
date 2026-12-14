@@ -14,14 +14,14 @@
     flex-shrink: 0;
   }
   .irp-acao-disabled  { color: #adb5bd; border-color: #dee2e6; background: #f8f9fa; cursor: not-allowed; opacity: .55; }
-  .irp-acao-hom       { color: #198754; border-color: #b6dcc8; background: #e8f5ee; }
+  .irp-acao-hom       { color: #1E6B37; border-color: #b6dcc8; background: #e8f5ee; }
   .irp-acao-hom:hover { background: #d1ece0; border-color: #86c5a5; color: #135f3c; }
   .irp-acao-hom-done  { color: #0a3622; border-color: #a3cfbb; background: #d1e7dd; }
-  .irp-acao-ver       { color: #0d6efd; border-color: #c7d8fc; background: #eef3ff; }
-  .irp-acao-ver:hover { background: #dce8ff; border-color: #9bbcfb; color: #0a58ca; }
+  .irp-acao-ver       { color: #283E4C; border-color: #cfd9e1; background: #EEF2F5; }
+  .irp-acao-ver:hover { background: #dce8ff; border-color: #9bbcfb; color: #1f3240; }
   .irp-acao-reabrir       { color: #6c757d; border-color: #ced4da; background: #f8f9fa; }
   .irp-acao-reabrir:hover { background: #e9ecef; border-color: #adb5bd; color: #495057; }
-  .irp-acao-enc       { color: #6f42c1; border-color: #d8c6f5; background: #f3eeff; }
+  .irp-acao-enc       { color: #7A2632; border-color: #e4c3c9; background: #F7ECEE; }
   .irp-acao-enc:hover { background: #e9dffd; border-color: #b39ae8; color: #5a32a3; }
   .irp-acao-enc-done  { color: #5a32a3; border-color: #c4aef0; background: #ede5fd; }
 </style>
@@ -30,7 +30,7 @@
 {% block content %}
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <i class="bi bi-check2-circle me-2 text-primary"></i>Homologações
     {% if is_admin_view %}
     <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-medium fs-6 ms-2" style="font-size: .65rem !important; vertical-align: middle;">ADMIN</span>
@@ -52,7 +52,7 @@
   <div class="input-group input-group-sm" style="max-width:320px">
     <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
     <input type="text" id="busca-hom" class="form-control border-start-0 ps-0"
-           placeholder="Filtrar por título..." style="font-family:'Open Sans',sans-serif">
+           placeholder="Filtrar por título..." style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
   </div>
   <select id="filtro-status" class="ts-filtro" multiple placeholder="Todas as fases">
     <option value="em_cadastro">Em cadastro</option>
@@ -61,7 +61,7 @@
     <option value="encerrada">Encerrada</option>
   </select>
   <button type="button" id="btn-limpar" class="btn btn-sm btn-outline-secondary d-none"
-          style="font-family:'Open Sans',sans-serif" onclick="limpar()">
+          style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif" onclick="limpar()">
     <i class="bi bi-x-lg me-1"></i>Limpar
   </button>
 </div>
@@ -178,7 +178,7 @@
         {% endwith %}
         {% empty %}
         <tr>
-          <td colspan="6" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+          <td colspan="6" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
             <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
             Nenhuma IRP disponível para homologação.
           </td>

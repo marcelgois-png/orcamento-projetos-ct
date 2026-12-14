@@ -1,0 +1,90 @@
+{% extends 'base_gestao.html' %}
+{% block title %}Senhas e acesso – Gestão – Financeiro CT{% endblock %}
+
+{% block extra_head %}
+<style>
+  .ges-kicker { color: var(--texto-2); margin: -4px 0 14px; }
+  .filtro-sit { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .filtro-sit button { border: 1px solid var(--borda); background: #fff; border-radius: 20px; padding: 4px 14px; font-size: 13px; color: var(--texto-2); }
+  .filtro-sit button[aria-pressed="true"] { background: var(--pastel-tc); border-color: var(--terracota); color: var(--terracota); font-weight: 600; }
+  .tabwrap { overflow: auto; max-height: min(64vh, 620px); border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
+  table.q { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  table.q th { position: sticky; top: 0; z-index: 2; background: #fff; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-3); padding: 10px 12px; border-bottom: 2px solid var(--petroleo); }
+  table.q td { padding: 9px 12px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+  table.q tbody tr:hover td { background: var(--pastel-az); }
+  .sit { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; border-radius: 5px; padding: 2px 8px; white-space: nowrap; }
+  .sit-ativa { background: #E3F0E9; color: #1E6B37; }
+  .sit-primeiro { background: var(--pastel-tc); color: var(--terracota); }
+  .sit-aguardando { background: var(--cinza-claro); color: var(--texto-2); }
+  .sit-desativada { background: var(--pastel-vi); color: var(--vinho); }
+</style>
+{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-key me-2 text-primary"></i>Senhas e acesso</h4>
+<p class="ges-kicker">Ninguém digita a senha de outra pessoa. Contas importadas do inventário entram com o SIAPE e a
+  senha inicial (SIAPE + primeiro nome) e criam a própria senha no primeiro acesso. Para quem tem e-mail cadastrado,
+  o sistema também envia um link, válido por 24 horas, para ativar a conta ou criar uma senha nova.</p>
+
+<div class="filtro-sit" role="group" aria-label="Filtrar por situação">
+  <button type="button" data-sit="" aria-pressed="true">Todas ({{ linhas|length }})</button>
+  <button type="button" data-sit="ativa" aria-pressed="false">Ativas ({{ cont.ativa }})</button>
+  <button type="button" data-sit="primeiro" aria-pressed="false">Primeiro acesso pendente ({{ cont.primeiro }})</button>
+  <button type="button" data-sit="aguardando" aria-pressed="false">Aguardando ativação ({{ cont.aguardando }})</button>
+  <button type="button" data-sit="desativada" aria-pressed="false">Desativadas ({{ cont.desativada }})</button>
+  <input type="search" id="busca" class="form-control form-control-sm ms-auto" style="width:240px" placeholder="Buscar nome, login ou e-mail">
+</div>
+
+<div class="tabwrap">
+  <table class="q">
+    <thead><tr><th>Servidor</th><th>Login</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr data-sit="{{ l.situacao }}" data-busca="{{ l.nome|lower }} {{ l.u.username|lower }} {{ l.u.email|lower }}">
+        <td><strong>{{ l.nome }}</strong>{% if l.setor %}<div class="text-muted small">{{ l.setor.sigla|default:l.setor.nome }}</div>{% endif %}</td>
+        <td class="col-login">{{ l.u.username }}<div class="text-muted small">{{ l.u.email }}</div></td>
+        <td>{{ l.perfil }}</td>
+        <td><span class="sit sit-{{ l.situacao }}">{% if l.situacao == 'ativa' %}Ativa{% elif l.situacao == 'primeiro' %}Senha inicial{% elif l.situacao == 'aguardando' %}Aguardando ativação{% else %}Desativada{% endif %}</span></td>
+        <td class="text-nowrap">{{ l.u.last_login|date:"d/m/Y H:i"|default:"Nunca entrou" }}</td>
+        <td class="text-end text-nowrap">
+          {% if l.pode %}
+            {% if l.situacao == 'desativada' %}
+            <form method="post" action="{% url 'gestao_usuario_toggle_ativo' l.u.pk %}" class="d-inline">{% csrf_token %}
+              <input type="hidden" name="voltar" value="gestao_acesso">
+              <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reativar</button>
+            </form>
+            {% elif l.u.email %}
+            <form method="post" action="{% url 'gestao_enviar_link' l.u.pk %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-envelope me-1"></i>{% if l.situacao == 'aguardando' %}Reenviar ativação{% else %}Enviar link de senha{% endif %}
+              </button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const botoes = document.querySelectorAll('.filtro-sit button');
+  const busca = document.getElementById('busca');
+  let sit = new URLSearchParams(location.search).get('situacao') || '';
+  function aplicar() {
+    const q = busca.value.trim().toLowerCase();
+    botoes.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sit === sit)));
+    document.querySelectorAll('tbody tr').forEach(tr => {
+      tr.hidden = (sit && tr.dataset.sit !== sit) || (q && !tr.dataset.busca.includes(q));
+    });
+  }
+  botoes.forEach(b => b.addEventListener('click', () => { sit = b.dataset.sit; aplicar(); }));
+  busca.addEventListener('input', aplicar);
+  aplicar();
+})();
+</script>
+{% endblock %}

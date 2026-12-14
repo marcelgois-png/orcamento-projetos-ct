@@ -92,16 +92,16 @@
   th.sortable { cursor: pointer; user-select: none; }
   th.sortable:hover { background-color: #e9ecef; }
   th.sortable .sort-icon { font-size: .6rem; opacity: .35; margin-left: 3px; }
-  th.sortable.asc  .sort-icon::after { content: '▲'; opacity: 1; color: #0d6efd; }
-  th.sortable.desc .sort-icon::after { content: '▼'; opacity: 1; color: #0d6efd; }
+  th.sortable.asc  .sort-icon::after { content: '▲'; opacity: 1; color: #283E4C; }
+  th.sortable.desc .sort-icon::after { content: '▼'; opacity: 1; color: #283E4C; }
   th.sortable:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
 
   /* ── Inline edit preço ───────────────────────────────────────────────── */
   .cell-preco { cursor: pointer; }
   .cell-preco .edit-input {
     display: none; width: 100%; text-align: right;
-    font-family: 'Open Sans', sans-serif; font-size: .72rem;
-    border: 1px solid #86b7fe; border-radius: 4px; padding: 2px 6px; outline: none;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .72rem;
+    border: 1px solid #cfd9e1; border-radius: 4px; padding: 2px 6px; outline: none;
   }
   .cell-preco:hover .display-val { text-decoration: underline dotted #adb5bd; }
   .cell-preco.editing .display-val { display: none; }
@@ -110,7 +110,7 @@
 
   /* ── Situação select ─────────────────────────────────────────────────── */
   .situacao-select {
-    font-family: 'Open Sans', sans-serif !important;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif !important;
     font-size: .68rem !important;
     padding: 2px 4px !important;
   }
@@ -143,7 +143,7 @@
   }
   
   .status-pregao-select.situ-licitado   { background-color: #d1e7dd; color: #0a3622; border-color: #a3cfbb; }
-  .status-pregao-select.situ-em-lic       { background-color: #cfe2ff; color: #084298; border-color: #b6d4fe; }
+  .status-pregao-select.situ-em-lic       { background-color: #E3EAEF; color: #1f3240; border-color: #b6d4fe; }
   .status-pregao-select.situ-preparacao { background-color: #fff3cd; color: #664d03; border-color: #ffecb5; }
   
   .status-pregao-select:hover {
@@ -160,8 +160,8 @@
   .item-situ-nao-lic { background: #f5f5f5; color: #595959; border: 1px solid #d9d9d9; }
 
   .status-pregao-select:focus {
-    border-color: #86b7fe;
-    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    border-color: #cfd9e1;
+    box-shadow: 0 0 0 0.25rem rgba(40,62,76, 0.25);
     outline: none;
   }
   
@@ -187,8 +187,8 @@
   }
   
   /* Status-dependent border indicators (optional, to keep status clear) */
-  .status-pregao-select.situ-licitado   { border-left: 5px solid #198754; }
-  .status-pregao-select.situ-em-lic       { border-left: 5px solid #0d6efd; }
+  .status-pregao-select.situ-licitado   { border-left: 5px solid #1E6B37; }
+  .status-pregao-select.situ-em-lic       { border-left: 5px solid #283E4C; }
   .status-pregao-select.situ-preparacao { border-left: 5px solid #ffc107; }
 </style>
 {% endblock %}
@@ -197,14 +197,14 @@
 
 <!-- Título (mesmo padrão da lista) -->
 <div class="mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif; display:flex; align-items:center; gap:8px;">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; display:flex; align-items:center; gap:8px;">
     <i class="bi bi-send-check text-primary"></i>Licitações
   </h4>
 </div>
 
 <!-- Badge IRP (mesmo estilo da homologação) -->
 <div class="mb-4">
-  <div style="display:inline-flex; align-items:center; gap:12px; font-family:'Open Sans',sans-serif;
+  <div style="display:inline-flex; align-items:center; gap:12px; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;
               border-radius:8px; padding:8px 18px; background:var(--ct-primary); color:#fff;
               box-shadow:0 2px 4px rgba(0,0,0,.1)">
     <span class="text-uppercase fw-bold" style="font-size:.72rem; letter-spacing:.12em">IRP</span>
@@ -218,7 +218,7 @@
 </div>
 
 <!-- Linha de informações -->
-<div class="mb-4 d-flex flex-wrap align-items-center gap-4" style="font-size:.875rem; font-family:'Open Sans',sans-serif; color:#495057">
+<div class="mb-4 d-flex flex-wrap align-items-center gap-4" style="font-size:.875rem; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; color:#495057">
   <div class="d-flex align-items-center gap-2">
     <span class="fw-bold text-dark" style="font-size: .85rem;">Status:</span>
     <div id="container-status-pregao" class="d-flex align-items-center gap-2">
@@ -253,10 +253,10 @@
 <div class="card border-0 shadow-sm mb-4" id="card-tabela-lic">
   <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 sticky-top"
        style="top: var(--tb-h); z-index: 1999; box-shadow: 0 2px 4px rgba(0,0,0,.05);">
-    <span class="fw-semibold" style="font-family:'Open Sans',sans-serif;font-size:.875rem">
+    <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
       <i class="bi bi-list-ul me-1 text-muted"></i>Itens da Licitação — {{ itens_data|length }} item(ns)
     </span>
-    <span class="text-muted small fw-normal" style="font-family:'Open Sans',sans-serif">
+    <span class="text-muted small fw-normal" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
       Clique em <span class="badge" style="background:#fffbe6;color:#664d03;border:1px solid #ffc107;font-size:.7rem">Preço Licitado</span> para editar · Enter para salvar
     </span>
   </div>
@@ -333,7 +333,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="8" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+            <td colspan="8" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
               <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
               Nenhum item cadastrado.
             </td>
@@ -361,7 +361,7 @@
     </div>
 
     <!-- Rodapé informativo -->
-    <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Open Sans',sans-serif;color:#6c757d">
+    <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#6c757d">
       <i class="bi bi-info-circle me-1"></i>
       Passe o cursor sobre a <strong>descrição</strong> para ver o texto completo.
       <span class="text-muted ms-3">* Preço de referência (preço licitado não confirmado)</span>
@@ -488,6 +488,12 @@ function salvarItem(itemPk, campo, valor) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
     body: new URLSearchParams({ campo, valor })
+  }).then(function (r) {
+    if (!r.ok) {
+      alert('Não foi possível salvar (erro ' + r.status + '). Recarregue a página e tente de novo.');
+      return Promise.reject(new Error('HTTP ' + r.status));
+    }
+    return r;
   });
 }
 
@@ -496,6 +502,12 @@ function salvarPregao(pregaoPk, campo, valor) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
     body: new URLSearchParams({ campo, valor })
+  }).then(function (r) {
+    if (!r.ok) {
+      alert('Não foi possível salvar (erro ' + r.status + '). Recarregue a página e tente de novo.');
+      return Promise.reject(new Error('HTTP ' + r.status));
+    }
+    return r;
   });
 }
 

@@ -1,0 +1,86 @@
+{% extends 'base_gestao.html' %}
+{% block title %}PDI – Gestão – Financeiro CT{% endblock %}
+
+{% block extra_head %}
+<style>
+  .ex-faixa { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .ex { min-width: 92px; border-radius: 10px; padding: 8px 12px; border: 1px solid var(--borda); background: #fff; text-decoration: none; color: var(--texto); }
+  .ex .a { font-size: 18px; font-weight: 600; color: var(--petroleo); line-height: 1.1; }
+  .ex .p { font-size: 12px; color: var(--texto-3); white-space: nowrap; }
+  .ex.com { border-left: 4px solid var(--petroleo); }
+  .ex.sem { border-style: dashed; background: transparent; }
+  .ex.sem .a { color: var(--texto-3); }
+  .ex.atual { box-shadow: 0 0 0 2px var(--terracota); }
+  a.ex:hover { border-color: var(--petroleo); }
+  .pdi-cart { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center;
+              background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--petroleo);
+              border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; text-decoration: none; color: var(--texto); }
+  .pdi-cart:hover { box-shadow: 0 4px 12px rgba(28,36,49,.10); color: var(--texto); }
+  .pdi-cart h3 { font-size: 18px; font-weight: 500; color: var(--petroleo); margin: 0; }
+  .pdi-cart .vig { font-size: 13px; color: var(--texto-2); }
+  .pdi-cart .nums { display: flex; gap: 18px; font-size: 13px; color: var(--texto-3); }
+  .pdi-cart .nums b { color: var(--petroleo); font-size: 16px; font-weight: 600; margin-right: 3px; }
+  .of { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+  .of:last-child { border-bottom: 0; }
+  .of .t { flex: 1; min-width: 220px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="vg-cab">
+  <div>
+    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-bullseye me-2 text-primary"></i>PDI</h4>
+    <p class="vg-kicker">Planos de Desenvolvimento Institucional da UFPB e os exercícios em que cada um vale. As despesas de um exercício se vinculam às perspectivas, objetivos e indicadores do PDI daquele ano.</p>
+  </div>
+  <a href="{% url 'gestao_pdi_create' %}" class="btn btn-primary btn-sm flex-shrink-0"><i class="bi bi-plus-lg me-1"></i>Novo PDI</a>
+</div>
+
+<div class="vg-cartao">
+  <h3>Exercícios</h3>
+  <div class="cap">Cada exercício (ano fiscal) tem um único PDI. O exercício atual está destacado.</div>
+  <div class="ex-faixa">
+    {% for e in exercicios %}
+      {% if e.pdi %}
+      <a class="ex com {% if e.atual %}atual{% endif %}" href="{% url 'gestao_pdi_detail' e.pdi.pk %}" title="{{ e.pdi.nome }}">
+        <div class="a">{{ e.ano }}</div><div class="p">{{ e.pdi.ano_inicio }}–{{ e.pdi.ano_fim }}</div></a>
+      {% else %}
+      <a class="ex sem {% if e.atual %}atual{% endif %}" href="{% url 'gestao_pdi_create' %}" title="Sem PDI: cadastrar">
+        <div class="a">{{ e.ano }}</div><div class="p">sem PDI</div></a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if sem_pdi_atual %}
+  <div class="alert alert-warning mb-0 py-2"><i class="bi bi-exclamation-triangle me-1"></i>O exercício {{ ano }} ainda não tem PDI. Sem ele, as despesas de {{ ano }} não podem ser vinculadas ao planejamento.</div>
+  {% endif %}
+</div>
+
+{% for p in pdis %}
+<a class="pdi-cart" href="{% url 'gestao_pdi_detail' p.pk %}">
+  <div>
+    <h3>{{ p.nome }}</h3>
+    <div class="vig">Exercícios {{ p.ano_inicio }} a {{ p.ano_fim }}{% if p.ano_inicio <= ano and ano <= p.ano_fim %} · <strong style="color:var(--terracota)">vigente</strong>{% endif %}</div>
+  </div>
+  <i class="bi bi-chevron-right" style="color:var(--texto-3)"></i>
+  <div class="nums">
+    <span><b>{{ p.n_persp }}</b>perspectivas</span><span><b>{{ p.n_obj }}</b>objetivos</span><span><b>{{ p.n_ind }}</b>indicadores</span>
+  </div>
+</a>
+{% empty %}
+<div class="vg-cartao"><p class="mb-0 text-muted">Nenhum PDI cadastrado ainda. Comece por um documento oficial abaixo ou por <a href="{% url 'gestao_pdi_create' %}">Novo PDI</a>.</p></div>
+{% endfor %}
+
+{% if oficiais %}
+<div class="vg-cartao mt-3">
+  <h3>Documentos oficiais da UFPB</h3>
+  <div class="cap">Estrutura extraída dos documentos publicados pela UFPB: perspectivas, objetivos estratégicos, indicadores e metas por exercício. Depois de cadastrar, confira e ajuste o que for preciso.</div>
+  {% for d in oficiais %}
+  <div class="of">
+    <div class="t"><strong>{{ d.nome }}</strong><br><span class="text-muted small">Exercícios {{ d.ano_inicio }}–{{ d.ano_fim }} · {{ d.n_perspectivas }} perspectivas, {{ d.n_objetivos }} objetivos, {{ d.n_indicadores }} indicadores</span></div>
+    <form method="post" action="{% url 'gestao_pdi_oficial' d.chave %}">{% csrf_token %}
+      <button class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Cadastrar este PDI</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

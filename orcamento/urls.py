@@ -1,29 +1,19 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 
 urlpatterns = [
+    # O cadastro do PDI fica no módulo de Gestão
+    path('pdi/', RedirectView.as_view(pattern_name='gestao_pdi_list', permanent=False), name='pdi_perspectiva_list'),
     # Dashboard público (sem login)
     path('dashboard/', views.orcamento_dashboard, name='orcamento_dashboard'),
 
     # Painel interno
     path('', views.orcamento_home, name='orcamento_home'),
 
-    # PDI — tree view unificada + formulários
-    path('pdi/', views.pdi_perspectiva_list, name='pdi_perspectiva_list'),
-    path('pdi/perspectivas/criar/', views.pdi_perspectiva_create, name='pdi_perspectiva_create'),
-    path('pdi/perspectivas/<int:pk>/editar/', views.pdi_perspectiva_edit, name='pdi_perspectiva_edit'),
-    path('pdi/perspectivas/<int:pk>/excluir/', views.pdi_perspectiva_delete, name='pdi_perspectiva_delete'),
 
-    path('pdi/objetivos/criar/', views.pdi_objetivo_create, name='pdi_objetivo_create'),
-    path('pdi/objetivos/<int:pk>/editar/', views.pdi_objetivo_edit, name='pdi_objetivo_edit'),
-    path('pdi/objetivos/<int:pk>/excluir/', views.pdi_objetivo_delete, name='pdi_objetivo_delete'),
 
-    path('pdi/indicadores/criar/', views.pdi_indicador_create, name='pdi_indicador_create'),
-    path('pdi/indicadores/<int:pk>/editar/', views.pdi_indicador_edit, name='pdi_indicador_edit'),
-    path('pdi/indicadores/<int:pk>/excluir/', views.pdi_indicador_delete, name='pdi_indicador_delete'),
 
-    path('pdi/importar/', views.pdi_importar, name='pdi_importar'),
-    path('pdi/modelo/', views.pdi_modelo_xlsx, name='pdi_modelo_xlsx'),
 
     # Recursos orçamentários
     path('recursos/', views.recurso_list, name='recurso_list'),

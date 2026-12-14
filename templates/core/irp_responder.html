@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <style>
-  .tabela-irp { font-family: 'Open Sans', sans-serif; table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
+  .tabela-irp { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
   .tabela-irp thead th {
     background-color: #f8f9fa !important;
     border-bottom: 2px solid #dee2e6 !important;
@@ -36,14 +36,14 @@
   .setor-sub   { font-size: .75rem; color: #6c757d; }
 
   #totais-bar { position: sticky; bottom: 0; z-index: 20;
-                font-family: 'Open Sans', sans-serif; }
+                font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
 
-  .just-obrig { border-color: #dc3545 !important; }
-  .just-aviso { font-size: .72rem; color: #dc3545; display: none; margin-top: 2px; }
+  .just-obrig { border-color: #7A2632 !important; }
+  .just-aviso { font-size: .72rem; color: #7A2632; display: none; margin-top: 2px; }
 
   /* Status da linha: verde = quantidade + justificativa; laranja = só uma das duas */
-  .status-ok      { color: #198754; }
-  .status-parcial { color: #fd7e14; }
+  .status-ok      { color: #1E6B37; }
+  .status-parcial { color: #C6543C; }
   .legenda-status { font-size: .72rem; }
 </style>
 {% endblock %}
@@ -85,6 +85,35 @@
 </div>
 {% endif %}
 
+{% if outras_respostas %}
+<div class="alert alert-warning border-0 mb-3" role="status">
+  <div class="fw-semibold mb-1">
+    <i class="bi bi-people-fill me-1"></i>
+    {% if outras_respostas|length == 1 %}{{ outras_respostas.0.nome }} já enviou as intenções de {{ resposta.setor.nome }} nesta IRP.
+    {% else %}{{ outras_respostas|length }} pessoas de {{ resposta.setor.nome }} já enviaram intenções nesta IRP.{% endif %}
+  </div>
+  <div class="small mb-2">Confira abaixo o que já foi pedido e informe aqui só o que faltar, para não duplicar quantidades.
+    A chefia vê todas as respostas do setor juntas na homologação.</div>
+  {% for o in outras_respostas %}
+  <details class="small mb-1" {% if forloop.first %}open{% endif %}>
+    <summary><strong>{{ o.nome }}</strong> · {{ o.quando|date:"d/m/Y H:i" }} · {{ o.itens|length }} ite{{ o.itens|length|pluralize:"m,ns" }}</summary>
+    {% if o.itens %}
+    <table class="table table-sm table-borderless mb-1 mt-1" style="background:transparent">
+      <thead><tr class="text-muted"><th style="width:60px">Item</th><th>Descrição</th><th class="text-end" style="width:90px">Qtd.</th><th>Justificativa</th></tr></thead>
+      <tbody>
+      {% for ri in o.itens %}
+        <tr><td>{{ ri.item.numero }}</td><td>{{ ri.item.descricao|truncatechars:90 }}</td>
+            <td class="text-end">{{ ri.quantidade|floatformat:"-2" }} {{ ri.item.unidade }}</td><td>{{ ri.observacao }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="text-muted">Nenhum item com quantidade.</div>{% endif %}
+    {% if o.observacao %}<div class="text-muted">Observação: {{ o.observacao }}</div>{% endif %}
+  </details>
+  {% endfor %}
+</div>
+{% endif %}
+
 <form method="post" id="form-irp" action="?setor={{ resposta.setor_id }}" novalidate>
 {% csrf_token %}
 
@@ -92,7 +121,7 @@
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-body py-3">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <span class="fw-semibold d-flex align-items-center gap-2" style="font-family:'Open Sans',sans-serif">
+      <span class="fw-semibold d-flex align-items-center gap-2" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
         {% if resposta.usuario.perfil.foto %}
           <img src="{{ resposta.usuario.perfil.foto.url }}" alt=""
                style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
@@ -258,13 +287,13 @@
 <!-- Observações adicionais -->
 {% if pode_editar or resposta.observacao_geral %}
 <div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white fw-semibold" style="font-family:'Open Sans',sans-serif;font-size:.875rem">
+  <div class="card-header bg-white fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
     <i class="bi bi-chat-left-text me-1 text-muted"></i>Observações Adicionais
     <span class="text-muted fw-normal">(opcional)</span>
   </div>
   <div class="card-body py-3">
     <textarea name="observacao_geral" rows="3" class="form-control"
-              style="font-family:'Open Sans',sans-serif;font-size:.875rem"
+              style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem"
               {% if not pode_editar %}disabled{% endif %}
               placeholder="Informe aqui observações gerais sobre sua resposta, restrições de fornecimento, pedidos especiais etc.">{{ resposta.observacao_geral }}</textarea>
   </div>
@@ -315,7 +344,7 @@
 <!-- Modal de confirmação -->
 <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="modalConfirmarLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="font-family:'Open Sans',sans-serif">
+    <div class="modal-content" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
       <div class="modal-header border-0 pb-0">
         <h5 class="modal-title fw-bold" id="modalConfirmarLabel">
           <i class="bi bi-send-check me-2 text-primary"></i>Confirmar envio

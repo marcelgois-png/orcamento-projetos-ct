@@ -29,8 +29,8 @@ TIPO_SETOR_BADGE = {
 # gestor_irp é irrestrito (pode atuar em qualquer setor)
 PERFIL_POR_TIPO_SETOR = {
     'centro':         ['admin', 'gestor_irp', 'diretor_centro'],
-    'direcao':        ['admin', 'gestor_irp', 'diretor_centro'],
-    'departamento':   ['admin', 'gestor_irp', 'aprovador_setor'],
+    'direcao':        ['admin', 'gestor_irp', 'diretor_centro', 'respondente'],
+    'departamento':   ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
     'coordenacao_g':  ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
     'coordenacao_pg': ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
     'administrativo': ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
@@ -38,8 +38,68 @@ PERFIL_POR_TIPO_SETOR = {
     'secretaria':     ['admin', 'gestor_irp', 'respondente'],
 }
 
+# Os perfis financeiros podem ser atribuídos a servidores de qualquer tipo de setor.
+PERFIS_FINANCEIROS = ['gestor_financeiro', 'ordenador_despesa']
+PERFIL_POR_TIPO_COMPLETO = {
+    tipo: perfis + PERFIS_FINANCEIROS for tipo, perfis in PERFIL_POR_TIPO_SETOR.items()
+}
+
 # Tipos de setor que não preenchem intenções diretamente (apenas homologam)
-TIPOS_SETOR_SEM_RESPOSTA = ('departamento', 'direcao', 'centro')
+# Desde dez/2026 cada servidor responde pelo setor onde está localizado; quem fica no
+# próprio departamento ou na Direção responde por eles. Só o Centro não responde.
+TIPOS_SETOR_SEM_RESPOSTA = ('centro',)
+
+
+def raiz_homologacao(setor):
+    """Setor que homologa as intenções de `setor` (chave de HomologacaoSetor).
+
+    - departamento: ele mesmo;
+    - laboratório e secretaria: o departamento mais próximo acima deles; sem
+      departamento acima (sob o Centro, a Direção ou uma pós-graduação), a Direção;
+    - Direção, Centro, setores administrativos e coordenações: a Direção.
+    """
+    if setor is None:
+        return None
+    if setor.tipo == 'departamento':
+        return setor
+    if setor.tipo in ('laboratorio', 'secretaria'):
+        atual, vistos = setor.pai, set()
+        while atual is not None and atual.pk not in vistos:
+            if atual.tipo == 'departamento':
+                return atual
+            vistos.add(atual.pk)
+            atual = atual.pai
+    if setor.tipo == 'direcao':
+        return setor
+    return Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+
+
+def setores_do_grupo(raiz):
+    """Setores ativos cujas intenções são homologadas por `raiz`."""
+    if raiz is None:
+        return []
+    setores = list(Setor.objects.filter(ativo=True).select_related('pai__pai__pai'))
+    direcao = Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+    grupo = []
+    for s in setores:
+        if s.tipo == 'departamento':
+            r = s
+        elif s.tipo in ('laboratorio', 'secretaria'):
+            r, atual, vistos = None, s.pai, set()
+            while atual is not None and atual.pk not in vistos:
+                if atual.tipo == 'departamento':
+                    r = atual
+                    break
+                vistos.add(atual.pk)
+                atual = atual.pai
+            r = r or direcao
+        elif s.tipo == 'direcao':
+            r = s
+        else:
+            r = direcao
+        if r is not None and r.pk == raiz.pk:
+            grupo.append(s)
+    return grupo
 
 
 class Setor(models.Model):
@@ -136,6 +196,10 @@ class PerfilUsuario(models.Model):
         null=True, blank=True,
         help_text='Imagem JPG, PNG ou GIF. Máximo 10 MB.'
     )
+    trocar_senha = models.BooleanField(
+        'Trocar senha no próximo acesso', default=False,
+        help_text='Marcado nas contas criadas com a senha inicial (SIAPE + primeiro nome).'
+    )
 
     class Meta:
         verbose_name = 'Perfil de Usuário'
@@ -160,14 +224,21 @@ class PerfilUsuario(models.Model):
         """Lista de módulos acessíveis para a tela de seleção."""
         # Superusuário Django tem acesso total (consistente com _tem_perfil).
         if self.usuario_id and self.usuario.is_superuser:
-            return ['irp', 'orcamento']
+            return ['irp', 'orcamento', 'gestao']
         modulos = []
         if self.perfil_tipo in ('admin', 'gestor_irp', 'diretor_centro',
                                 'aprovador_setor', 'respondente'):
             modulos.append('irp')
         if self.perfil_tipo in ('admin', 'gestor_financeiro', 'ordenador_despesa'):
             modulos.append('orcamento')
+        if self.acessa_gestao:
+            modulos.append('gestao')
         return modulos
+
+    @property
+    def acessa_gestao(self):
+        """Módulo de Gestão (usuários, setores, perfis e acesso). Ver core/acesso.py."""
+        return self.perfil_tipo in ('admin', 'gestor_irp', 'diretor_centro', 'gestor_financeiro')
 
     @property
     def pode_homologar(self):
@@ -190,25 +261,20 @@ class PerfilUsuario(models.Model):
         return [s for s in setores if s.tipo not in TIPOS_SETOR_SEM_RESPOSTA]
 
     def get_setor_raiz(self):
-        """Retorna o setor de referência para homologação.
-        DC homologa os setores de bypass (administrativo e coordenações).
-        Departamento homologa seus laboratórios e secretarias.
+        """Setor cujo grupo este usuário homologa, ou None.
+
+        O Diretor de Centro homologa o grupo da Direção; a Chefia Setorial lotada
+        num departamento homologa o grupo do departamento. Chefias de coordenação
+        e de setor administrativo não homologam: os seus setores são homologados
+        pela Direção.
         """
         s = self.setor
         if s is None:
             return None
-        # DC homologa os setores de bypass (administrativo e coordenações)
-        if s.tipo == 'direcao':
+        if self.perfil_tipo == 'diretor_centro':
+            return Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+        if s.tipo in ('direcao', 'departamento'):
             return s
-        # Departamento homologa seus laboratórios e secretarias
-        if s.tipo == 'departamento':
-            return s
-        # Laboratórios e secretarias são homologados pelo departamento pai
-        if s.tipo in ('laboratorio', 'secretaria'):
-            if s.pai and s.pai.tipo == 'departamento':
-                return s.pai
-            return s
-        # Demais (administrativo, coordenações, centro) não têm papel de homologação
         return None
 
 
@@ -252,24 +318,10 @@ class IRP(models.Model):
         respostas = self.respostas.filter(respondida_em__isnull=False).select_related('setor', 'setor__pai')
 
         setores_raiz_exigidos = set()
-        needs_dc_hom = False
-
         for r in respostas:
-            s = r.setor
-            if not s:
-                continue
-            if s.tipo in ('laboratorio', 'secretaria'):
-                if s.pai and s.pai.tipo == 'departamento':
-                    setores_raiz_exigidos.add(s.pai_id)
-                else:
-                    setores_raiz_exigidos.add(s.id)
-            elif s.tipo in ('administrativo', 'coordenacao_g', 'coordenacao_pg'):
-                needs_dc_hom = True
-
-        if needs_dc_hom:
-            dc = Setor.objects.filter(tipo='direcao').first()
-            if dc:
-                setores_raiz_exigidos.add(dc.id)
+            raiz = raiz_homologacao(r.setor)
+            if raiz is not None:
+                setores_raiz_exigidos.add(raiz.pk)
 
         # Se não há respostas que exijam homologação:
         if not setores_raiz_exigidos:

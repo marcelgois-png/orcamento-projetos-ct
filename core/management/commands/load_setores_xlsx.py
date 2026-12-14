@@ -14,6 +14,7 @@ Uso:
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from core.models import Setor
+from core.setores_util import transferir_vinculos
 
 CODIGO_DIRECAO_CORRETO = '11.01.17.01'
 CODIGO_DIRECAO_ANTIGO = '11.01.17.07'
@@ -51,7 +52,8 @@ def migrar_codigo_antigo(codigo_antigo, codigo_correto):
         return
     correto = Setor.objects.filter(codigo=codigo_correto).first()
     if correto:
-        Setor.objects.filter(pai=antigo).update(pai=correto)
+        # Move usuários, subsetores, respostas etc. antes de desativar o antigo
+        transferir_vinculos(antigo, correto)
         antigo.ativo = False
         antigo.save(update_fields=['ativo'])
         return
@@ -303,10 +305,12 @@ class Command(BaseCommand):
 
             direcao_correta = setor_map.get(CODIGO_DIRECAO_CORRETO)
             if direcao_correta:
-                Setor.objects.filter(pai__codigo=CODIGO_DIRECAO_ANTIGO).update(pai=direcao_correta)
+                for antigo in Setor.objects.filter(codigo=CODIGO_DIRECAO_ANTIGO):
+                    transferir_vinculos(antigo, direcao_correta)
             Setor.objects.filter(codigo=CODIGO_DIRECAO_ANTIGO).update(
                 nome='Cadastro incorreto substituído por 11.01.17.01',
                 sigla='',
+                tipo='administrativo',
                 ativo=False,
             )
             Setor.objects.filter(codigo=CODIGO_GABINETE_ANTIGO).update(

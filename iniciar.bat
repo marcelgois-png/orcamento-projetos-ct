@@ -16,6 +16,9 @@ if not exist "venv\Scripts\activate.bat" (
     echo [1/4] Ambiente virtual ja existe.
 )
 
+:: Desenvolvimento local: modo de depuracao ligado
+if not defined DEBUG set DEBUG=True
+
 :: Ativa o ambiente virtual
 echo [2/4] Ativando ambiente virtual...
 call venv\Scripts\activate.bat

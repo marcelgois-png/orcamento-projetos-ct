@@ -7,11 +7,11 @@
   .prazo-linha { font-size: .78rem; color: #6c757d; white-space: nowrap; }
   .prazo-ativo { color: #0a3622; font-weight: 600; }
   /* Tooltip vermelho */
-  .tooltip-danger .tooltip-inner { background-color: #dc3545; font-size: .8rem; max-width: 260px; }
-  .tooltip-danger.bs-tooltip-top    .tooltip-arrow::before { border-top-color:    #dc3545; }
-  .tooltip-danger.bs-tooltip-bottom .tooltip-arrow::before { border-bottom-color: #dc3545; }
-  .tooltip-danger.bs-tooltip-start  .tooltip-arrow::before { border-left-color:   #dc3545; }
-  .tooltip-danger.bs-tooltip-end    .tooltip-arrow::before { border-right-color:  #dc3545; }
+  .tooltip-danger .tooltip-inner { background-color: #7A2632; font-size: .8rem; max-width: 260px; }
+  .tooltip-danger.bs-tooltip-top    .tooltip-arrow::before { border-top-color:    #7A2632; }
+  .tooltip-danger.bs-tooltip-bottom .tooltip-arrow::before { border-bottom-color: #7A2632; }
+  .tooltip-danger.bs-tooltip-start  .tooltip-arrow::before { border-left-color:   #7A2632; }
+  .tooltip-danger.bs-tooltip-end    .tooltip-arrow::before { border-right-color:  #7A2632; }
 
   /* Botões de ação com borda arredondada */
   .irp-acao {
@@ -28,19 +28,19 @@
     flex-shrink: 0;
   }
   .irp-acao-disabled  { color: #adb5bd; border-color: #dee2e6; background: #f8f9fa; cursor: not-allowed; opacity: .55; }
-  .irp-acao-edit      { color: #0d6efd; border-color: #c7d8fc; background: #eef3ff; }
-  .irp-acao-edit:hover{ background: #dce8ff; border-color: #9bbcfb; color: #0a58ca; }
-  .irp-acao-itens     { color: #6f42c1; border-color: #d9c8f7; background: #f3eeff; }
+  .irp-acao-edit      { color: #283E4C; border-color: #cfd9e1; background: #EEF2F5; }
+  .irp-acao-edit:hover{ background: #dce8ff; border-color: #9bbcfb; color: #1f3240; }
+  .irp-acao-itens     { color: #7A2632; border-color: #e4c3c9; background: #F7ECEE; }
   .irp-acao-itens:hover{ background: #e8dcff; border-color: #b89fea; color: #59359a; }
-  .irp-acao-result    { color: #0d6efd; border-color: #c7d8fc; background: #eef3ff; }
-  .irp-acao-result:hover{ background: #dce8ff; border-color: #9bbcfb; color: #0a58ca; }
-  .irp-acao-export    { color: #198754; border-color: #b6dcc8; background: #e8f5ee; }
+  .irp-acao-result    { color: #283E4C; border-color: #cfd9e1; background: #EEF2F5; }
+  .irp-acao-result:hover{ background: #dce8ff; border-color: #9bbcfb; color: #1f3240; }
+  .irp-acao-export    { color: #1E6B37; border-color: #b6dcc8; background: #e8f5ee; }
   .irp-acao-export:hover{ background: #d1ece0; border-color: #86c5a5; color: #135f3c; }
-  .irp-acao-liberar   { color: #198754; border-color: #b6dcc8; background: #e8f5ee; }
+  .irp-acao-liberar   { color: #1E6B37; border-color: #b6dcc8; background: #e8f5ee; }
   .irp-acao-liberar:hover{ background: #d1ece0; border-color: #86c5a5; color: #135f3c; }
   .irp-acao-pausar    { color: #6c757d; border-color: #ced4da; background: #f8f9fa; }
   .irp-acao-pausar:hover{ background: #e9ecef; border-color: #adb5bd; color: #495057; }
-  .irp-acao-del       { color: #dc3545; border-color: #f5c2c7; background: #fff0f1; }
+  .irp-acao-del       { color: #7A2632; border-color: #f5c2c7; background: #fff0f1; }
   .irp-acao-del:hover { background: #ffd9dc; border-color: #f09fa7; color: #a71d2a; }
 </style>
 {% endblock %}
@@ -77,7 +77,7 @@
 
   <button type="button" id="btn-limpar-filtros"
           class="btn btn-sm btn-outline-secondary d-none"
-          style="font-family:'Open Sans',sans-serif"
+          style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"
           onclick="limparFiltros()">
     <i class="bi bi-x-lg me-1"></i> Limpar
   </button>
@@ -251,7 +251,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="6" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+          <td colspan="6" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
             <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
             Nenhuma IRP cadastrada.
             <a href="{% url 'gestao_irp_create' %}">Criar agora</a>

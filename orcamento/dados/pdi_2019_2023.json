@@ -1,0 +1,2794 @@
+{
+ "nome": "PDI UFPB 2019–2023",
+ "ano_inicio": 2019,
+ "ano_fim": 2023,
+ "observacoes": "Estrutura extraída do documento oficial da UFPB (pdi-ufpb-2019-2023.pdf). No PDI 2019–2023 os valores por ano em \"metas\" são o \"Percentual de Execução da(s) Meta(s)\" previsto em cada ano (Quadros 2 a 9), e não o valor-alvo do indicador. Indicadores com mais de uma meta trazem os valores de cada uma (M1, M2…).",
+ "perspectivas": [
+  {
+   "codigo": "ORC",
+   "nome": "Orçamento",
+   "ordem": 1,
+   "objetivos": [
+    {
+     "codigo": "ORC.01",
+     "nome": "Assegurar uma gestão orçamentária e financeira participativa e eficiente, priorizando as ações estratégicas",
+     "descricao": "Otimização da alocação dos recursos orçamentários e financeiros, desde o planejamento até a execução, buscando, de forma participativa, dar efetividade ao alinhamento entre orçamento, estratégia e gestão e distribuindo os recursos orçamentários de modo a assegurar a execução dos programas, projetos e ações que contribuirão para o alcance dos objetivos estratégicos, de acordo com as prioridades estabelecidas no PDI.",
+     "area": "",
+     "ordem": 1,
+     "indicadores": [
+      {
+       "codigo": "ORC.01.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de plano orçamentário alinhado ao PDI",
+       "unidade_medida": "%",
+       "meta": "Alinhar 100% dos planos orçamentários anuais aos objetivos estratégicos do PDI.",
+       "metas": {
+        "2019": "-",
+        "2020": "50%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "ORC.01.I1.M1",
+         "texto": "Alinhar 100% dos planos orçamentários anuais aos objetivos estratégicos do PDI.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "50%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "ORC.01.I2",
+       "codigo_criado": false,
+       "nome": "Tempo Médio entre data de Empenho e data da Liquidação da despesa",
+       "unidade_medida": "",
+       "meta": "Reduzir em 20% do tempo médio entre empenho e liquidação do produto ou serviço.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "ORC.01.I2.M1",
+         "texto": "Reduzir em 20% do tempo médio entre empenho e liquidação do produto ou serviço.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "ORC.02",
+     "nome": "Ampliar a captação de recursos externos",
+     "descricao": "Expansão das ações institucionais de captação de recursos orçamentários, visando a ampliação da receita para a execução de projetos acadêmicos, melhoria da infraestrutura e atividades administrativas, por meio de parcerias e arrecadações próprias.",
+     "area": "",
+     "ordem": 2,
+     "indicadores": [
+      {
+       "codigo": "ORC.02.I1",
+       "codigo_criado": false,
+       "nome": "Número de projetos, parcerias-convênios e instrumentos congêneres com Instituições Nacionais e Internacionais que gerem recursos",
+       "unidade_medida": "",
+       "meta": "Ampliar em 50% as parcerias externas nacionais e internacionais que gerem recursos.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "ORC.02.I1.M1",
+         "texto": "Ampliar em 50% as parcerias externas nacionais e internacionais que gerem recursos.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "PInf",
+   "nome": "Pessoas e Infraestrutura",
+   "ordem": 2,
+   "objetivos": [
+    {
+     "codigo": "PInf.P.01",
+     "nome": "Capacitar e qualificar os servidores em áreas estratégicas",
+     "descricao": "Desenvolvimento de habilidades e competências dos servidores (técnico-administrativos e docentes) por meio de incentivo e promoção de cursos de qualificação e capacitação, de modo a atender as necessidades da instituição nas áreas estratégicas para o alcance dos objetivos estabelecidos no PDI.",
+     "area": "Pessoas",
+     "ordem": 1,
+     "indicadores": [
+      {
+       "codigo": "PInf.P.01.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de Cursos de Capacitação em áreas estratégicas",
+       "unidade_medida": "%",
+       "meta": "Aumentar em 30% a oferta de cursos de capacitação em áreas estratégicas, incluindo no ambiente virtual de aprendizagem – EAD.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.01.I1.M1",
+         "texto": "Aumentar em 30% a oferta de cursos de capacitação em áreas estratégicas, incluindo no ambiente virtual de aprendizagem – EAD.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.P.01.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Qualificação dos servidores",
+       "unidade_medida": "%",
+       "meta": "M1: Aumentar para 80% o percentual de docentes com doutorado. | M2: Aumentar em 10% o percentual de técnicos administrativos com doutorado. | M3: Aumentar em 20% o percentual de técnicos administrativos com mestrado.",
+       "metas": {
+        "2019": "M1: 20%; M2: 10%; M3: 20%",
+        "2020": "M1: 20%; M2: 10%; M3: 20%",
+        "2021": "M1: 20%; M2: 10%; M3: 20%",
+        "2022": "M1: 20%; M2: 10%; M3: 20%",
+        "2023": "M1: 20%; M2: 60%; M3: 20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.01.I2.M1",
+         "texto": "Aumentar para 80% o percentual de docentes com doutorado.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PInf.P.01.I2.M2",
+         "texto": "Aumentar em 10% o percentual de técnicos administrativos com doutorado.",
+         "execucao_prevista": {
+          "2019": "10%",
+          "2020": "10%",
+          "2021": "10%",
+          "2022": "10%",
+          "2023": "60%"
+         }
+        },
+        {
+         "codigo": "PInf.P.01.I2.M3",
+         "texto": "Aumentar em 20% o percentual de técnicos administrativos com mestrado.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.P.02",
+     "nome": "Dimensionar, estruturar e otimizar o quadro de servidores",
+     "descricao": "Direcionamento das necessidades de provimento, remoção e realocação de servidores, garantindo a otimização da força de trabalho, através da análise do perfil e das competências individuais, alocando-os em conformidade com as necessidades da instituição e com o planejamento estratégico.",
+     "area": "Pessoas",
+     "ordem": 2,
+     "indicadores": [
+      {
+       "codigo": "PInf.P.02.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de dimensionamento de Unidade Acadêmica e/ou Administrativa",
+       "unidade_medida": "%",
+       "meta": "Executar o programa de dimensionamento anual de pessoal em todas as unidades acadêmicas e administrativas.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.02.I1.M1",
+         "texto": "Executar o programa de dimensionamento anual de pessoal em todas as unidades acadêmicas e administrativas.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.P.02.I2",
+       "codigo_criado": false,
+       "nome": "Índice de provimento do quadro de servidores",
+       "unidade_medida": "",
+       "meta": "M1: Realizar concursos públicos para provimento de vagas para atender a 100% das necessidades de servidores técnicos administrativos. | M2: Realizar concursos públicos para provimento de vagas para atender anualmente as necessidades de servidores docentes.",
+       "metas": {
+        "2019": "M1: 50%; M2: 100%",
+        "2020": "M1: -; M2: 100%",
+        "2021": "M1: 50%; M2: 100%",
+        "2022": "M1: -; M2: 100%",
+        "2023": "M1: -; M2: 100%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.02.I2.M1",
+         "texto": "Realizar concursos públicos para provimento de vagas para atender a 100% das necessidades de servidores técnicos administrativos.",
+         "execucao_prevista": {
+          "2019": "50%",
+          "2020": "-",
+          "2021": "50%",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PInf.P.02.I2.M2",
+         "texto": "Realizar concursos públicos para provimento de vagas para atender anualmente as necessidades de servidores docentes.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.P.03",
+     "nome": "Promover a qualidade de vida, saúde e segurança do trabalho",
+     "descricao": "Fomento da qualidade de vida e do bem-estar dos servidores capaz de produzir impactos positivos na prestação do serviço, envolvendo diversos fatores, como saúde física e mental, clima organizacional, motivação, condições salubres de trabalho, dentre outros.",
+     "area": "Pessoas",
+     "ordem": 3,
+     "indicadores": [
+      {
+       "codigo": "PInf.P.03.I1",
+       "codigo_criado": false,
+       "nome": "Número de ações na área de saúde do servidor",
+       "unidade_medida": "",
+       "meta": "Aumentar em 50% o número de ações na área de saúde do servidor.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.03.I1.M1",
+         "texto": "Aumentar em 50% o número de ações na área de saúde do servidor.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.P.03.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Qualidade de Vida no Trabalho",
+       "unidade_medida": "%",
+       "meta": "Ampliar em 30% o número de servidores que participam de programas de qualidade de vida.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.03.I2.M1",
+         "texto": "Ampliar em 30% o número de servidores que participam de programas de qualidade de vida.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.P.03.I3",
+       "codigo_criado": false,
+       "nome": "Número de ações na área de segurança do trabalho",
+       "unidade_medida": "",
+       "meta": "Aumentar em 50% o número de ações na área de segurança no trabalho.",
+       "metas": {
+        "2019": "10%",
+        "2020": "30%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.P.03.I3.M1",
+         "texto": "Aumentar em 50% o número de ações na área de segurança no trabalho.",
+         "execucao_prevista": {
+          "2019": "10%",
+          "2020": "30%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.IF.01",
+     "nome": "Modernizar e adequar a infraestrutura física",
+     "descricao": "Realização de todos os procedimentos necessários à retomada das obras que se encontram paralisadas e adequação da infraestrutura com as reformas e ampliação necessárias para o bom funcionamento das atividades finalísticas e administrativas, bem como alterações na infraestrutura física das unidades acadêmicas e administrativas, com vistas a atender aos requisitos legais no que diz respeito à acessibilidade e à segurança do trabalho.",
+     "area": "Infraestrutura",
+     "ordem": 4,
+     "indicadores": [
+      {
+       "codigo": "PInf.IF.01.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de conclusão de obras paralisadas",
+       "unidade_medida": "%",
+       "meta": "Concluir 40% das obras paralisadas.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.01.I1.M1",
+         "texto": "Concluir 40% das obras paralisadas.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.01.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de atendimento de demandas de construções e reformas",
+       "unidade_medida": "%",
+       "meta": "Executar e fiscalizar 100% das demandas de construção e reformas, de acordo com o plano anual.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.01.I2.M1",
+         "texto": "Executar e fiscalizar 100% das demandas de construção e reformas, de acordo com o plano anual.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.01.I3",
+       "codigo_criado": false,
+       "nome": "Taxa de Prédios com Plano de Prevenção e Combate a Incêndios",
+       "unidade_medida": "%",
+       "meta": "Executar 100% do Plano anual de Prevenção e Combate a Incêndios na UFPB.",
+       "metas": {
+        "2019": "50%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.01.I3.M1",
+         "texto": "Executar 100% do Plano anual de Prevenção e Combate a Incêndios na UFPB.",
+         "execucao_prevista": {
+          "2019": "50%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.01.I4",
+       "codigo_criado": false,
+       "nome": "Taxa de execução do Plano Diretor da UFPB",
+       "unidade_medida": "%",
+       "meta": "M1: Elaborar o Plano Diretor da UFPB. | M2: Cumprir 30% das metas do Plano Diretor da UFPB.",
+       "metas": {
+        "2019": "M1: 15%; M2: -",
+        "2020": "M1: 35%; M2: -",
+        "2021": "M1: 50%; M2: -",
+        "2022": "M1: -; M2: 50%",
+        "2023": "M1: -; M2: 50%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.01.I4.M1",
+         "texto": "Elaborar o Plano Diretor da UFPB.",
+         "execucao_prevista": {
+          "2019": "15%",
+          "2020": "35%",
+          "2021": "50%",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PInf.IF.01.I4.M2",
+         "texto": "Cumprir 30% das metas do Plano Diretor da UFPB.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "-",
+          "2021": "-",
+          "2022": "50%",
+          "2023": "50%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.01.I5",
+       "codigo_criado": false,
+       "nome": "Taxa de execução das metas de infraestrutura do Plano de Acessibilidade da UFPB",
+       "unidade_medida": "%",
+       "meta": "Executar 100% das metas de infraestrutura do Plano Anual Acessibilidade",
+       "metas": {
+        "2019": "-",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 5,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.01.I5.M1",
+         "texto": "Executar 100% das metas de infraestrutura do Plano Anual Acessibilidade",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.IF.02",
+     "nome": "Assegurar as aquisições e os serviços gerais e de manutenção necessários ao funcionamento da instituição",
+     "descricao": "Garantia das condições básicas de funcionamento da Universidade, atendendo de forma eficiente e racional as necessidades de aquisição, manutenção e de serviços gerais para as unidades acadêmicas e administrativas.",
+     "area": "Infraestrutura",
+     "ordem": 5,
+     "indicadores": [
+      {
+       "codigo": "PInf.IF.02.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de Demandas de Manutenção predial anuais atendidas",
+       "unidade_medida": "%",
+       "meta": "Executar em 100% as demandas de manutenção periódica contemplados pelo Plano Anual de Manutenção Predial.",
+       "metas": {
+        "2019": "-",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.02.I1.M1",
+         "texto": "Executar em 100% as demandas de manutenção periódica contemplados pelo Plano Anual de Manutenção Predial.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.02.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Demandas anuais de Manutenção de equipamentos básicos atendidas",
+       "unidade_medida": "%",
+       "meta": "Executar em 100% as demandas de manutenção periódica em todos os equipamentos básicos contemplados pelo Plano Anual de Manutenção de Equipamentos.",
+       "metas": {
+        "2019": "-",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.02.I2.M1",
+         "texto": "Executar em 100% as demandas de manutenção periódica em todos os equipamentos básicos contemplados pelo Plano Anual de Manutenção de Equipamentos.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.02.I3",
+       "codigo_criado": false,
+       "nome": "Taxa de atendimento de Serviços Gerais",
+       "unidade_medida": "%",
+       "meta": "Executar em 100% as demandas de serviços gerais contemplados pelo Plano Anual de Serviços Gerais.",
+       "metas": {
+        "2019": "-",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.02.I3.M1",
+         "texto": "Executar em 100% as demandas de serviços gerais contemplados pelo Plano Anual de Serviços Gerais.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.IF.03",
+     "nome": "Promover eficiência energética, uso sustentável dos recursos naturais e tratamento adequado dos resíduos",
+     "descricao": "Desenvolvimento das atividades acadêmicas e administrativas com menor gasto dos recursos naturais, utilizando-os de forma econômica e sustentável, bem como assegurando o tratamento adequado da água, do esgoto e dos resíduos, além do fomento ao uso de energias alternativas.",
+     "area": "Infraestrutura",
+     "ordem": 6,
+     "indicadores": [
+      {
+       "codigo": "PInf.IF.03.I1",
+       "codigo_criado": false,
+       "nome": "Número de ações voltadas para a qualidade da rede elétrica na UFPB",
+       "unidade_medida": "",
+       "meta": "M1: Ampliar em 40% as ações de manutenção preventiva e corretiva da rede elétrica. | M2: Implantar a subestação 69kV na UFPB. | M3: Instalar gerenciador de energia por centro de ensino para monitorar o consumo de energia elétrica.",
+       "metas": {
+        "2019": "M1: 20%; M2: 15%; M3: 20%",
+        "2020": "M1: 20%; M2: 15%; M3: 20%",
+        "2021": "M1: 20%; M2: 20%; M3: 20%",
+        "2022": "M1: 20%; M2: 25%; M3: 20%",
+        "2023": "M1: 20%; M2: 25%; M3: 20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.03.I1.M1",
+         "texto": "Ampliar em 40% as ações de manutenção preventiva e corretiva da rede elétrica.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PInf.IF.03.I1.M2",
+         "texto": "Implantar a subestação 69kV na UFPB.",
+         "execucao_prevista": {
+          "2019": "15%",
+          "2020": "15%",
+          "2021": "20%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        },
+        {
+         "codigo": "PInf.IF.03.I1.M3",
+         "texto": "Instalar gerenciador de energia por centro de ensino para monitorar o consumo de energia elétrica.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.03.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de implantação de energia alternativas na UFPB",
+       "unidade_medida": "%",
+       "meta": "M1: Elaborar o estudo de viabilidade para o projeto de implantação de energias alternativas em setores estratégicos da UFPB. | M2: Elaborar o plano de implantação de energias alternativas na UFPB. | M3: Implantar o sistema de energias alternativas de acordo com o plano estabelecido.",
+       "metas": {
+        "2019": "M1: 50%; M2: -; M3: -",
+        "2020": "M1: 50%; M2: 50%; M3: -",
+        "2021": "M1: -; M2: 50%; M3: -",
+        "2022": "M1: -; M2: -; M3: 25%",
+        "2023": "M1: -; M2: -; M3: 25%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.03.I2.M1",
+         "texto": "Elaborar o estudo de viabilidade para o projeto de implantação de energias alternativas em setores estratégicos da UFPB.",
+         "execucao_prevista": {
+          "2019": "50%",
+          "2020": "50%",
+          "2021": "-",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PInf.IF.03.I2.M2",
+         "texto": "Elaborar o plano de implantação de energias alternativas na UFPB.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "50%",
+          "2021": "50%",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PInf.IF.03.I2.M3",
+         "texto": "Implantar o sistema de energias alternativas de acordo com o plano estabelecido.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "-",
+          "2021": "-",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.03.I3",
+       "codigo_criado": false,
+       "nome": "Taxa de Alcance de Metas do Plano de Gestão de Logística Sustentável",
+       "unidade_medida": "%",
+       "meta": "Atingir 100% das metas previstas no PGLS.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.03.I3.M1",
+         "texto": "Atingir 100% das metas previstas no PGLS.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.IF.03.I4",
+       "codigo_criado": false,
+       "nome": "Taxa de Laboratórios com Gestão de Resíduos",
+       "unidade_medida": "%",
+       "meta": "Aumentar em 50% o número de laboratórios com gestão de resíduos químicos e de saúde.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.IF.03.I4.M1",
+         "texto": "Aumentar em 50% o número de laboratórios com gestão de resíduos químicos e de saúde.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.Se.01",
+     "nome": "Prover a segurança das pessoas, do patrimônio e da informação",
+     "descricao": "Adequação, seguindo a Política de Segurança Institucional, dos ambientes acadêmicos e administrativos, dispondo dos mecanismos necessários à garantia da segurança da comunidade universitária, bem como do patrimônio da instituição, assegurando, ainda, a adoção de medidas e boas práticas no âmbito da segurança da informação.",
+     "area": "Segurança",
+     "ordem": 7,
+     "indicadores": [
+      {
+       "codigo": "PInf.Se.01.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de setores estratégicos cobertos por câmera",
+       "unidade_medida": "%",
+       "meta": "Instalar câmeras e monitorar 100% dos pontos estratégicos.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.Se.01.I1.M1",
+         "texto": "Instalar câmeras e monitorar 100% dos pontos estratégicos.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.Se.01.I2",
+       "codigo_criado": false,
+       "nome": "Número de prédios com controle de acesso instalado",
+       "unidade_medida": "",
+       "meta": "Instalar o controle de acesso em 100% das instalações estratégicas da UFPB.",
+       "metas": {
+        "2019": "-",
+        "2020": "25%",
+        "2021": "25%",
+        "2022": "25%",
+        "2023": "25%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.Se.01.I2.M1",
+         "texto": "Instalar o controle de acesso em 100% das instalações estratégicas da UFPB.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.Se.01.I3",
+       "codigo_criado": false,
+       "nome": "Número de bens inventariados",
+       "unidade_medida": "",
+       "meta": "Realizar inventário de bens em 100% das unidades da UFPB.",
+       "metas": {
+        "2019": "-",
+        "2020": "25%",
+        "2021": "25%",
+        "2022": "50%",
+        "2023": "-"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.Se.01.I3.M1",
+         "texto": "Realizar inventário de bens em 100% das unidades da UFPB.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "50%",
+          "2023": "-"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.Se.01.I4",
+       "codigo_criado": false,
+       "nome": "Número de ações na área de segurança da informação",
+       "unidade_medida": "",
+       "meta": "Ampliar em 100% as ações na área de segurança da informação.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.Se.01.I4.M1",
+         "texto": "Ampliar em 100% as ações na área de segurança da informação.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.TI.01",
+     "nome": "Ampliar e adequar a infraestrutura de TI",
+     "descricao": "Atendimento das demandas das unidades acadêmicas e administrativas no que se refere à infraestrutura de tecnologia da informação, garantindo o conjunto de recursos necessários à qualidade no cumprimento das atividades da instituição.",
+     "area": "Tecnologia da Informação",
+     "ordem": 8,
+     "indicadores": [
+      {
+       "codigo": "PInf.TI.01.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de implantação da fibra ótica",
+       "unidade_medida": "%",
+       "meta": "Implantar 100% do backbone de fibra ótica para ampliar o atendimento em todos os campi da UFPB.",
+       "metas": {
+        "2019": "80%",
+        "2020": "20%",
+        "2021": "-",
+        "2022": "-",
+        "2023": "-"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.01.I1.M1",
+         "texto": "Implantar 100% do backbone de fibra ótica para ampliar o atendimento em todos os campi da UFPB.",
+         "execucao_prevista": {
+          "2019": "80%",
+          "2020": "20%",
+          "2021": "-",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.TI.01.I2",
+       "codigo_criado": false,
+       "nome": "Número de switches e access points instalados",
+       "unidade_medida": "",
+       "meta": "Adquirir e instalar switches e access points em 100% das unidades com necessidades mapeadas.",
+       "metas": {
+        "2019": "60%",
+        "2020": "10%",
+        "2021": "10%",
+        "2022": "10%",
+        "2023": "10%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.01.I2.M1",
+         "texto": "Adquirir e instalar switches e access points em 100% das unidades com necessidades mapeadas.",
+         "execucao_prevista": {
+          "2019": "60%",
+          "2020": "10%",
+          "2021": "10%",
+          "2022": "10%",
+          "2023": "10%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.TI.02",
+     "nome": "Otimizar os sistemas integrados de gestão",
+     "descricao": "Implementação e desenvolvimento dos módulos do SIG facilitando a realização das atividades na universidade, bem como o suporte às unidades demandantes.",
+     "area": "Tecnologia da Informação",
+     "ordem": 9,
+     "indicadores": [
+      {
+       "codigo": "PInf.TI.02.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de adaptação dos módulos dos SIGs",
+       "unidade_medida": "%",
+       "meta": "Adequar 100% dos módulos dos Sistemas Integrados de Gestão às necessidades identificadas.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.02.I1.M1",
+         "texto": "Adequar 100% dos módulos dos Sistemas Integrados de Gestão às necessidades identificadas.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PInf.TI.03",
+     "nome": "Assegurar a prestação de serviços de TI de qualidade",
+     "descricao": "Estabelecimento e implementação de processos de gerenciamento de serviços de TI baseados em boas práticas e normas internacionalmente conhecidas, incluindo a implementação de planos de governança de TI e controles de gestão, bem como a certificação do pessoal de TI em gestão de serviços, governança e gerenciamento de projetos; além da disponibilização de acesso de qualidade à internet para toda a comunidade universitária, assegurando a plena realização das atividades acadêmicas e administrativas em todos os campi da instituição.",
+     "area": "Tecnologia da Informação",
+     "ordem": 10,
+     "indicadores": [
+      {
+       "codigo": "PInf.TI.03.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de Implantação de Processos do ITIL",
+       "unidade_medida": "%",
+       "meta": "M1: Implantar 100% processos de gerenciamento de serviços de TI baseados no ITIL previstos. | M2: Implantar o Escritório de Projetos na área de TI.",
+       "metas": {
+        "2019": "M1: -; M2: -",
+        "2020": "M1: 25%; M2: 100%",
+        "2021": "M1: 25%; M2: -",
+        "2022": "M1: 25%; M2: -",
+        "2023": "M1: 25%; M2: -"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.03.I1.M1",
+         "texto": "Implantar 100% processos de gerenciamento de serviços de TI baseados no ITIL previstos.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        },
+        {
+         "codigo": "PInf.TI.03.I1.M2",
+         "texto": "Implantar o Escritório de Projetos na área de TI.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "-",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.TI.03.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Implantação de Processos do COBIT",
+       "unidade_medida": "%",
+       "meta": "M1: Realizar um estudo prévio para implantação do COBIT. | M2: Implantar processos de controle de gestão da TI baseados no COBIT.",
+       "metas": {
+        "2019": "M1: 100%; M2: -",
+        "2020": "M1: -; M2: 25%",
+        "2021": "M1: -; M2: 25%",
+        "2022": "M1: -; M2: 25%",
+        "2023": "M1: -; M2: 25%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.03.I2.M1",
+         "texto": "Realizar um estudo prévio para implantação do COBIT.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "-",
+          "2021": "-",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PInf.TI.03.I2.M2",
+         "texto": "Implantar processos de controle de gestão da TI baseados no COBIT.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.TI.03.I3",
+       "codigo_criado": false,
+       "nome": "Grau de satisfação dos usuários com os serviços de TI",
+       "unidade_medida": "",
+       "meta": "Implantar mecanismo de aferição e avaliar o grau de satisfação dos usuários dos sistemas integrados de gestão e dos serviços de rede.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.03.I3.M1",
+         "texto": "Implantar mecanismo de aferição e avaliar o grau de satisfação dos usuários dos sistemas integrados de gestão e dos serviços de rede.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PInf.TI.03.I4",
+       "codigo_criado": false,
+       "nome": "Índice de qualidade de acesso à internet mensurado pelo uptime da rede",
+       "unidade_medida": "%",
+       "meta": "Garantir anualmente a alta disponibilidade da rede.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PInf.TI.03.I4.M1",
+         "texto": "Garantir anualmente a alta disponibilidade da rede.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "PI",
+   "nome": "Processos Internos",
+   "ordem": 3,
+   "objetivos": [
+    {
+     "codigo": "PI.GAd.01",
+     "nome": "Desenvolver e executar rotinas participativas de planejamento, avaliação e controle",
+     "descricao": "Promoção de estratégias e procedimentos operacionais para que, em todas as instâncias da universidade, as atividades acadêmicas e administrativas sejam desenvolvidas de forma alinhada aos objetivos estratégicos, estimulando práticas participativas de planejamento, controle e avaliação institucionais, bem como a formalização e monitoramento das contratações e aquisições, atendendo as necessidades institucionais de forma racional, eficiente e sustentável.",
+     "area": "Gestão Administrativa",
+     "ordem": 1,
+     "indicadores": [
+      {
+       "codigo": "PI.GAd.01.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de Unidades com Plano Anual Setorial alinhado ao PDI",
+       "unidade_medida": "%",
+       "meta": "Atingir 100% das unidades com Plano Anual Setorial alinhado ao PDI.",
+       "metas": {
+        "2019": "-",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.01.I1.M1",
+         "texto": "Atingir 100% das unidades com Plano Anual Setorial alinhado ao PDI.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.01.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Cursos de graduação com Planejamento a partir da autoavaliação",
+       "unidade_medida": "%",
+       "meta": "Implantar projeto de autoavaliação em 100% dos cursos da UFPB.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.01.I2.M1",
+         "texto": "Implantar projeto de autoavaliação em 100% dos cursos da UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.01.I3",
+       "codigo_criado": false,
+       "nome": "Taxa do planejamento das aquisições e contratações",
+       "unidade_medida": "%",
+       "meta": "Alinhar 100% das contratações e aquisições anuais aos objetivos estratégicos.",
+       "metas": {
+        "2019": "-",
+        "2020": "50%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.01.I3.M1",
+         "texto": "Alinhar 100% das contratações e aquisições anuais aos objetivos estratégicos.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "50%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAd.02",
+     "nome": "Mapear e padronizar o fluxo dos processos internos",
+     "descricao": "Análise da estrutura formal das unidades e seus regimentos internos, bem como a revisão contínua dos processos críticos.",
+     "area": "Gestão Administrativa",
+     "ordem": 2,
+     "indicadores": [
+      {
+       "codigo": "PI.GAd.02.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de unidades da administração superior analisadas",
+       "unidade_medida": "%",
+       "meta": "M1: Analisar e/ou atualizar os regimentos internos e organogramas de 100% das unidades da Administração Superior. | M2: Mapear os processos críticos de 100% das unidades da Administração Superior.",
+       "metas": {
+        "2019": "M1: -; M2: -",
+        "2020": "M1: 40%; M2: -",
+        "2021": "M1: 60%; M2: 20%",
+        "2022": "M1: -; M2: 30%",
+        "2023": "M1: -; M2: 50%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.02.I1.M1",
+         "texto": "Analisar e/ou atualizar os regimentos internos e organogramas de 100% das unidades da Administração Superior.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "40%",
+          "2021": "60%",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PI.GAd.02.I1.M2",
+         "texto": "Mapear os processos críticos de 100% das unidades da Administração Superior.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "-",
+          "2021": "20%",
+          "2022": "30%",
+          "2023": "50%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.02.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de virtualização dos processos",
+       "unidade_medida": "%",
+       "meta": "M1: Ampliar em 100% a capacidade de armazenamento dos dados na UFPB. | M2: Digitalizar e/ou Virtualizar 100% dos processos.",
+       "metas": {
+        "2019": "M1: 100%; M2: 10%",
+        "2020": "M1: -; M2: 40%",
+        "2021": "M1: -; M2: 50%",
+        "2022": "M1: -; M2: -",
+        "2023": "M1: -; M2: -"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.02.I2.M1",
+         "texto": "Ampliar em 100% a capacidade de armazenamento dos dados na UFPB.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "-",
+          "2021": "-",
+          "2022": "-",
+          "2023": "-"
+         }
+        },
+        {
+         "codigo": "PI.GAd.02.I2.M2",
+         "texto": "Digitalizar e/ou Virtualizar 100% dos processos.",
+         "execucao_prevista": {
+          "2019": "10%",
+          "2020": "40%",
+          "2021": "50%",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAd.03",
+     "nome": "Adotar boas práticas de governança pública",
+     "descricao": "Práticas de mecanismos de liderança, estratégia e controle para a avaliação, direcionamento e monitoramento da atuação da gestão, pautados pelos princípios da integridade, responsabilidade, compromisso e transparência, incluindo a disponibilização de dados e informações em formato eletrônico e aberto em conformidade às legislações de acesso à informação e dados abertos do governo.",
+     "area": "Gestão Administrativa",
+     "ordem": 3,
+     "indicadores": [
+      {
+       "codigo": "PI.GAd.03.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de implantação do gerenciamento de riscos",
+       "unidade_medida": "%",
+       "meta": "Implantar e acompanhar a gestão de riscos em 100% dos objetivos estratégicos do PDI.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.03.I1.M1",
+         "texto": "Implantar e acompanhar a gestão de riscos em 100% dos objetivos estratégicos do PDI.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.03.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de atendimento às recomendações dos órgãos de controle",
+       "unidade_medida": "%",
+       "meta": "Responder anualmente 100% das recomendações dos órgãos de controle internos e externos.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.03.I2.M1",
+         "texto": "Responder anualmente 100% das recomendações dos órgãos de controle internos e externos.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.03.I3",
+       "codigo_criado": false,
+       "nome": "Índice de transparência ativa estratificada",
+       "unidade_medida": "%",
+       "meta": "Atingir anualmente níveis de transparência ativa superior a 95,0% em cada extrato avaliado.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.03.I3.M1",
+         "texto": "Atingir anualmente níveis de transparência ativa superior a 95,0% em cada extrato avaliado.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.03.I4",
+       "codigo_criado": false,
+       "nome": "Taxa geral de abertura dos dados",
+       "unidade_medida": "%",
+       "meta": "Atingir níveis de abertura de dados igual ou superior a 90,0%.",
+       "metas": {
+        "2019": "30%",
+        "2020": "30%",
+        "2021": "40%",
+        "2022": "-",
+        "2023": "-"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.03.I4.M1",
+         "texto": "Atingir níveis de abertura de dados igual ou superior a 90,0%.",
+         "execucao_prevista": {
+          "2019": "30%",
+          "2020": "30%",
+          "2021": "40%",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAd.04",
+     "nome": "Aprimorar a comunicação institucional interna e externa",
+     "descricao": "Aperfeiçoar os mecanismos e metodologias de modo a ampliar a articulação entre as várias áreas da comunicação para divulgar as atividades acadêmicas e administrativas junto às comunidades interna e externa, promovendo a integração entre as unidades e o fortalecimento da imagem institucional.",
+     "area": "Gestão Administrativa",
+     "ordem": 4,
+     "indicadores": [
+      {
+       "codigo": "PI.GAd.04.I1",
+       "codigo_criado": false,
+       "nome": "Índice de acesso aos conteúdos produzidos na UFPB",
+       "unidade_medida": "",
+       "meta": "Ampliar em 40% a capacidade de produção de conteúdos pelos canais de comunicação da Universidade, tais como Portal UFPB, Agências de Notícias e as mídias sociais, estimulando o acesso às informações.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.04.I1.M1",
+         "texto": "Ampliar em 40% a capacidade de produção de conteúdos pelos canais de comunicação da Universidade, tais como Portal UFPB, Agências de Notícias e as mídias sociais, estimulando o acesso às informações.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.04.I2",
+       "codigo_criado": false,
+       "nome": "Número de produção e divulgação dos informes administrativos",
+       "unidade_medida": "",
+       "meta": "Divulgar diariamente 100% dos informes administrativos nos canais de comunicação oficial.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.04.I2.M1",
+         "texto": "Divulgar diariamente 100% dos informes administrativos nos canais de comunicação oficial.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.04.I3",
+       "codigo_criado": false,
+       "nome": "Número de pesquisas de opinião realizadas",
+       "unidade_medida": "",
+       "meta": "Realizar 2 (duas) pesquisa de opinião por ano",
+       "metas": {
+        "2019": "50%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.04.I3.M1",
+         "texto": "Realizar 2 (duas) pesquisa de opinião por ano",
+         "execucao_prevista": {
+          "2019": "50%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAd.05",
+     "nome": "Garantir boas práticas da gestão ambiental",
+     "descricao": "Revisão e implementação do Plano de Gestão de Logística Sustentável, além da promoção de programas e campanhas de educação ambiental.",
+     "area": "Gestão Administrativa",
+     "ordem": 5,
+     "indicadores": [
+      {
+       "codigo": "PI.GAd.05.I1",
+       "codigo_criado": false,
+       "nome": "Número de ações associadas à Agenda Ambiental na Administração Pública - A3P",
+       "unidade_medida": "",
+       "meta": "M1: Mapear anualmente 100% do consumo de papel em todos os setores da UFPB. | M2: Mapear anualmente 100% do consumo de copos plásticos na UFPB. | M3: Realizar um diagnóstico completo do consumo de água na UFPB. | M4: Implantar o sistema de coleta seletiva em 100% das unidades administrativas na UFPB. | M5: Executar 6 ações de conscientização na área de uso racional dos recursos e combate ao desperdício todos os campi da UFPB por ano.",
+       "metas": {
+        "2019": "M1: -; M2: -; M3: 20%; M4: 20%; M5: 100%",
+        "2020": "M1: 100%; M2: 100%; M3: 20%; M4: 20%; M5: 100%",
+        "2021": "M1: 100%; M2: 100%; M3: 20%; M4: 20%; M5: 100%",
+        "2022": "M1: 100%; M2: 100%; M3: 20%; M4: 20%; M5: 100%",
+        "2023": "M1: 100%; M2: 100%; M3: 20%; M4: 20%; M5: 100%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.05.I1.M1",
+         "texto": "Mapear anualmente 100% do consumo de papel em todos os setores da UFPB.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        },
+        {
+         "codigo": "PI.GAd.05.I1.M2",
+         "texto": "Mapear anualmente 100% do consumo de copos plásticos na UFPB.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        },
+        {
+         "codigo": "PI.GAd.05.I1.M3",
+         "texto": "Realizar um diagnóstico completo do consumo de água na UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAd.05.I1.M4",
+         "texto": "Implantar o sistema de coleta seletiva em 100% das unidades administrativas na UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAd.05.I1.M5",
+         "texto": "Executar 6 ações de conscientização na área de uso racional dos recursos e combate ao desperdício todos os campi da UFPB por ano.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAd.05.I2",
+       "codigo_criado": false,
+       "nome": "Número de ambientes mapeados quanto ao uso e ocupação com vistas a gestão e racionalidade dos espaços físicos",
+       "unidade_medida": "",
+       "meta": "Mapear 80% dos espaços físicos quanto ao uso e ocupação.",
+       "metas": {
+        "2019": "30%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "10%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAd.05.I2.M1",
+         "texto": "Mapear 80% dos espaços físicos quanto ao uso e ocupação.",
+         "execucao_prevista": {
+          "2019": "30%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "10%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAc.01",
+     "nome": "Fortalecer o desempenho acadêmico",
+     "descricao": "Gerenciamento de políticas institucionais para ampliar a melhoria do acesso, permanência, conclusão e diplomação dos estudantes, bem como o desenvolvimento de ações e investimentos com vistas à consolidação de programas acadêmicos de ensino, pesquisa e extensão.",
+     "area": "Gestão Acadêmica",
+     "ordem": 6,
+     "indicadores": [
+      {
+       "codigo": "PI.GAc.01.I1",
+       "codigo_criado": false,
+       "nome": "Número de bolsas dos programas acadêmicos",
+       "unidade_medida": "",
+       "meta": "M1: Ampliar em 25% o número de bolsas destinadas ao Programa de Monitoria. | M2: Ampliar em 25% o número de bolsas destinadas aos Programas Institucionais de Iniciação Científica. | M3: Ampliar em 25% o número de bolsas destinadas aos Programas de Extensão. | M4: Ampliar em 25% o número de bolsas destinadas ao Programa de Iniciação à docência.",
+       "metas": {
+        "2019": "M1: -; M2: -; M3: -; M4: -",
+        "2020": "M1: 25%; M2: 25%; M3: 25%; M4: 25%",
+        "2021": "M1: 25%; M2: 25%; M3: 25%; M4: 25%",
+        "2022": "M1: 25%; M2: 25%; M3: 25%; M4: 25%",
+        "2023": "M1: 25%; M2: 25%; M3: 25%; M4: 25%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.01.I1.M1",
+         "texto": "Ampliar em 25% o número de bolsas destinadas ao Programa de Monitoria.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.01.I1.M2",
+         "texto": "Ampliar em 25% o número de bolsas destinadas aos Programas Institucionais de Iniciação Científica.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.01.I1.M3",
+         "texto": "Ampliar em 25% o número de bolsas destinadas aos Programas de Extensão.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.01.I1.M4",
+         "texto": "Ampliar em 25% o número de bolsas destinadas ao Programa de Iniciação à docência.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "25%",
+          "2021": "25%",
+          "2022": "25%",
+          "2023": "25%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.01.I2",
+       "codigo_criado": false,
+       "nome": "Índice de evasão dos cursos",
+       "unidade_medida": "%",
+       "meta": "M1: Reduzir em 20% o índice de evasão na graduação. | M2: Reduzir em 20% o índice de evasão na Pós-Graduação.",
+       "metas": {
+        "2019": "M1: 20%; M2: 20%",
+        "2020": "M1: 20%; M2: 20%",
+        "2021": "M1: 20%; M2: 20%",
+        "2022": "M1: 20%; M2: 20%",
+        "2023": "M1: 20%; M2: 20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.01.I2.M1",
+         "texto": "Reduzir em 20% o índice de evasão na graduação.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.01.I2.M2",
+         "texto": "Reduzir em 20% o índice de evasão na Pós-Graduação.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.01.I3",
+       "codigo_criado": false,
+       "nome": "Índice de Retenção dos Cursos de Graduação",
+       "unidade_medida": "%",
+       "meta": "Reduzir em 40% o índice de retenção dos estudantes.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.01.I3.M1",
+         "texto": "Reduzir em 40% o índice de retenção dos estudantes.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.01.I4",
+       "codigo_criado": false,
+       "nome": "Taxa de Programas de Pós-Graduação com Nota Máxima",
+       "unidade_medida": "%",
+       "meta": "Ter pelo menos um programa de Pós-Graduação com nota máxima.",
+       "metas": {
+        "2019": "-",
+        "2020": "-",
+        "2021": "100%",
+        "2022": "-",
+        "2023": "-"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.01.I4.M1",
+         "texto": "Ter pelo menos um programa de Pós-Graduação com nota máxima.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "-",
+          "2021": "100%",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.01.I5",
+       "codigo_criado": false,
+       "nome": "Taxa de Programas de Pós-Graduação com Nota Mínima",
+       "unidade_medida": "%",
+       "meta": "Reduzir em 30% o número de programas de Pós-Graduação com nota mínima.",
+       "metas": {
+        "2019": "-",
+        "2020": "-",
+        "2021": "100%",
+        "2022": "-",
+        "2023": "-"
+       },
+       "ordem": 5,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.01.I5.M1",
+         "texto": "Reduzir em 30% o número de programas de Pós-Graduação com nota mínima.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "-",
+          "2021": "100%",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAc.02",
+     "nome": "Integrar os projetos pedagógicos às necessidades e perspectivas da sociedade e do mundo do trabalho",
+     "descricao": "Atualização dos projetos pedagógicos dos cursos de graduação, avaliando as necessidades de inclusões e/ou alterações de componentes curriculares, modernizando os processos de ensino e aprendizagem adequando-os às transformações sociais.",
+     "area": "Gestão Acadêmica",
+     "ordem": 7,
+     "indicadores": [
+      {
+       "codigo": "PI.GAc.02.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de cursos de Graduação, Técnico e Tecnológico com o Plano Pedagógico do Curso alinhado ao PPI",
+       "unidade_medida": "%",
+       "meta": "Alinhar 100% dos planos pedagógicos dos cursos (PPC) de graduação, Técnico e Tecnológico ao plano pedagógico da instituição (PPI).",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.02.I1.M1",
+         "texto": "Alinhar 100% dos planos pedagógicos dos cursos (PPC) de graduação, Técnico e Tecnológico ao plano pedagógico da instituição (PPI).",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.02.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Cursos que utilizam Recursos de EaD",
+       "unidade_medida": "%",
+       "meta": "Implantar recursos da EaD em 100% dos cursos da graduação, técnico e tecnológico.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.02.I2.M1",
+         "texto": "Implantar recursos da EaD em 100% dos cursos da graduação, técnico e tecnológico.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.02.I3",
+       "codigo_criado": false,
+       "nome": "Taxa de curricularização da Extensão Universitária",
+       "unidade_medida": "%",
+       "meta": "Promover a curricularização da extensão universitária em 100% dos cursos de graduação.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.02.I3.M1",
+         "texto": "Promover a curricularização da extensão universitária em 100% dos cursos de graduação.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAc.03",
+     "nome": "Incentivar a produção acadêmica e a inovação científica e tecnológica",
+     "descricao": "Fortalecimento das atividades de pesquisa e de inovação de modo a ampliar a produção acadêmica e tecnológica, contribuindo para a disseminação do conhecimento produzido na Universidade.",
+     "area": "Gestão Acadêmica",
+     "ordem": 8,
+     "indicadores": [
+      {
+       "codigo": "PI.GAc.03.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de envolvimento dos alunos de graduação com a iniciação científica",
+       "unidade_medida": "%",
+       "meta": "Aumentar em 40% o número de alunos da graduação presencial envolvidos nos programas institucionais de Iniciação Científica.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I1.M1",
+         "texto": "Aumentar em 40% o número de alunos da graduação presencial envolvidos nos programas institucionais de Iniciação Científica.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I2",
+       "codigo_criado": false,
+       "nome": "Número de publicações",
+       "unidade_medida": "",
+       "meta": "M1: Ampliar em 20% o número de publicações pela Editora Universitária. | M2: Reduzir em 30% o tempo médio do processo de editoração da Editora Universitária.",
+       "metas": {
+        "2019": "M1: 20%; M2: 20%",
+        "2020": "M1: 20%; M2: 20%",
+        "2021": "M1: 20%; M2: 20%",
+        "2022": "M1: 20%; M2: 20%",
+        "2023": "M1: 20%; M2: 20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I2.M1",
+         "texto": "Ampliar em 20% o número de publicações pela Editora Universitária.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.03.I2.M2",
+         "texto": "Reduzir em 30% o tempo médio do processo de editoração da Editora Universitária.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I3",
+       "codigo_criado": false,
+       "nome": "Número de Artigos publicados em periódicos indexados",
+       "unidade_medida": "",
+       "meta": "M1: Aumentar em 20% a Produção Científica da UFPB em periódicos com fator de impacto. | M2: Aumentar em 30% a produção de artigos em periódicos classificados nos dois estratos superiores do Qualis. | M3: Aumentar em 30% a produção de artigos em periódicos classificados no terceiro e quarto estratos superiores do Qualis.",
+       "metas": {
+        "2019": "M1: 20%; M2: 20%; M3: 20%",
+        "2020": "M1: 20%; M2: 20%; M3: 20%",
+        "2021": "M1: 20%; M2: 20%; M3: 20%",
+        "2022": "M1: 20%; M2: 20%; M3: 20%",
+        "2023": "M1: 20%; M2: 20%; M3: 20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I3.M1",
+         "texto": "Aumentar em 20% a Produção Científica da UFPB em periódicos com fator de impacto.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.03.I3.M2",
+         "texto": "Aumentar em 30% a produção de artigos em periódicos classificados nos dois estratos superiores do Qualis.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.03.I3.M3",
+         "texto": "Aumentar em 30% a produção de artigos em periódicos classificados no terceiro e quarto estratos superiores do Qualis.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I4",
+       "codigo_criado": false,
+       "nome": "Número de Pedidos de Proteção de Propriedade Intelectual (INPI ou Instituições Internacionais)",
+       "unidade_medida": "",
+       "meta": "Aumentar em 50% o número de pedidos de proteção de propriedade intelectual.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I4.M1",
+         "texto": "Aumentar em 50% o número de pedidos de proteção de propriedade intelectual.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I5",
+       "codigo_criado": false,
+       "nome": "Número de contratos de transferência e licenciamento de tecnologias mantidas pela UFPB",
+       "unidade_medida": "",
+       "meta": "Aumentar em 20% o número de contratos de transferência e licenciamento de tecnologias mantidas pela UFPB.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 5,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I5.M1",
+         "texto": "Aumentar em 20% o número de contratos de transferência e licenciamento de tecnologias mantidas pela UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I6",
+       "codigo_criado": false,
+       "nome": "Número de Termos de Cooperação em matéria de Pesquisa, Desenvolvimento e Inovação (PD&I)",
+       "unidade_medida": "",
+       "meta": "Ampliar em 25% o número de termos em PD&I.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 6,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I6.M1",
+         "texto": "Ampliar em 25% o número de termos em PD&I.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I7",
+       "codigo_criado": false,
+       "nome": "Número de Empresas com Base Tecnológica Incubadas",
+       "unidade_medida": "",
+       "meta": "Implementar um programa de pré-incubação e incubação de empresas de base tecnológica na UFPB.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 7,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I7.M1",
+         "texto": "Implementar um programa de pré-incubação e incubação de empresas de base tecnológica na UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.03.I8",
+       "codigo_criado": false,
+       "nome": "Taxa de aferição de Registro de produtos oriundos das ações de extensão universitária",
+       "unidade_medida": "%",
+       "meta": "Ampliar em 20% o registro de produtos oriundos das ações de extensão universitária na UFPB.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 8,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.03.I8.M1",
+         "texto": "Ampliar em 20% o registro de produtos oriundos das ações de extensão universitária na UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAc.04",
+     "nome": "Consolidar e ampliar as ações de internacionalização",
+     "descricao": "Desenvolvimento de ações para o ensino, pesquisa e extensão, com vistas a fortalecer o processo de internacionalização da Universidade, tornando-a partícipe da produção global de conhecimento, através de intercâmbios acadêmicos, parcerias com centros de pesquisa, órgãos de fomento, agências internacionais, dentre outros.",
+     "area": "Gestão Acadêmica",
+     "ordem": 9,
+     "indicadores": [
+      {
+       "codigo": "PI.GAc.04.I1",
+       "codigo_criado": false,
+       "nome": "Taxa de Internacionalização da Produção Científica",
+       "unidade_medida": "%",
+       "meta": "Aumentar em 30% a taxa de internacionalização da produção científica na UFPB.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.04.I1.M1",
+         "texto": "Aumentar em 30% a taxa de internacionalização da produção científica na UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.04.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Publicações Técnico-científicas em Coautoria com Pesquisadores de Instituições Internacionais",
+       "unidade_medida": "%",
+       "meta": "M1: Aumentar em 35% a produção científica da UFPB em coautoria com pesquisadores de instituições internacionais. | M2: Aumentar em 15% a média do fator de impacto das citações de pesquisadores da UFPB em artigos internacionais.",
+       "metas": {
+        "2019": "M1: 20%; M2: 20%",
+        "2020": "M1: 20%; M2: 20%",
+        "2021": "M1: 20%; M2: 20%",
+        "2022": "M1: 20%; M2: 20%",
+        "2023": "M1: 20%; M2: 20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.04.I2.M1",
+         "texto": "Aumentar em 35% a produção científica da UFPB em coautoria com pesquisadores de instituições internacionais.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.04.I2.M2",
+         "texto": "Aumentar em 15% a média do fator de impacto das citações de pesquisadores da UFPB em artigos internacionais.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.04.I3",
+       "codigo_criado": false,
+       "nome": "Número de bolsas de mobilidade",
+       "unidade_medida": "",
+       "meta": "Aumentar em 50% o número de bolsas de mobilidade.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.04.I3.M1",
+         "texto": "Aumentar em 50% o número de bolsas de mobilidade.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.04.I4",
+       "codigo_criado": false,
+       "nome": "Número de convênios com instituições estrangeiras",
+       "unidade_medida": "",
+       "meta": "Aumentar em 20% o número de convênios com instituições estrangeiras.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.04.I4.M1",
+         "texto": "Aumentar em 20% o número de convênios com instituições estrangeiras.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.04.I5",
+       "codigo_criado": false,
+       "nome": "Número de convênios e parceiras de internacionalização nas atividades da Extensão Universitária",
+       "unidade_medida": "",
+       "meta": "Ampliar 20% o número de convênios e parcerias da extensão com organizações não governamentais, instituições e corporações, públicas e privadas internacionais.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 5,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.04.I5.M1",
+         "texto": "Ampliar 20% o número de convênios e parcerias da extensão com organizações não governamentais, instituições e corporações, públicas e privadas internacionais.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "PI.GAc.05",
+     "nome": "Consolidar e ampliar as políticas de assistência estudantil e inclusão social",
+     "descricao": "Gerenciamento dos recursos e ações voltados à assistência estudantil, de modo a fortalecer os programas de assistência e acessibilidade, estimulando a permanência, a inclusão social e a formação acadêmica.",
+     "area": "Gestão Acadêmica",
+     "ordem": 10,
+     "indicadores": [
+      {
+       "codigo": "PI.GAc.05.I1",
+       "codigo_criado": false,
+       "nome": "Número de alunos matriculados (ativos) em condição de vulnerabilidade social",
+       "unidade_medida": "",
+       "meta": "Atender a 80% dos estudantes em condição de vulnerabilidade social nos programas de assistência estudantil.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.05.I1.M1",
+         "texto": "Atender a 80% dos estudantes em condição de vulnerabilidade social nos programas de assistência estudantil.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.05.I2",
+       "codigo_criado": false,
+       "nome": "Percentual de Ingressantes Cotistas em relação ao Total de Ingressantes",
+       "unidade_medida": "%",
+       "meta": "Assegurar anualmente a manutenção do percentual de 50% das vagas para estudantes cotistas.",
+       "metas": {
+        "2019": "100%",
+        "2020": "100%",
+        "2021": "100%",
+        "2022": "100%",
+        "2023": "100%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.05.I2.M1",
+         "texto": "Assegurar anualmente a manutenção do percentual de 50% das vagas para estudantes cotistas.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.05.I3",
+       "codigo_criado": false,
+       "nome": "Número de ações para melhoria da assistência estudantil na UFPB",
+       "unidade_medida": "",
+       "meta": "M1: Reestruturar as residências universitárias, através de melhorias em infraestrutura e equipamentos. | M2: Reestruturar os Restaurantes Universitários, através de melhorias em infraestrutura e equipamentos. | M3: Aumentar em 40% de pessoal técnico capacitado para acompanhamento psicológico, social, acadêmico e pedagógico dos estudantes assistidos. | M4: Reduzir em 100% o tempo de espera (dias) para inserção dos novos estudantes na assistência estudantil. | M5: Efetuar as ações de fiscalização e controle em 100% dos programas de assistência estudantil. | M6: Acompanhar semestralmente de forma sistemática e contínua as atividades acadêmicas de 100% dos estudantes assistidos através de parceria com todas as coordenações de cursos de graduação presencial.",
+       "metas": {
+        "2019": "M1: 20%; M2: 20%; M3: 20%; M4: 20%; M5: 20%; M6: 100%",
+        "2020": "M1: 20%; M2: 20%; M3: 20%; M4: 20%; M5: 20%; M6: 100%",
+        "2021": "M1: 20%; M2: 20%; M3: 20%; M4: 20%; M5: 20%; M6: 100%",
+        "2022": "M1: 20%; M2: 20%; M3: 20%; M4: 20%; M5: 20%; M6: 100%",
+        "2023": "M1: 20%; M2: 20%; M3: 20%; M4: 20%; M5: 20%; M6: 100%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.05.I3.M1",
+         "texto": "Reestruturar as residências universitárias, através de melhorias em infraestrutura e equipamentos.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.05.I3.M2",
+         "texto": "Reestruturar os Restaurantes Universitários, através de melhorias em infraestrutura e equipamentos.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.05.I3.M3",
+         "texto": "Aumentar em 40% de pessoal técnico capacitado para acompanhamento psicológico, social, acadêmico e pedagógico dos estudantes assistidos.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.05.I3.M4",
+         "texto": "Reduzir em 100% o tempo de espera (dias) para inserção dos novos estudantes na assistência estudantil.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.05.I3.M5",
+         "texto": "Efetuar as ações de fiscalização e controle em 100% dos programas de assistência estudantil.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "PI.GAc.05.I3.M6",
+         "texto": "Acompanhar semestralmente de forma sistemática e contínua as atividades acadêmicas de 100% dos estudantes assistidos através de parceria com todas as coordenações de cursos de graduação presencial.",
+         "execucao_prevista": {
+          "2019": "100%",
+          "2020": "100%",
+          "2021": "100%",
+          "2022": "100%",
+          "2023": "100%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "PI.GAc.05.I4",
+       "codigo_criado": false,
+       "nome": "Taxa de estudantes com necessidades especiais no total de alunos matriculados",
+       "unidade_medida": "%",
+       "meta": "Ampliar em 40% as ações de assistência aos estudantes com deficiência e/ou necessidades especiais.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "PI.GAc.05.I4.M1",
+         "texto": "Ampliar em 40% as ações de assistência aos estudantes com deficiência e/ou necessidades especiais.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "SOC",
+   "nome": "UFPB e a Sociedade",
+   "ordem": 4,
+   "objetivos": [
+    {
+     "codigo": "SOC.01",
+     "nome": "Melhorar os indicadores de desempenho institucional",
+     "descricao": "Desenvolvimento de ações institucionais direcionadas para a melhoria dos indicadores acadêmicos, científicos, tecnológicos e de gestão, com vistas a atender as necessidades da sociedade.",
+     "area": "",
+     "ordem": 1,
+     "indicadores": [
+      {
+       "codigo": "SOC.01.I1",
+       "codigo_criado": false,
+       "nome": "Conceito preliminar dos Cursos da UFPB",
+       "unidade_medida": "",
+       "meta": "Aumentar o conceito preliminar médio de 30% dos cursos de graduação avaliados.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.01.I1.M1",
+         "texto": "Aumentar o conceito preliminar médio de 30% dos cursos de graduação avaliados.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "SOC.01.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Sucesso Graduação",
+       "unidade_medida": "%",
+       "meta": "Aumentar em 20% o índice de sucesso na conclusão dos cursos.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.01.I2.M1",
+         "texto": "Aumentar em 20% o índice de sucesso na conclusão dos cursos.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "SOC.01.I3",
+       "codigo_criado": false,
+       "nome": "Taxa de Programas de Pós-Graduação com Avanço na Avaliação da CAPES",
+       "unidade_medida": "%",
+       "meta": "Ampliar em 30% a taxa de Programas de Pós-Graduação com avanço na avaliação da CAPES.",
+       "metas": {
+        "2019": "-",
+        "2020": "-",
+        "2021": "100%",
+        "2022": "-",
+        "2023": "-"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.01.I3.M1",
+         "texto": "Ampliar em 30% a taxa de Programas de Pós-Graduação com avanço na avaliação da CAPES.",
+         "execucao_prevista": {
+          "2019": "-",
+          "2020": "-",
+          "2021": "100%",
+          "2022": "-",
+          "2023": "-"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "SOC.01.I4",
+       "codigo_criado": false,
+       "nome": "Índice integrado de governança e gestão pública (iGG)",
+       "unidade_medida": "",
+       "meta": "Ampliar em 20% o iGG da UFPB.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 4,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.01.I4.M1",
+         "texto": "Ampliar em 20% o iGG da UFPB.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "codigo": "SOC.02",
+     "nome": "Contribuir para o desenvolvimento científico, tecnológico, artístico e cultural da sociedade",
+     "descricao": "Produção e difusão do conhecimento e da inovação promovendo avanços científicos, tecnológicos, artísticos e culturais nas diversas esferas da sociedade.",
+     "area": "",
+     "ordem": 2,
+     "indicadores": [
+      {
+       "codigo": "SOC.02.I1",
+       "codigo_criado": false,
+       "nome": "Número de cursos de formação continuada para professores da Rede Pública do Estado da Paraíba",
+       "unidade_medida": "",
+       "meta": "Aumentar em 100% a oferta de cursos de capacitação para professores da Rede Pública.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 1,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.02.I1.M1",
+         "texto": "Aumentar em 100% a oferta de cursos de capacitação para professores da Rede Pública.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "SOC.02.I2",
+       "codigo_criado": false,
+       "nome": "Taxa de Municípios atendidos por Ações Institucionais",
+       "unidade_medida": "%",
+       "meta": "Ampliar em 100% o número de municípios paraibanos atendidos por ações institucionais.",
+       "metas": {
+        "2019": "20%",
+        "2020": "20%",
+        "2021": "20%",
+        "2022": "20%",
+        "2023": "20%"
+       },
+       "ordem": 2,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.02.I2.M1",
+         "texto": "Ampliar em 100% o número de municípios paraibanos atendidos por ações institucionais.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      },
+      {
+       "codigo": "SOC.02.I3",
+       "codigo_criado": false,
+       "nome": "Número de ações extensionistas com a comunidade interna e externa",
+       "unidade_medida": "",
+       "meta": "M1: Ampliar em 30% as ações extensionistas direcionadas às escolas públicas e às minorias sociais (pessoas privadas de liberdade, dentre outros). | M2: Ampliar em 30% parcerias com outras unidades, instituições, escolas, organizações sociais e municípios.",
+       "metas": {
+        "2019": "M1: 20%; M2: 20%",
+        "2020": "M1: 20%; M2: 20%",
+        "2021": "M1: 20%; M2: 20%",
+        "2022": "M1: 20%; M2: 20%",
+        "2023": "M1: 20%; M2: 20%"
+       },
+       "ordem": 3,
+       "metas_detalhadas": [
+        {
+         "codigo": "SOC.02.I3.M1",
+         "texto": "Ampliar em 30% as ações extensionistas direcionadas às escolas públicas e às minorias sociais (pessoas privadas de liberdade, dentre outros).",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        },
+        {
+         "codigo": "SOC.02.I3.M2",
+         "texto": "Ampliar em 30% parcerias com outras unidades, instituições, escolas, organizações sociais e municípios.",
+         "execucao_prevista": {
+          "2019": "20%",
+          "2020": "20%",
+          "2021": "20%",
+          "2022": "20%",
+          "2023": "20%"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

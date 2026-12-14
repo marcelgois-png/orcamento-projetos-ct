@@ -122,8 +122,8 @@
   th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
   th.sortable:hover { background-color: #e9ecef; }
   th.sortable .sort-icon { font-size: .6rem; opacity: .35; margin-left: 3px; }
-  th.sortable.asc  .sort-icon::after { content: '▲'; opacity: 1; color: #0d6efd; }
-  th.sortable.desc .sort-icon::after { content: '▼'; opacity: 1; color: #0d6efd; }
+  th.sortable.asc  .sort-icon::after { content: '▲'; opacity: 1; color: #283E4C; }
+  th.sortable.desc .sort-icon::after { content: '▼'; opacity: 1; color: #283E4C; }
   th.sortable:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
 
   #card-tabela-hom { box-shadow: none; border: none; }
@@ -132,13 +132,13 @@
 {% endblock %}
 {% block content %}
 <div class="mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Open Sans',sans-serif; display: flex; align-items: center; gap: 8px;">
+  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; display: flex; align-items: center; gap: 8px;">
     <i class="bi bi-check2-circle text-primary"></i>Homologações
   </h4>
 </div>
 
 <div class="mb-4">
-  <div style="display:inline-flex; align-items:center; gap:12px; font-family:'Open Sans',sans-serif; border-radius:8px; padding:8px 18px; background:var(--ct-primary); color:#fff; box-shadow:0 2px 4px rgba(0,0,0,.1)">
+  <div style="display:inline-flex; align-items:center; gap:12px; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; border-radius:8px; padding:8px 18px; background:var(--ct-primary); color:#fff; box-shadow:0 2px 4px rgba(0,0,0,.1)">
     <span class="text-uppercase fw-bold" style="font-size:.72rem; letter-spacing:.12em">IRP</span>
     <span class="fw-bold" style="font-size:1.1rem; line-height:1">{{ irp.titulo }}</span>
     {% if irp.descricao %}
@@ -149,15 +149,15 @@
   </div>
 </div>
 
-<div class="mb-4 d-flex flex-column gap-3" style="font-size:.875rem; font-family:'Open Sans',sans-serif; color:#495057">
+<div class="mb-4 d-flex flex-column gap-3" style="font-size:.875rem; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; color:#495057">
   <div class="d-flex flex-wrap align-items-center" style="gap: 2rem 4rem;">
     <div class="d-flex align-items-center gap-2" style="min-width: 440px;">
       <span class="fw-bold text-dark">Prazos:</span>
       <span class="text-muted">Respostas:</span>
-      <span {% if irp.prazo < agora %}style="color:#dc3545;font-weight:600"{% endif %}>{{ irp.prazo|date:"d/m/Y" }}</span>
+      <span {% if irp.prazo < agora %}style="color:#7A2632;font-weight:600"{% endif %}>{{ irp.prazo|date:"d/m/Y" }}</span>
       <span class="text-muted mx-1">.</span>
       <span class="text-muted">Homologação:</span>
-      <span {% if irp.prazo_homologacao < agora %}style="color:#dc3545;font-weight:600"{% endif %}>{{ irp.prazo_homologacao|date:"d/m/Y" }}</span>
+      <span {% if irp.prazo_homologacao < agora %}style="color:#7A2632;font-weight:600"{% endif %}>{{ irp.prazo_homologacao|date:"d/m/Y" }}</span>
     </div>
     <div class="d-flex align-items-center gap-2">
       <span class="fw-bold text-dark">Fase:</span>
@@ -196,11 +196,11 @@
 
   <div class="card border-0 shadow-sm mb-4" id="card-tabela-hom">
     <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 sticky-top" style="top: var(--tb-h); z-index: 1999; box-shadow: 0 2px 4px rgba(0,0,0,.05);">
-      <span class="fw-semibold" style="font-family:'Open Sans',sans-serif;font-size:.875rem">
+      <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
         <i class="bi bi-table me-1 text-muted"></i>Intenções de compra — {{ respostas.count }} respondente(s) no grupo
       </span>
       {% if not readonly %}
-      <span class="text-muted small fw-normal" style="font-family:'Open Sans',sans-serif">
+      <span class="text-muted small fw-normal" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
         Coluna <span class="badge" style="background:#fffbe6;color:#664d03;border:1px solid #ffc107;font-size:.7rem">Qtd. Homologada</span> é editável
       </span>
       {% else %}
@@ -267,7 +267,7 @@
               </td>
               <td class="text-center col-ajuste col-ajuste-lg">
                 {% if not readonly %}
-                <input type="number" class="form-control form-control-sm input-qtd col-qtd-homologada" name="qty_{{ item.pk }}" value="{{ hom_item.quantidade_aprovada|default:0|floatformat:0 }}" min="0" data-item="{{ item.pk }}">
+                <input type="number" class="form-control form-control-sm input-qtd col-qtd-homologada" name="qty_{{ item.pk }}" value="{% if hom_item and hom_item.quantidade_aprovada is not None %}{{ hom_item.quantidade_aprovada|floatformat:0 }}{% endif %}" placeholder="{{ intencionado|get_item:item.id|default:0|floatformat:0 }}" title="Em branco: aprova o total intencionado pelo grupo" min="0" data-item="{{ item.pk }}">
                 {% else %}
                 <span class="col-qtd-homologada">{{ hom_item.quantidade_aprovada|default:0 }}</span>
                 {% endif %}
@@ -309,14 +309,14 @@
       </div>
 
       <!-- Rodapé informativo -->
-      <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Open Sans',sans-serif;color:#6c757d">
+      <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#6c757d">
         <i class="bi bi-info-circle me-1"></i>
         Passe o cursor sobre a <strong>descrição</strong> de um item para ver o texto completo, ou sobre as <strong>quantidades intencionadas</strong> para ver as justificativas dos respondentes.
       </div>
     </div>
   </div>
 
-  <div class="card border-0 shadow-sm mt-3" style="font-family:'Open Sans',sans-serif">
+  <div class="card border-0 shadow-sm mt-3" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <div class="card-header bg-white border-bottom py-2 px-3">
       <span class="fw-semibold" style="font-size:.875rem">
         {% if readonly %}
@@ -496,7 +496,8 @@ function recalcularTotais() {
     const inputQtyHom = row.querySelector('.col-qtd-homologada');
     let qtyHom = 0;
     if (inputQtyHom.tagName === 'INPUT') {
-      qtyHom = parseFloat(inputQtyHom.value) || 0;
+      // Em branco vale o total intencionado (mostrado como dica no campo)
+      qtyHom = inputQtyHom.value === '' ? (parseFloat(inputQtyHom.placeholder) || 0) : (parseFloat(inputQtyHom.value) || 0);
     } else {
       qtyHom = parseFloat(inputQtyHom.textContent) || 0;
     }

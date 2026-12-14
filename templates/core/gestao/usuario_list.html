@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_gestao.html' %}
 {% block title %}Usuários – IRP CT/UFPB{% endblock %}
 
 {% block extra_head %}
@@ -73,7 +73,7 @@
 
   <button type="button" id="btn-limpar-filtros"
           class="btn btn-sm btn-outline-secondary d-none"
-          style="font-family:'Open Sans',sans-serif"
+          style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"
           onclick="limparFiltros()">
     <i class="bi bi-x-lg me-1"></i> Limpar
   </button>
@@ -204,6 +204,7 @@
           <!-- Ações -->
           <td class="text-center">
             <div class="d-flex gap-1 justify-content-center">
+              {% if u.pk in geriveis %}
               <a href="{% url 'gestao_usuario_edit' u.pk %}"
                  class="acao-btn acao-btn-edit" title="Editar usuário">
                 <i class="bi bi-pencil-square"></i>
@@ -230,13 +231,16 @@
                       onclick="return confirm('Apagar PERMANENTEMENTE o usuário &quot;{{ u.username|escapejs }}&quot;?\n\nEsta ação não pode ser desfeita.')">
                 <i class="bi bi-trash3-fill"></i>
               </button>
+              {% else %}
+              <span class="text-muted" title="Conta de administrador ou de outra área: só um administrador altera"><i class="bi bi-lock"></i></span>
+              {% endif %}
             </div>
           </td>
         </tr>
         {% endwith %}
         {% empty %}
         <tr id="linha-vazia">
-          <td colspan="8" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+          <td colspan="8" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
             <i class="bi bi-people fs-2 d-block mb-2 opacity-25"></i>
             Nenhum usuário cadastrado.
             <a href="{% url 'gestao_usuario_create' %}">Adicionar</a>.

@@ -1,0 +1,14 @@
+  <script>
+    /* Gráficos na identidade do CT (vale para todo Chart.js carregado na página) */
+    if (window.Chart) {
+      Chart.defaults.font.family = '"Source Sans 3","Segoe UI",Arial,sans-serif';
+      Chart.defaults.font.size = 13;
+      Chart.defaults.color = '#3a4452';
+      Chart.defaults.borderColor = '#E4E7EA';
+      Chart.defaults.locale = 'pt-BR';
+      if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
+        Chart.defaults.plugins.tooltip.backgroundColor = '#283E4C';
+        Chart.defaults.plugins.tooltip.titleFont = { weight: '600' };
+      }
+    }
+  </script>

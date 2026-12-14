@@ -4,7 +4,9 @@ import sys
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+# Desligado por padrão: produção nunca sobe em modo de depuração por esquecimento.
+# Para rodar localmente use iniciar.bat ou defina DEBUG=True.
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 # SECRET_KEY: em produção (DEBUG=False) é obrigatória — falha cedo se ausente.
 # Em desenvolvimento aceita um fallback claramente inseguro.
@@ -47,7 +49,11 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'django_htmx.middleware.HtmxMiddleware',
+    'core.autenticacao.TrocaSenhaObrigatoriaMiddleware',
 ]
+
+# Login pelo usuário ou pelo SIAPE (core/autenticacao.py).
+AUTHENTICATION_BACKENDS = ['core.autenticacao.MatriculaBackend']
 
 ROOT_URLCONF = 'irp_project.urls'
 
@@ -62,6 +68,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.gestao',
             ],
         },
     },
@@ -144,7 +151,8 @@ if not DEBUG:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     CSRF_COOKIE_SECURE = True
-    CSRF_COOKIE_HTTPONLY = True
+    # CSRF_COOKIE_HTTPONLY fica desligado: as telas de licitação e o HTMX leem o
+    # token no cookie para os salvamentos por AJAX (ligá-lo dá 403 em produção).
     CSRF_COOKIE_SAMESITE = 'Lax'
 
 LOGIN_URL = '/login/'

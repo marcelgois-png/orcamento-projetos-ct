@@ -1,6 +1,7 @@
 import io
 import csv
 import hashlib
+import re
 import unicodedata
 from decimal import Decimal, InvalidOperation
 import json
@@ -9,7 +10,7 @@ from collections import defaultdict
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Sum, Q
+from django.db.models import Count, Sum, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,17 +18,16 @@ from django.utils import timezone
 
 from core.models import HomologacaoSetorItem, Pregao, PregaoItem, Setor
 from core.rubricas import rubrica_normalizada
-from core.views import gestor_financeiro_required
+from core.views import gestor_financeiro_pleno_required, gestor_financeiro_required
 
 from .models import (
     RecursoOrcamentario, Transferencia, Despesa,
-    PdiPerspectiva, PdiObjetivoEstrategico, PdiIndicador,
+    Pdi, PdiPerspectiva, PdiObjetivoEstrategico, PdiIndicador,
     NaturezaRecurso, Rubrica, OrigemRecurso, SituacaoDespesa,
     RegistroPrecoVigente, RegistroPrecoItem,
 )
 from .forms import (
     RecursoOrcamentarioForm, TransferenciaForm, DespesaForm,
-    PdiPerspectivaForm, PdiObjetivoForm, PdiIndicadorForm,
 )
 
 
@@ -52,12 +52,20 @@ def _setor_catalog_label(setor):
 
 
 def _filtros_dashboard(request):
+    """Lê os filtros da querystring. Valores malformados (ex.: ?ano=abc, ?setor=x)
+    são descartados — equivalem a "sem filtro" — em vez de gerar erro 500."""
+    anos = []
+    for valor in request.GET.getlist('ano'):
+        valor = str(valor).strip()
+        if valor.isdigit() and len(valor) == 4 and valor not in anos:
+            anos.append(valor)
+    setor = str(request.GET.get('setor', '')).strip()
     return {
-        'ano':      request.GET.getlist('ano'),
-        'natureza': request.GET.get('natureza', ''),
-        'rubrica':  request.GET.get('rubrica', ''),
-        'origem':   request.GET.get('origem', ''),
-        'setor':    request.GET.get('setor', ''),
+        'ano':      anos,
+        'natureza': request.GET.get('natureza', '').strip(),
+        'rubrica':  request.GET.get('rubrica', '').strip(),
+        'origem':   request.GET.get('origem', '').strip(),
+        'setor':    setor if setor.isdigit() else '',
     }
 
 
@@ -145,6 +153,29 @@ def _saldos_recursos(recursos):
     return saldos
 
 
+def _totais_recursos(recursos):
+    """Totais de um conjunto de recursos, coerentes com RecursoOrcamentario.saldo_atual:
+
+    - orcado = dotações + transferências recebidas − enviadas (as transferências entre
+      dois recursos do próprio conjunto se anulam);
+    - comprometido = despesas vinculadas a esses recursos, exceto situações sem impacto;
+    - saldo = soma dos saldos = orcado − comprometido."""
+    zero = Decimal('0')
+    ids = [r.pk for r in recursos]
+    saldos = _saldos_recursos(recursos)
+    if not ids:
+        return {'orcado': zero, 'comprometido': zero, 'saldo': zero, 'saldos': saldos}
+    entradas = (Transferencia.objects.filter(status='realizada', destino_id__in=ids)
+                .exclude(origem_id__in=ids).aggregate(t=Sum('valor'))['t'] or zero)
+    saidas = (Transferencia.objects.filter(status='realizada', origem_id__in=ids)
+              .exclude(destino_id__in=ids).aggregate(t=Sum('valor'))['t'] or zero)
+    orcado = sum((r.valor_orcamentario or zero for r in recursos), zero) + entradas - saidas
+    comprometido = (Despesa.objects.exclude(situacao__in=SituacaoDespesa.chaves_sem_impacto())
+                    .filter(recurso_id__in=ids).aggregate(t=Sum('valor_comprometido'))['t'] or zero)
+    return {'orcado': orcado, 'comprometido': comprometido,
+            'saldo': sum(saldos.values(), zero), 'saldos': saldos}
+
+
 # ── Dashboard público ─────────────────────────────────────────────────────────
 
 def orcamento_dashboard(request):
@@ -155,24 +186,28 @@ def orcamento_dashboard(request):
         RecursoOrcamentario.objects.select_related('setor'),
         filtros
     )
-    despesas_qs = _aplicar_filtros_despesa(
-        Despesa.objects.exclude(situacao__in=SituacaoDespesa.chaves_sem_impacto()).select_related('setor', 'recurso'),
-        filtros
-    )
-
     recursos_lista = list(recursos_qs)
-    saldos_recursos = _saldos_recursos(recursos_lista)
-
-    total_orcado_bruto = recursos_qs.aggregate(t=Sum('valor_orcamentario'))['t'] or Decimal('0')
-    # Ajuste por transferências: entradas somam, saídas subtraem (só nos recursos filtrados)
     rec_ids = [r.pk for r in recursos_lista]
-    transf_entradas = (Transferencia.objects.filter(status='realizada', destino_id__in=rec_ids)
-                       .aggregate(t=Sum('valor'))['t'] or Decimal('0'))
-    transf_saidas = (Transferencia.objects.filter(status='realizada', origem_id__in=rec_ids)
-                     .aggregate(t=Sum('valor'))['t'] or Decimal('0'))
-    total_orcado = total_orcado_bruto + transf_entradas - transf_saidas
-    total_comprometido = despesas_qs.aggregate(t=Sum('valor_comprometido'))['t'] or Decimal('0')
-    saldo = sum(saldos_recursos.values(), Decimal('0'))
+    sem_impacto = SituacaoDespesa.chaves_sem_impacto()
+
+    # Despesas consideradas = as que deduzem do saldo dos recursos filtrados (mesma
+    # regra de RecursoOrcamentario.saldo_atual). Assim saldo = orçado − comprometido.
+    despesas_qs = (
+        Despesa.objects.exclude(situacao__in=sem_impacto)
+        .filter(recurso_id__in=rec_ids)
+        .select_related('setor', 'recurso', 'recurso__setor')
+    )
+    # Despesas sem recurso vinculado não deduzem de saldo algum: informadas à parte.
+    despesas_sem_recurso = _aplicar_filtros_despesa(
+        Despesa.objects.exclude(situacao__in=sem_impacto).filter(recurso__isnull=True), filtros
+    )
+    total_sem_recurso = despesas_sem_recurso.aggregate(t=Sum('valor_comprometido'))['t'] or Decimal('0')
+
+    totais = _totais_recursos(recursos_lista)
+    saldos_recursos = totais['saldos']
+    total_orcado = totais['orcado']
+    total_comprometido = totais['comprometido']
+    saldo = totais['saldo']
     pct_execucao = (float(total_comprometido) / float(total_orcado) * 100) if total_orcado else 0
 
     def _fmt_brl(v):
@@ -193,6 +228,8 @@ def orcamento_dashboard(request):
         'total_orcado_fmt': _fmt_brl(total_orcado),
         'total_comprometido_fmt': _fmt_brl(total_comprometido),
         'saldo_fmt': _fmt_brl(saldo),
+        'total_sem_recurso': float(total_sem_recurso),
+        'total_sem_recurso_fmt': _fmt_brl(total_sem_recurso),
     }
 
     # — Gráfico 1: Natureza por ano —
@@ -218,8 +255,9 @@ def orcamento_dashboard(request):
         rec_setor[_dashboard_setor_label(recurso.setor)] += saldos_recursos.get(recurso.pk, Decimal('0'))
 
     comp_setor = defaultdict(Decimal)
-    for row in despesas_qs.values('setor__sigla', 'setor__nome').annotate(total=Sum('valor_comprometido')):
-        label = row['setor__sigla'] or row['setor__nome'] or 'Sem setor'
+    # Agrupa pelo setor do RECURSO (o mesmo do "disponível"), para as barras somarem igual aos KPIs.
+    for row in despesas_qs.values('recurso__setor__sigla', 'recurso__setor__nome').annotate(total=Sum('valor_comprometido')):
+        label = row['recurso__setor__sigla'] or row['recurso__setor__nome'] or 'Sem setor'
         comp_setor[label] += row['total'] or Decimal('0')
 
     setor_labels = sorted(
@@ -240,8 +278,8 @@ def orcamento_dashboard(request):
         rec_rubrica[recurso.rubrica or 'Sem rubrica'] += saldos_recursos.get(recurso.pk, Decimal('0'))
 
     comp_rubrica = defaultdict(Decimal)
-    for row in despesas_qs.values('rubrica').annotate(total=Sum('valor_comprometido')):
-        label = row['rubrica'] or 'Sem rubrica'
+    for row in despesas_qs.values('recurso__rubrica').annotate(total=Sum('valor_comprometido')):
+        label = row['recurso__rubrica'] or 'Sem rubrica'
         comp_rubrica[label] += row['total'] or Decimal('0')
 
     rubrica_labels = sorted(
@@ -431,307 +469,76 @@ def orcamento_dashboard(request):
 
 @gestor_financeiro_required
 def orcamento_home(request):
+    """Visão geral do módulo: orçamento do ano, execução por setor e o que pede atenção."""
+    zero = Decimal('0')
     ano_atual = timezone.now().year
-    recursos = RecursoOrcamentario.objects.filter(ano_fiscal=ano_atual).select_related('setor')
-    total_orcado = recursos.aggregate(t=Sum('valor_orcamentario'))['t'] or 0
+    anos = set(RecursoOrcamentario.objects.values_list('ano_fiscal', flat=True))
+    ano = ano_atual if (ano_atual in anos or not anos) else max(anos)
+    recursos = list(RecursoOrcamentario.objects.filter(ano_fiscal=ano).select_related('setor'))
+    # Mesma regra do painel público e de saldo_atual (inclui transferências de/para outros anos).
+    totais = _totais_recursos(recursos)
+    total_orcado = totais['orcado']
+    total_comprometido = totais['comprometido']
+    pct_execucao = float(total_comprometido) / float(total_orcado) * 100 if total_orcado else 0
 
-    despesas_ano = Despesa.objects.filter(
-        recurso__ano_fiscal=ano_atual
-    ).exclude(situacao__in=SituacaoDespesa.chaves_sem_impacto())
-    total_comprometido = despesas_ano.aggregate(t=Sum('valor_comprometido'))['t'] or 0
+    # Execução por setor: comprometido por recurso + saldo; orçado = saldo + comprometido
+    sem_impacto = SituacaoDespesa.chaves_sem_impacto()
+    comp_rec = {
+        row['recurso_id']: row['t'] or zero
+        for row in Despesa.objects.exclude(situacao__in=sem_impacto)
+        .filter(recurso__in=recursos).values('recurso_id').annotate(t=Sum('valor_comprometido'))
+    }
+    por_setor = {}
+    for r in recursos:
+        chave = r.setor_id
+        linha = por_setor.setdefault(chave, {
+            'setor': r.setor, 'orcado': zero, 'comprometido': zero, 'saldo': zero, 'recursos': 0})
+        saldo = totais['saldos'].get(r.pk, zero)
+        comp = comp_rec.get(r.pk, zero)
+        linha['saldo'] += saldo
+        linha['comprometido'] += comp
+        linha['orcado'] += saldo + comp
+        linha['recursos'] += 1
+    setores = sorted(por_setor.values(), key=lambda x: -x['orcado'])
+    for linha in setores:
+        linha['pct'] = round(float(linha['comprometido']) / float(linha['orcado']) * 100) if linha['orcado'] else 0
+        linha['pct_barra'] = max(0, min(linha['pct'], 100))
 
-    saldo_disponivel = float(total_orcado) - float(total_comprometido)
-    pct_execucao = (float(total_comprometido) / float(total_orcado) * 100) if total_orcado else 0
+    negativos = [r for r in recursos if totais['saldos'].get(r.pk, zero) < 0]
+    for r in negativos:
+        r.saldo_calc = totais['saldos'][r.pk]
 
-    ultimas_despesas = Despesa.objects.select_related('setor').order_by('-criada_em')[:10]
+    # Despesas do ano por situação
+    situacoes = {s.chave: s for s in SituacaoDespesa.objects.all()}
+    por_situacao = list(
+        Despesa.objects.filter(recurso__in=recursos).values('situacao')
+        .annotate(n=Count('id'), t=Sum('valor_comprometido')).order_by('-t'))
+    maior = max([x['t'] or zero for x in por_situacao] or [zero]) or 1
+    for x in por_situacao:
+        sit = situacoes.get(x['situacao'])
+        x['rotulo'] = sit.nome if sit else x['situacao']
+        x['sem_impacto'] = x['situacao'] in sem_impacto
+        x['pct'] = round(float(x['t'] or 0) / float(maior) * 100)
+
+    ultimas_despesas = Despesa.objects.select_related('setor').order_by('-criada_em')[:8]
+    ultimas_transferencias = (Transferencia.objects.select_related('origem__setor', 'destino__setor')
+                              .order_by('-data', '-pk')[:5])
 
     ctx = {
-        'total_orcado':          total_orcado,
-        'total_comprometido':    total_comprometido,
-        'saldo_disponivel':      saldo_disponivel,
-        'pct_execucao':          pct_execucao,
-        'ultimas_despesas':      ultimas_despesas,
+        'ano': ano,
+        'total_orcado': total_orcado,
+        'total_comprometido': total_comprometido,
+        'saldo_disponivel': totais['saldo'],
+        'pct_execucao': pct_execucao,
+        'pct_barra': max(0, min(pct_execucao, 100)),
+        'qt_recursos': len(recursos),
+        'setores': setores,
+        'negativos': negativos,
+        'por_situacao': por_situacao,
+        'ultimas_despesas': ultimas_despesas,
+        'ultimas_transferencias': ultimas_transferencias,
     }
     return render(request, 'orcamento/home.html', ctx)
-
-
-# ── PDI ───────────────────────────────────────────────────────────────────────
-
-def _pdi_htmx(request):
-    return request.headers.get('HX-Request') == 'true'
-
-
-def _pdi_modal_render(request, form, title, fallback_tpl, fallback_ctx=None):
-    ctx = {'form': form, 'modal_title': title, 'form_action': request.path}
-    if _pdi_htmx(request):
-        return render(request, 'orcamento/pdi/_modal_form.html', ctx)
-    return render(request, fallback_tpl, fallback_ctx or ctx)
-
-
-def _pdi_done(request, msg):
-    messages.success(request, msg)
-    if _pdi_htmx(request):
-        r = HttpResponse()
-        r['HX-Redirect'] = reverse('pdi_perspectiva_list')
-        return r
-    return redirect('pdi_perspectiva_list')
-
-
-@gestor_financeiro_required
-def pdi_perspectiva_list(request):
-    perspectivas = PdiPerspectiva.objects.prefetch_related(
-        'objetivos__indicadores'
-    ).order_by('ordem', 'nome')
-    return render(request, 'orcamento/pdi/perspectiva_list.html', {'perspectivas': perspectivas})
-
-
-@gestor_financeiro_required
-def pdi_perspectiva_create(request):
-    form = PdiPerspectivaForm(request.POST or None)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return _pdi_done(request, 'Perspectiva criada.')
-    return _pdi_modal_render(request, form, 'Nova Perspectiva',
-                             'orcamento/pdi/perspectiva_form.html')
-
-
-@gestor_financeiro_required
-def pdi_perspectiva_edit(request, pk):
-    obj = get_object_or_404(PdiPerspectiva, pk=pk)
-    form = PdiPerspectivaForm(request.POST or None, instance=obj)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return _pdi_done(request, 'Perspectiva atualizada.')
-    return _pdi_modal_render(request, form, 'Editar Perspectiva',
-                             'orcamento/pdi/perspectiva_form.html', {'form': form, 'object': obj})
-
-
-@gestor_financeiro_required
-def pdi_perspectiva_delete(request, pk):
-    obj = get_object_or_404(PdiPerspectiva, pk=pk)
-    if request.method == 'POST':
-        obj.delete()
-        messages.success(request, 'Perspectiva removida.')
-    return redirect('pdi_perspectiva_list')
-
-
-@gestor_financeiro_required
-def pdi_objetivo_create(request):
-    perspectiva_pk = request.POST.get('perspectiva') or request.GET.get('perspectiva')
-    initial = {'perspectiva': perspectiva_pk} if perspectiva_pk else {}
-    form = PdiObjetivoForm(request.POST or None, initial=initial)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return _pdi_done(request, 'Objetivo estratégico criado.')
-    return _pdi_modal_render(request, form, 'Novo Objetivo Estratégico',
-                             'orcamento/pdi/objetivo_form.html')
-
-
-@gestor_financeiro_required
-def pdi_objetivo_edit(request, pk):
-    obj = get_object_or_404(PdiObjetivoEstrategico, pk=pk)
-    form = PdiObjetivoForm(request.POST or None, instance=obj)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return _pdi_done(request, 'Objetivo atualizado.')
-    return _pdi_modal_render(request, form, 'Editar Objetivo Estratégico',
-                             'orcamento/pdi/objetivo_form.html', {'form': form, 'object': obj})
-
-
-@gestor_financeiro_required
-def pdi_objetivo_delete(request, pk):
-    obj = get_object_or_404(PdiObjetivoEstrategico, pk=pk)
-    if request.method == 'POST':
-        obj.delete()
-        messages.success(request, 'Objetivo removido.')
-    return redirect('pdi_perspectiva_list')
-
-
-@gestor_financeiro_required
-def pdi_indicador_create(request):
-    objetivo_pk = request.POST.get('objetivo') or request.GET.get('objetivo')
-    initial = {'objetivo': objetivo_pk} if objetivo_pk else {}
-    form = PdiIndicadorForm(request.POST or None, initial=initial)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return _pdi_done(request, 'Indicador criado.')
-    return _pdi_modal_render(request, form, 'Novo Indicador',
-                             'orcamento/pdi/indicador_form.html')
-
-
-@gestor_financeiro_required
-def pdi_indicador_edit(request, pk):
-    obj = get_object_or_404(PdiIndicador, pk=pk)
-    form = PdiIndicadorForm(request.POST or None, instance=obj)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return _pdi_done(request, 'Indicador atualizado.')
-    return _pdi_modal_render(request, form, 'Editar Indicador',
-                             'orcamento/pdi/indicador_form.html', {'form': form, 'object': obj})
-
-
-@gestor_financeiro_required
-def pdi_indicador_delete(request, pk):
-    obj = get_object_or_404(PdiIndicador, pk=pk)
-    if request.method == 'POST':
-        obj.delete()
-        messages.success(request, 'Indicador removido.')
-    return redirect('pdi_perspectiva_list')
-
-
-@gestor_financeiro_required
-def pdi_importar(request):
-    if request.method != 'POST':
-        return redirect('pdi_perspectiva_list')
-
-    arquivo = request.FILES.get('arquivo')
-    if not arquivo:
-        messages.error(request, 'Nenhum arquivo enviado.')
-        return redirect('pdi_perspectiva_list')
-
-    try:
-        import openpyxl
-
-        wb = openpyxl.load_workbook(arquivo, data_only=True)
-        ws = wb.active
-
-        headers = [
-            (str(c.value).strip().lower() if c.value else '') for c in ws[1]
-        ]
-
-        def _col(keywords):
-            for i, h in enumerate(headers):
-                if any(k in h for k in keywords):
-                    return i
-            return None
-
-        ci_p = _col(['perspectiva'])
-        ci_o = _col(['objetivo'])
-        ci_i = _col(['indicador'])
-
-        if ci_p is None:
-            messages.error(request, 'Coluna "Perspectiva" não encontrada na planilha.')
-            return redirect('pdi_perspectiva_list')
-
-        criados = [0, 0, 0]
-
-        with transaction.atomic():
-            for row in ws.iter_rows(min_row=2, values_only=True):
-                p_val = str(row[ci_p]).strip() if ci_p is not None and row[ci_p] else ''
-                o_val = str(row[ci_o]).strip() if ci_o is not None and row[ci_o] else ''
-                i_val = str(row[ci_i]).strip() if ci_i is not None and row[ci_i] else ''
-
-                if not p_val or p_val.lower() == 'none':
-                    continue
-
-                p_obj, p_new = PdiPerspectiva.objects.get_or_create(nome=p_val)
-                if p_new:
-                    criados[0] += 1
-
-                if not o_val or o_val.lower() == 'none':
-                    continue
-
-                oe_obj, oe_new = PdiObjetivoEstrategico.objects.get_or_create(
-                    perspectiva=p_obj, nome=o_val
-                )
-                if oe_new:
-                    criados[1] += 1
-
-                if not i_val or i_val.lower() == 'none':
-                    continue
-
-                _, ind_new = PdiIndicador.objects.get_or_create(
-                    objetivo=oe_obj, nome=i_val
-                )
-                if ind_new:
-                    criados[2] += 1
-
-        messages.success(
-            request,
-            f'Importação concluída: {criados[0]} perspectiva(s), '
-            f'{criados[1]} objetivo(s) e {criados[2]} indicador(es) criados.'
-        )
-    except Exception as exc:
-        messages.error(request, f'Erro na importação: {exc}')
-
-    return redirect('pdi_perspectiva_list')
-
-
-@gestor_financeiro_required
-def pdi_modelo_xlsx(request):
-    import openpyxl
-    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = 'PDI'
-
-    FILL_H = PatternFill('solid', fgColor='C6543C')
-    FONT_H = Font(bold=True, color='FFFFFF', name='Calibri', size=11)
-    FONT_B = Font(name='Calibri', size=10)
-    AL_C = Alignment(horizontal='center', vertical='center', wrap_text=True)
-    AL_L = Alignment(horizontal='left', vertical='center', wrap_text=True)
-    thin = Side(style='thin', color='CCCCCC')
-    BORDER = Border(left=thin, right=thin, top=thin, bottom=thin)
-
-    headers = ['Perspectiva', 'Objetivo Estratégico', 'Indicador']
-    widths = [32, 78, 78]
-    for col, (h, w) in enumerate(zip(headers, widths), 1):
-        cell = ws.cell(row=1, column=col, value=h)
-        cell.font = FONT_H
-        cell.fill = FILL_H
-        cell.alignment = AL_C
-        cell.border = BORDER
-        ws.column_dimensions[cell.column_letter].width = w
-    ws.row_dimensions[1].height = 22
-    ws.freeze_panes = 'A2'
-
-    sample = [
-        ('Eficiência Orçamentária',
-         'OE.01 - Assegurar uma gestão orçamentária e financeira eficiente, '
-         'buscando o alinhamento entre orçamento, estratégia e gestão',
-         'OE.01.I1 - Taxa de planejamento orçamentário (PO) alinhado ao PDI (TPO)'),
-        ('Eficiência Orçamentária',
-         'OE.01 - Assegurar uma gestão orçamentária e financeira eficiente, '
-         'buscando o alinhamento entre orçamento, estratégia e gestão',
-         'OE.01.I2 - Taxa de execução orçamentária (TEO)'),
-        ('Eficiência Orçamentária',
-         'OE.02 - Ampliar a captação de recursos externos',
-         'OE.02.I1 - Número de parcerias com recursos captados destinados a projetos de desenvolvimento institucional'),
-        ('Aprendizado e Crescimento',
-         'OE.03 - Promover capacitação e qualificação dos servidores com destaque para as áreas estratégicas',
-         'OE.03.I1 - Taxa de desenvolvimento de competências (TDC)'),
-        ('Aprendizado e Crescimento',
-         'OE.03 - Promover capacitação e qualificação dos servidores com destaque para as áreas estratégicas',
-         'OE.03.I2 - Número de certificações em cursos de capacitação'),
-        ('Processos Internos',
-         'OE.11 - Aprimorar práticas administrativas baseadas nos princípios da boa governança e gestão pública',
-         'OE.11.I1 - Taxa de participação da comunidade acadêmica nos instrumentos de autoavaliação institucional (TPCAS)'),
-        ('UFPB e Sociedade',
-         'OE.17 - Fortalecer o desempenho institucional e ampliar seu impacto na sociedade',
-         'OE.17.I1 - Conceito preliminar de curso com ENADE'),
-    ]
-
-    FILLS_ROW = [PatternFill('solid', fgColor='FDF0ED'), PatternFill('solid', fgColor='FFFFFF')]
-    for r_idx, row in enumerate(sample, 2):
-        fill = FILLS_ROW[r_idx % 2]
-        for col, val in enumerate(row, 1):
-            cell = ws.cell(row=r_idx, column=col, value=val)
-            cell.font = FONT_B
-            cell.alignment = AL_L
-            cell.border = BORDER
-            cell.fill = fill
-        ws.row_dimensions[r_idx].height = 28
-
-    buf = io.BytesIO()
-    wb.save(buf)
-    buf.seek(0)
-    resp = HttpResponse(
-        buf.read(),
-        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    )
-    resp['Content-Disposition'] = 'attachment; filename="PDI_modelo_importacao.xlsx"'
-    return resp
 
 
 # ── Recursos Orçamentários ────────────────────────────────────────────────────
@@ -1023,20 +830,55 @@ def _orc_norm(s):
     return ''.join(c for c in nfkd if not unicodedata.combining(c))
 
 
-def _orc_parse_decimal(val):
-    if val is None:
+_RE_MILHAR_PONTO = re.compile(r'^[+-]?[1-9]\d{0,2}(\.\d{3})+$')
+_RE_MILHAR_VIRGULA = re.compile(r'^[+-]?[1-9]\d{0,2}(,\d{3}){2,}$')
+
+
+def _orc_parse_decimal(val, ponto_milhar=True):
+    """Converte um valor de planilha em Decimal (ou None se inválido).
+
+    Células numéricas (int/float/Decimal) passam sem conversão de texto. Textos
+    seguem o padrão brasileiro: "50.000" → 50000, "50.000,00" → 50000.00,
+    "1.234,56" → 1234.56, "50,5" → 50.5; "1234.56" (ponto decimal, sem milhar)
+    continua 1234.56.
+
+    ponto_milhar=False trata um ponto isolado sempre como decimal — usado para os
+    valores vindos do formulário (JavaScript), que nunca têm separador de milhar."""
+    if val is None or isinstance(val, bool):
         return None
-    s = str(val).replace('R$', '').replace('\xa0', '').strip()
+    if isinstance(val, Decimal):
+        return val if val.is_finite() else None
+    if isinstance(val, int):
+        return Decimal(val)
+    if isinstance(val, float):
+        d = Decimal(repr(val))
+        return d if d.is_finite() else None
+
+    s = str(val).replace('R$', '').replace('\xa0', '').replace(' ', '').strip()
     if not s:
         return None
     if ',' in s and '.' in s:
-        s = s.replace('.', '').replace(',', '.')
-    else:
-        s = s.replace(',', '.')
+        if s.rfind(',') > s.rfind('.'):
+            s = s.replace('.', '').replace(',', '.')   # 1.234,56
+        else:
+            s = s.replace(',', '')                     # 1,234.56 (formato americano)
+    elif ',' in s:
+        if _RE_MILHAR_VIRGULA.match(s):
+            s = s.replace(',', '')                     # 1,234,567
+        elif s.count(',') == 1:
+            s = s.replace(',', '.')                    # 50,5
+        else:
+            return None
+    elif '.' in s:
+        if ponto_milhar and _RE_MILHAR_PONTO.match(s):
+            s = s.replace('.', '')                     # 50.000 / 1.234.567
+        elif s.count('.') > 1:
+            return None
     try:
-        return Decimal(s)
+        d = Decimal(s)
     except InvalidOperation:
         return None
+    return d if d.is_finite() else None
 
 
 def _orc_rows_from_xlsx(arquivo):
@@ -1059,6 +901,21 @@ def _orc_rows_from_csv(arquivo):
     decoded = arquivo.read().decode('utf-8-sig')
     reader = csv.DictReader(decoded.splitlines(), delimiter=';')
     return [{_orc_norm(k): v for k, v in row.items()} for row in reader]
+
+
+def _aviso_linhas_repetidas(primeira_linha, repetidas, rotulo, acao='apenas a primeira foi considerada'):
+    """Monta o aviso de linhas repetidas numa mesma planilha.
+    primeira_linha: {chave: nº da 1ª linha}; repetidas: {chave: [nºs das demais linhas]}."""
+    if not repetidas:
+        return ''
+    grupos = []
+    for chave, linhas in repetidas.items():
+        todas = [primeira_linha[chave]] + linhas
+        grupos.append('linhas ' + ', '.join(str(n) for n in todas))
+    total = sum(len(v) for v in repetidas.values())
+    mostrar = '; '.join(grupos[:10]) + ('; …' if len(grupos) > 10 else '')
+    return (f'A planilha tem {total} linha(s) repetida(s) do mesmo {rotulo} — {acao}. '
+            f'Confira: {mostrar}.')
 
 
 def _resolver_setor(raw):
@@ -1174,8 +1031,10 @@ def recurso_importar(request):
             messages.error(request, f'Erro ao ler arquivo: {e}')
             return redirect('recurso_importar')
 
-        count = 0
+        criados = atualizados = inalterados = 0
         erros = []
+        primeira_linha = {}
+        repetidas = defaultdict(list)
         rubrica_natureza_por_label = {
             str(r): (r.natureza.nome if r.natureza else '')
             for r in Rubrica.objects.filter(ativo=True).select_related('natureza')
@@ -1243,30 +1102,45 @@ def recurso_importar(request):
                         erros.append(f'Linha {i}: SETOR inválido ou não cadastrado ("{setor_raw}").')
                         continue
 
-                    obj, created = RecursoOrcamentario.objects.update_or_create(
-                        ano_fiscal=ano,
-                        setor=setor,
-                        origem_recurso=origem,
-                        natureza=natureza,
-                        rubrica=rubrica,
-                        defaults={
-                            'valor_orcamentario': valor,
-                            'observacoes': observacoes,
-                            'criado_por': request.user,
-                        },
-                    )
-                    count += 1
+                    # Linhas repetidas (mesmo ano/setor/origem/natureza/rubrica) não se
+                    # sobrescrevem em silêncio: vale a primeira e as demais são avisadas.
+                    chave = (ano, setor.pk, origem, natureza, rubrica)
+                    if chave in primeira_linha:
+                        repetidas[chave].append(i)
+                        continue
+                    primeira_linha[chave] = i
+
+                    existente = RecursoOrcamentario.objects.filter(
+                        ano_fiscal=ano, setor=setor, origem_recurso=origem,
+                        natureza=natureza, rubrica=rubrica,
+                    ).first()
+                    if existente is None:
+                        RecursoOrcamentario.objects.create(
+                            ano_fiscal=ano, setor=setor, origem_recurso=origem,
+                            natureza=natureza, rubrica=rubrica,
+                            valor_orcamentario=valor, observacoes=observacoes,
+                            criado_por=request.user,
+                        )
+                        criados += 1
+                    elif existente.valor_orcamentario == valor and existente.observacoes == observacoes:
+                        inalterados += 1
+                    else:
+                        existente.valor_orcamentario = valor
+                        existente.observacoes = observacoes
+                        existente.save(update_fields=['valor_orcamentario', 'observacoes'])
+                        atualizados += 1
                 except Exception as e:
                     erros.append(f'Linha {i}: {e}')
 
+        resumo = (f'Importação de recursos: {criados} criado(s), {atualizados} atualizado(s), '
+                  f'{inalterados} já existente(s) sem alteração.')
         if erros:
-            messages.warning(
-                request,
-                f'{count} recurso(s) importado(s). {len(erros)} erro(s): ' +
-                ' | '.join(erros[:5])
-            )
+            messages.warning(request, f'{resumo} {len(erros)} erro(s): ' + ' | '.join(erros[:5]))
         else:
-            messages.success(request, f'{count} recurso(s) importado(s) com sucesso!')
+            messages.success(request, resumo)
+        aviso_rep = _aviso_linhas_repetidas(primeira_linha, repetidas, 'recurso')
+        if aviso_rep:
+            messages.warning(request, aviso_rep)
         return redirect('recurso_list')
 
     return render(request, 'orcamento/recurso_importar.html')
@@ -1319,6 +1193,10 @@ def recurso_delete(request, pk):
         if obj.despesas.exists():
             messages.error(request, 'Não é possível excluir: há despesas vinculadas a este recurso.')
             return redirect('recurso_list')
+        if obj.transferencias_saida.exists() or obj.transferencias_entrada.exists():
+            messages.error(request, 'Não é possível excluir: há transferências vinculadas a este recurso '
+                                    '(excluí-lo apagaria as transferências e alteraria o saldo de outros setores).')
+            return redirect('recurso_list')
         obj.delete()
         messages.success(request, 'Recurso excluído.')
         return redirect('recurso_list')
@@ -1339,6 +1217,11 @@ def recurso_excluir_lote(request):
         nomes = ', '.join(str(r) for r in com_despesas[:5])
         messages.error(request, f'Não foi possível excluir {com_despesas.count()} recurso(s) com despesas vinculadas: {nomes}.')
         qs = qs.exclude(pk__in=com_despesas.values('pk'))
+    com_transf = qs.filter(Q(transferencias_saida__isnull=False) | Q(transferencias_entrada__isnull=False)).distinct()
+    if com_transf.exists():
+        nomes = ', '.join(str(r) for r in com_transf[:5])
+        messages.error(request, f'Não foi possível excluir {com_transf.count()} recurso(s) com transferências vinculadas: {nomes}.')
+        qs = qs.exclude(pk__in=com_transf.values('pk'))
     excluidos = qs.count()
     qs.delete()
     if excluidos:
@@ -1420,14 +1303,25 @@ def transferencia_edit(request, pk):
 def transferencia_cancelar(request, pk):
     t = get_object_or_404(Transferencia, pk=pk)
     if request.method == 'POST':
-        if t.status == 'cancelada':
-            messages.warning(request, 'Transferência já está cancelada.')
-        else:
-            t.status = 'cancelada'
-            t.save()
-            messages.success(request, 'Transferência cancelada.')
+        with transaction.atomic():
+            # Trava a transferência e o destino para que o saldo verificado não mude
+            # entre a checagem e o cancelamento.
+            t = get_object_or_404(Transferencia.objects.select_for_update(), pk=pk)
+            RecursoOrcamentario.objects.select_for_update().filter(pk=t.destino_id).first()
+            if t.status == 'cancelada':
+                messages.warning(request, 'Transferência já está cancelada.')
+            else:
+                erro = t.erro_saldo_destino()
+                if erro:
+                    messages.error(request, f'Não é possível cancelar a transferência. {erro}')
+                    return redirect('transferencia_detail', pk=t.pk)
+                t.status = 'cancelada'
+                t.save()
+                messages.success(request, 'Transferência cancelada.')
         return redirect('transferencia_list')
-    return render(request, 'orcamento/transferencia_cancelar_confirm.html', {'transferencia': t})
+    bloqueio = t.erro_saldo_destino() if t.status == 'realizada' else None
+    return render(request, 'orcamento/transferencia_cancelar_confirm.html',
+                  {'transferencia': t, 'bloqueio': bloqueio})
 
 
 def _contexto_transferencia(ano_atual):
@@ -1655,8 +1549,12 @@ def despesa_importar(request):
             for r in Rubrica.objects.filter(ativo=True).select_related('natureza')
         }
 
-        count = 0
+        count = ignoradas = atualizadas = 0
         erros = []
+        preexistentes = {}
+        ocorrencias = defaultdict(int)
+        primeira_linha = {}
+        repetidas = defaultdict(list)
         from django.db import transaction
         with transaction.atomic():
             for i, row in enumerate(linhas, 2):  # linha 2 = após cabeçalho
@@ -1726,6 +1624,9 @@ def despesa_importar(request):
                     if comprometido is None or comprometido < 0:
                         erros.append(f'Linha {i}: COMPROMETIDO inválido.')
                         continue
+                    # Mesma precisão do banco (evita falsa diferença ao reimportar).
+                    qtde = qtde.quantize(Decimal('0.001'))
+                    comprometido = comprometido.quantize(Decimal('0.01'))
                     valor_unitario = (comprometido / qtde).quantize(Decimal('0.01'))
 
                     situacao = _resolver_situacao(row.get(_orc_norm('SITUACAO')))
@@ -1740,6 +1641,34 @@ def despesa_importar(request):
                         row.get(_orc_norm('NOTA EMPENHO')) or
                         row.get(_orc_norm('NOTA DE EMPENHO')) or ''
                     ).strip()
+
+                    # Idempotência: a mesma despesa (recurso + data + NE + discriminação +
+                    # qtde + valor) já gravada não é criada de novo ao reimportar a planilha.
+                    # Linhas idênticas dentro da mesma planilha são casadas uma a uma com
+                    # as já existentes (a 2ª ocorrência casa com a 2ª despesa igual, etc.).
+                    chave = (recurso.pk, data_despesa, nota_empenho, discriminacao,
+                             qtde.normalize(), comprometido.normalize())
+                    if chave not in preexistentes:
+                        preexistentes[chave] = list(Despesa.objects.filter(
+                            recurso=recurso, data_despesa=data_despesa, nota_empenho=nota_empenho,
+                            discriminacao=discriminacao, quantidade=qtde,
+                            valor_comprometido=comprometido,
+                        ).order_by('pk'))
+                        primeira_linha[chave] = i
+                    else:
+                        repetidas[chave].append(i)
+                    ocorrencia = ocorrencias[chave]
+                    ocorrencias[chave] += 1
+
+                    if ocorrencia < len(preexistentes[chave]):
+                        existente = preexistentes[chave][ocorrencia]
+                        if existente.situacao != situacao:
+                            existente.situacao = situacao
+                            existente.save(update_fields=['situacao', 'atualizada_em'])
+                            atualizadas += 1
+                        else:
+                            ignoradas += 1
+                        continue
 
                     Despesa.objects.create(
                         data_despesa=data_despesa,
@@ -1759,14 +1688,21 @@ def despesa_importar(request):
                 except Exception as e:
                     erros.append(f'Linha {i}: {e}')
 
+        resumo = f'{count} despesa(s) importada(s).'
+        if ignoradas:
+            resumo += f' {ignoradas} linha(s) ignorada(s) por já estarem cadastradas (importação anterior).'
+        if atualizadas:
+            resumo += f' {atualizadas} despesa(s) já cadastrada(s) tiveram a situação atualizada.'
         if erros:
-            messages.warning(
-                request,
-                f'{count} despesa(s) importada(s). {len(erros)} erro(s): ' +
-                ' | '.join(erros[:5])
-            )
+            messages.warning(request, f'{resumo} {len(erros)} erro(s): ' + ' | '.join(erros[:5]))
         else:
-            messages.success(request, f'{count} despesa(s) importada(s) com sucesso!')
+            messages.success(request, resumo)
+        aviso_rep = _aviso_linhas_repetidas(
+            primeira_linha, repetidas, 'despesa (mesma data, recurso, NE, discriminação, qtde e valor)',
+            acao='foram tratadas como despesas distintas; confira se não é lançamento em duplicidade',
+        )
+        if aviso_rep:
+            messages.warning(request, aviso_rep)
         return redirect('despesa_list')
 
     return render(request, 'orcamento/despesa_importar.html')
@@ -1965,8 +1901,23 @@ def _contexto_despesa(ano_atual):
             'pregao_id': item.registro.pregao_id,
             'marca': item.marca,
         })
+    # Um PDI por vigência: o formulário usa o do exercício (ano) da despesa.
+    pdis = []
+    for pdi in Pdi.objects.prefetch_related('perspectivas__objetivos__indicadores'):
+        pdis.append({'id': pdi.pk, 'nome': pdi.nome, 'ano_inicio': pdi.ano_inicio,
+                     'ano_fim': pdi.ano_fim, 'perspectivas': _pdi_hierarquia(pdi)})
+
+    return {
+        'recursos_json': recursos_json,
+        'licitacao_itens_json': json.dumps(licitacao_itens),
+        'pdis_json': json.dumps(pdis),
+        'ano_atual': ano_atual,
+    }
+
+
+def _pdi_hierarquia(pdi):
     pdi_hier = []
-    for p in PdiPerspectiva.objects.prefetch_related('objetivos__indicadores').order_by('ordem', 'nome'):
+    for p in pdi.perspectivas.all():
         pdi_hier.append({
             'id': p.pk,
             'nome': p.nome,
@@ -1985,13 +1936,120 @@ def _contexto_despesa(ano_atual):
                 for o in p.objetivos.all()
             ],
         })
+    return pdi_hier
 
-    return {
-        'recursos_json': recursos_json,
-        'licitacao_itens_json': json.dumps(licitacao_itens),
-        'pdi_json': json.dumps(pdi_hier),
-        'ano_atual': ano_atual,
+
+def _validar_itens_despesa(itens_payload, recurso, exigir_valor_positivo=True, itens_legados=()):
+    """Valida as linhas de itens enviadas pelo formulário de despesa (JSON).
+
+    Retorna (linhas, erros, total). Cada linha traz is_livre, item, discriminacao,
+    quantidade, valor_unitario, valor_comprometido e pdi_links.
+    itens_legados: ids de itens de licitação já gravados na despesa em edição —
+    não são barrados pela checagem de rubrica (despesas antigas)."""
+    erros = []
+    linhas = []
+    total = Decimal('0')
+    if not isinstance(itens_payload, list):
+        return [], ['A lista de itens da despesa não pôde ser lida.'], total
+
+    item_ids = [
+        row.get('registro_preco_item') for row in itens_payload
+        if isinstance(row, dict) and row.get('registro_preco_item') and not row.get('is_livre')
+    ]
+    item_map = {
+        str(item.pk): item
+        for item in RegistroPrecoItem.objects.select_related('registro', 'registro__pregao').filter(
+            pk__in=[i for i in item_ids if str(i).isdigit()])
     }
+    legados = {str(i) for i in itens_legados if i}
+
+    recurso_rubrica = rubrica_normalizada(recurso.rubrica) if recurso else ''
+    recurso_codigo = recurso_rubrica.split(' - ', 1)[0].strip() if recurso_rubrica else ''
+    for idx, row in enumerate(itens_payload, start=1):
+        if not isinstance(row, dict):
+            erros.append(f'Linha {idx}: item inválido.')
+            continue
+        # Valores vindos do JavaScript: ponto é sempre separador decimal.
+        quantidade = _orc_parse_decimal(row.get('quantidade'), ponto_milhar=False) or Decimal('0')
+        valor_unitario = _orc_parse_decimal(row.get('valor_unitario'), ponto_milhar=False) or Decimal('0')
+        pdi_links = row.get('pdi_links') or []
+        if not isinstance(pdi_links, list):
+            pdi_links = []
+
+        if quantidade <= 0:
+            erros.append(f'Linha {idx}: informe quantidade maior que zero.')
+            continue
+        if valor_unitario < 0 or (exigir_valor_positivo and valor_unitario == 0):
+            erros.append(f'Linha {idx}: informe valor unitário maior que zero.')
+            continue
+
+        if row.get('is_livre'):
+            discriminacao_livre = str(row.get('discriminacao') or '').strip()[:500]
+            if not discriminacao_livre:
+                erros.append(f'Linha {idx}: informe a descrição do bem ou serviço.')
+                continue
+            item = None
+        else:
+            discriminacao_livre = None
+            item = item_map.get(str(row.get('registro_preco_item')))
+            if not item:
+                erros.append(f'Linha {idx}: item de licitação não encontrado.')
+                continue
+            item_rubrica = rubrica_normalizada(item.rubrica)
+            item_codigo = item_rubrica.split(' - ', 1)[0].strip() if item_rubrica else ''
+            rubrica_compativel = (
+                _orc_norm(item_rubrica) == _orc_norm(recurso_rubrica)
+                or (item_codigo and recurso_codigo and item_codigo == recurso_codigo)
+            )
+            # Itens de licitação vencidos são permitidos: a equipe precisa registrar
+            # despesas vinculadas a pregões cuja validade já expirou.
+            if recurso and not rubrica_compativel and str(item.pk) not in legados:
+                erros.append(f'Linha {idx}: a rubrica do item não corresponde à rubrica do recurso selecionado.')
+                continue
+
+        valor_comprometido = (quantidade * valor_unitario).quantize(Decimal('0.01'))
+        total += valor_comprometido
+        linhas.append({'is_livre': item is None, 'item': item,
+                       'discriminacao': discriminacao_livre,
+                       'quantidade': quantidade, 'valor_unitario': valor_unitario,
+                       'valor_comprometido': valor_comprometido, 'pdi_links': pdi_links})
+    return linhas, erros, total
+
+
+def _campos_linha_despesa(linha):
+    """Campos de uma Despesa que dependem do item (valores, licitação e PDI)."""
+    def optional_fk(model, value):
+        return model.objects.filter(pk=value).first() if str(value or '').isdigit() else None
+
+    pdi_links = linha['pdi_links']
+    primeiro = pdi_links[0] if pdi_links and isinstance(pdi_links[0], dict) else {}
+    campos = dict(
+        quantidade=linha['quantidade'],
+        valor_unitario=linha['valor_unitario'],
+        valor_comprometido=linha['valor_comprometido'],
+        perspectiva_pdi=optional_fk(PdiPerspectiva, primeiro.get('perspectiva_id')),
+        objetivo_pdi=optional_fk(PdiObjetivoEstrategico, primeiro.get('objetivo_id')),
+        indicador_pdi=optional_fk(PdiIndicador, primeiro.get('indicador_id')),
+        pdi_vinculos=pdi_links,
+    )
+    if linha['is_livre']:
+        campos.update(pregao_ref='', pregao=None, registro_preco_item=None,
+                      discriminacao=linha['discriminacao'], categoria_material='')
+    else:
+        item = linha['item']
+        campos.update(pregao_ref=item.registro.numero_pregao, pregao=item.registro.pregao,
+                      registro_preco_item=item, discriminacao=item.material,
+                      categoria_material=item.marca)
+    return campos
+
+
+def _render_erros_despesa(request, erros, ctx, ano_atual):
+    for erro in erros[:5]:
+        messages.error(request, erro)
+    if len(erros) > 5:
+        messages.error(request, f'Há mais {len(erros) - 5} pendência(s) na despesa.')
+    ctx.update(_contexto_despesa(ano_atual))
+    return render(request, 'orcamento/despesa_form.html', ctx)
 
 
 @gestor_financeiro_required
@@ -2028,7 +2086,7 @@ def despesa_create(request):
 
         recurso = None
         recurso_id = request.POST.get('recurso') or request.POST.get('id_recurso')
-        if recurso_id:
+        if recurso_id and str(recurso_id).isdigit():
             recurso = RecursoOrcamentario.objects.select_related('setor').filter(pk=recurso_id).first()
         if not recurso:
             erros.append('Selecione o recurso que será utilizado para esta despesa.')
@@ -2045,135 +2103,30 @@ def despesa_create(request):
         if not itens_payload:
             erros.append('Adicione pelo menos um item à despesa.')
 
-        item_ids = [
-            row.get('registro_preco_item') for row in itens_payload
-            if row.get('registro_preco_item') and not row.get('is_livre')
-        ]
-        item_map = {
-            str(item.pk): item
-            for item in RegistroPrecoItem.objects.select_related('registro', 'registro__pregao').filter(pk__in=item_ids)
-        }
-
-        linhas = []
-        total_lote = Decimal('0')
-        recurso_rubrica = rubrica_normalizada(recurso.rubrica) if recurso else ''
-        recurso_codigo = recurso_rubrica.split(' - ', 1)[0].strip() if recurso_rubrica else ''
-        for idx, row in enumerate(itens_payload, start=1):
-            quantidade = _orc_parse_decimal(row.get('quantidade')) or Decimal('0')
-            valor_unitario = _orc_parse_decimal(row.get('valor_unitario')) or Decimal('0')
-            pdi_links = row.get('pdi_links', [])
-
-            if row.get('is_livre'):
-                discriminacao_livre = str(row.get('discriminacao') or '').strip()[:500]
-                if not discriminacao_livre:
-                    erros.append(f'Linha {idx}: informe a descrição do bem ou serviço.')
-                    continue
-                if quantidade <= 0:
-                    erros.append(f'Linha {idx}: informe quantidade maior que zero.')
-                    continue
-                if valor_unitario <= 0:
-                    erros.append(f'Linha {idx}: informe valor unitário maior que zero.')
-                    continue
-                valor_comprometido = (quantidade * valor_unitario).quantize(Decimal('0.01'))
-                total_lote += valor_comprometido
-                linhas.append({'is_livre': True, 'item': None,
-                               'discriminacao': discriminacao_livre,
-                               'quantidade': quantidade, 'valor_unitario': valor_unitario,
-                               'valor_comprometido': valor_comprometido, 'pdi_links': pdi_links})
-                continue
-
-            item = item_map.get(str(row.get('registro_preco_item')))
-            if not item:
-                erros.append(f'Linha {idx}: item de licitação não encontrado.')
-                continue
-            item_rubrica = rubrica_normalizada(item.rubrica)
-            item_codigo = item_rubrica.split(' - ', 1)[0].strip() if item_rubrica else ''
-            rubrica_compativel = (
-                _orc_norm(item_rubrica) == _orc_norm(recurso_rubrica)
-                or (item_codigo and recurso_codigo and item_codigo == recurso_codigo)
-            )
-            if recurso and not rubrica_compativel:
-                erros.append(f'Linha {idx}: a rubrica do item não corresponde à rubrica do recurso selecionado.')
-                continue
-            # Itens de licitação vencidos são permitidos: a equipe precisa registrar
-            # despesas vinculadas a pregões cuja validade já expirou.
-            if quantidade <= 0:
-                erros.append(f'Linha {idx}: informe quantidade maior que zero.')
-                continue
-            if valor_unitario <= 0:
-                erros.append(f'Linha {idx}: informe valor unitário maior que zero.')
-                continue
-            valor_comprometido = (quantidade * valor_unitario).quantize(Decimal('0.01'))
-            total_lote += valor_comprometido
-            linhas.append({'is_livre': False, 'item': item, 'discriminacao': None,
-                           'quantidade': quantidade, 'valor_unitario': valor_unitario,
-                           'valor_comprometido': valor_comprometido, 'pdi_links': pdi_links})
+        linhas, erros_itens, total_lote = _validar_itens_despesa(itens_payload or [], recurso)
+        erros.extend(erros_itens)
 
         if recurso and total_lote > recurso.saldo_atual:
             erros.append(f'Valor total excede o saldo disponível do recurso selecionado (R$ {recurso.saldo_atual:,.2f}).')
 
         if erros:
-            for erro in erros[:5]:
-                messages.error(request, erro)
-            if len(erros) > 5:
-                messages.error(request, f'Há mais {len(erros) - 5} pendência(s) na despesa.')
-            ctx = {'form': form}
-            ctx.update(_contexto_despesa(ano_atual))
-            return render(request, 'orcamento/despesa_form.html', ctx)
-
-        def optional_fk(model, value):
-            return model.objects.filter(pk=value).first() if str(value or '').isdigit() else None
+            return _render_erros_despesa(request, erros, {'form': form}, ano_atual)
 
         with transaction.atomic():
             for linha in linhas:
-                pdi_links = linha['pdi_links']
-                perspectiva = None
-                objetivo = None
-                indicador = None
-                if pdi_links:
-                    first_link = pdi_links[0]
-                    if first_link.get('perspectiva_id'):
-                        perspectiva = optional_fk(PdiPerspectiva, first_link['perspectiva_id'])
-                    if first_link.get('objetivo_id'):
-                        objetivo = optional_fk(PdiObjetivoEstrategico, first_link['objetivo_id'])
-                    if first_link.get('indicador_id'):
-                        indicador = optional_fk(PdiIndicador, first_link['indicador_id'])
-                common = dict(
+                Despesa.objects.create(
                     data_despesa=data_despesa,
                     requisicao=request.POST.get('requisicao', ''),
                     nota_empenho=request.POST.get('nota_empenho', ''),
-                    quantidade=linha['quantidade'],
-                    valor_unitario=linha['valor_unitario'],
-                    valor_comprometido=linha['valor_comprometido'],
                     rubrica=recurso.rubrica,
                     setor=recurso.setor,
                     recurso=recurso,
                     situacao=situacao,
                     observacao=request.POST.get('observacao', ''),
                     natureza=recurso.natureza,
-                    perspectiva_pdi=perspectiva,
-                    objetivo_pdi=objetivo,
-                    indicador_pdi=indicador,
-                    pdi_vinculos=pdi_links,
                     criada_por=request.user,
+                    **_campos_linha_despesa(linha),
                 )
-                if linha['is_livre']:
-                    Despesa.objects.create(
-                        **common,
-                        pregao_ref='', pregao=None, registro_preco_item=None,
-                        discriminacao=linha['discriminacao'],
-                        categoria_material='',
-                    )
-                else:
-                    item = linha['item']
-                    Despesa.objects.create(
-                        **common,
-                        pregao_ref=item.registro.numero_pregao,
-                        pregao=item.registro.pregao,
-                        registro_preco_item=item,
-                        discriminacao=item.material,
-                        categoria_material=item.marca,
-                    )
         messages.success(request, f'{len(linhas)} item(ns) de despesa registrado(s).')
         return redirect('despesa_list')
 
@@ -2197,37 +2150,75 @@ def despesa_edit(request, pk):
     ano_atual = obj.recurso.ano_fiscal if obj.recurso_id else date.today().year
     form = DespesaForm(request.POST or None, instance=obj)
     if form.is_valid():
-        despesa = form.save(commit=False)
-        # Persiste itens da nova UI (qtd, val_unit, pdi_vinculos) a partir do JSON
+        # Valores originais (o form.is_valid() já copiou os dados do POST para obj).
+        original = Despesa.objects.get(pk=obj.pk)
+        itens_json = (request.POST.get('despesa_itens_json') or '').strip()
         try:
-            itens_payload = json.loads(request.POST.get('despesa_itens_json') or '[]')
+            itens_payload = json.loads(itens_json) if itens_json else []
         except (ValueError, TypeError):
-            itens_payload = []
-        if itens_payload:
-            primeiro = itens_payload[0] or {}
-            try:
-                qtd = Decimal(str(primeiro.get('quantidade') or '1').replace(',', '.'))
-                if qtd <= 0:
-                    qtd = Decimal('1')
-            except (InvalidOperation, ValueError):
-                qtd = Decimal('1')
-            try:
-                vu = Decimal(str(primeiro.get('valor_unitario') or '0').replace(',', '.'))
-                if vu < 0:
-                    vu = Decimal('0')
-            except (InvalidOperation, ValueError):
-                vu = Decimal('0')
-            despesa.quantidade = qtd
-            despesa.valor_unitario = vu
-            despesa.valor_comprometido = (qtd * vu).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            if primeiro.get('is_livre') and primeiro.get('discriminacao'):
-                despesa.discriminacao = str(primeiro.get('discriminacao'))[:1000]
-            try:
-                despesa.pdi_vinculos = primeiro.get('pdi_links') or []
-            except Exception:
-                pass
-        despesa.save()
-        messages.success(request, 'Despesa atualizada.')
+            itens_payload = None
+
+        if itens_payload is None:
+            return _render_erros_despesa(
+                request, ['A lista de itens da despesa não pôde ser lida. Nada foi alterado.'],
+                {'form': form, 'object': obj, 'itens_iniciais_json': '[]'}, ano_atual)
+
+        if not itens_payload:
+            form.save()
+            messages.success(request, 'Despesa atualizada.')
+            return redirect('despesa_list')
+
+        # Cada despesa gravada corresponde a um item. Na edição o 1º item atualiza
+        # esta despesa e os demais itens viram despesas novas com o mesmo
+        # cabeçalho (data, NE, recurso, situação...) — nada é descartado.
+        recurso = form.cleaned_data['recurso']
+        situacao = form.cleaned_data.get('situacao') or original.situacao
+        linhas, erros, total = _validar_itens_despesa(
+            itens_payload, recurso, exigir_valor_positivo=False,
+            itens_legados=[original.registro_preco_item_id],
+        )
+        sem_impacto = set(SituacaoDespesa.chaves_sem_impacto())
+        if not erros and situacao not in sem_impacto:
+            saldo = recurso.saldo_atual
+            if original.recurso_id == recurso.pk and original.situacao not in sem_impacto:
+                saldo += original.valor_comprometido or Decimal('0')
+            if total > saldo:
+                erros.append(
+                    f'Valor total dos itens (R$ {total:,.2f}) excede o saldo disponível do '
+                    f'recurso selecionado (R$ {saldo:,.2f}).'
+                )
+        if erros:
+            return _render_erros_despesa(
+                request, erros, {'form': form, 'object': obj, 'itens_iniciais_json': '[]'}, ano_atual)
+
+        with transaction.atomic():
+            despesa = form.save(commit=False)
+            for campo, valor in _campos_linha_despesa(linhas[0]).items():
+                setattr(despesa, campo, valor)
+            despesa.save()
+            for linha in linhas[1:]:
+                Despesa.objects.create(
+                    data_despesa=despesa.data_despesa,
+                    requisicao=despesa.requisicao,
+                    nota_empenho=despesa.nota_empenho,
+                    rubrica=despesa.rubrica,
+                    setor=despesa.setor,
+                    recurso=despesa.recurso,
+                    situacao=despesa.situacao,
+                    observacao=despesa.observacao,
+                    natureza=despesa.natureza,
+                    criada_por=request.user,
+                    **_campos_linha_despesa(linha),
+                )
+        extras = len(linhas) - 1
+        if extras:
+            messages.success(
+                request,
+                f'Despesa atualizada. {extras} item(ns) adicional(is) registrado(s) como nova(s) '
+                f'despesa(s) com os mesmos dados de empenho.',
+            )
+        else:
+            messages.success(request, 'Despesa atualizada.')
         return redirect('despesa_list')
 
     itens_iniciais_json = '[]'
@@ -2310,143 +2301,32 @@ def despesa_excluir_lote(request):
 
 
 # ── Administração — Usuários ─────────────────────────────────────────────────
+# As contas passaram para o módulo de Gestão (core/views_gestao.py). Estas rotas
+# antigas só redirecionam, para não quebrar favoritos e links já enviados.
 
-# PERFIL_POR_TIPO_SETOR expandido para incluir os perfis financeiros
-_PERFIL_POR_TIPO_ORC = {
-    tipo: perfis + ['gestor_financeiro', 'ordenador_despesa']
-    for tipo, perfis in {
-        'centro':         ['admin', 'gestor_irp', 'diretor_centro'],
-        'direcao':        ['admin', 'gestor_irp', 'diretor_centro'],
-        'departamento':   ['admin', 'gestor_irp', 'aprovador_setor'],
-        'coordenacao_g':  ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
-        'coordenacao_pg': ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
-        'administrativo': ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
-        'laboratorio':    ['admin', 'gestor_irp', 'respondente'],
-        'secretaria':     ['admin', 'gestor_irp', 'respondente'],
-    }.items()
-}
-
-
-@gestor_financeiro_required
 def orc_usuario_list(request):
-    from django.contrib.auth.models import User as AuthUser
-    usuarios = AuthUser.objects.select_related('perfil').order_by(
-        'perfil__nome_completo', 'username'
-    )
-    return render(request, 'orcamento/admin/usuario_list.html', {'usuarios': usuarios})
+    return redirect('gestao_usuario_list')
 
 
-@gestor_financeiro_required
 def orc_usuario_create(request):
-    from core.views import UsuarioForm, TIPO_SETOR_CHOICES
-    from django.contrib.auth.tokens import default_token_generator
-    from django.utils.encoding import force_bytes
-    from django.utils.http import urlsafe_base64_encode
-    from django.core.mail import send_mail
-    from django.db import transaction as db_transaction
-
-    todos_setores = Setor.objects.filter(ativo=True).order_by('nome')
-    if request.method == 'POST':
-        form = UsuarioForm(request.POST, request.FILES, perfil_por_tipo=_PERFIL_POR_TIPO_ORC)
-        if form.is_valid():
-            with db_transaction.atomic():
-                user = form.save()
-                # Link de ativação (ainda dentro da transação, mas sem I/O externo)
-                uid = urlsafe_base64_encode(force_bytes(user.pk))
-                token = default_token_generator.make_token(user)
-                link = request.build_absolute_uri(f'/ativar-conta/{uid}/{token}/')
-
-            # Enviar e-mail FORA da transação para não segurar locks no banco
-            # durante a chamada SMTP (evita "Lock wait timeout exceeded" no MySQL).
-            try:
-                send_mail(
-                    subject='Ative sua conta – IRP CT/UFPB',
-                    message=(
-                        f'Olá, {user.username},\n\n'
-                        'Sua conta foi criada. Acesse o link abaixo para definir sua senha '
-                        f'(válido por 24h):\n\n{link}\n\nAtenciosamente,\nSistema CT/UFPB'
-                    ),
-                    from_email=None,
-                    recipient_list=[user.email],
-                    fail_silently=False,
-                )
-                messages.success(request, f'Usuário "{user.username}" criado. E-mail de ativação enviado.')
-            except Exception as e:
-                messages.warning(request, f'Usuário "{user.username}" criado, mas erro ao enviar e-mail: {e}')
-
-            return redirect('orc_usuario_list')
-    else:
-        form = UsuarioForm(perfil_por_tipo=_PERFIL_POR_TIPO_ORC)
-    return render(request, 'orcamento/admin/usuario_form.html', {
-        'form': form,
-        'titulo_pagina': 'Novo Usuário',
-        'todos_setores': todos_setores,
-        'tipo_setor_choices': TIPO_SETOR_CHOICES,
-        'perfil_por_tipo_json': json.dumps(_PERFIL_POR_TIPO_ORC),
-    })
+    return redirect('gestao_usuario_create')
 
 
-@gestor_financeiro_required
 def orc_usuario_edit(request, pk):
-    from django.contrib.auth.models import User as AuthUser
-    from core.views import UsuarioForm, TIPO_SETOR_CHOICES
-    from core.models import PerfilUsuario
-
-    usuario = get_object_or_404(AuthUser, pk=pk)
-    try:
-        perfil = usuario.perfil
-    except PerfilUsuario.DoesNotExist:
-        perfil = None
-
-    todos_setores = Setor.objects.filter(ativo=True).order_by('nome')
-    if request.method == 'POST':
-        form = UsuarioForm(request.POST, request.FILES, instance=usuario, perfil=perfil,
-                           perfil_por_tipo=_PERFIL_POR_TIPO_ORC)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Usuário atualizado.')
-            return redirect('orc_usuario_list')
-    else:
-        form = UsuarioForm(instance=usuario, perfil=perfil, perfil_por_tipo=_PERFIL_POR_TIPO_ORC)
-
-    return render(request, 'orcamento/admin/usuario_form.html', {
-        'form': form,
-        'usuario': usuario,
-        'titulo_pagina': 'Editar Usuário',
-        'todos_setores': todos_setores,
-        'tipo_setor_choices': TIPO_SETOR_CHOICES,
-        'perfil': perfil,
-        'perfil_por_tipo_json': json.dumps(_PERFIL_POR_TIPO_ORC),
-    })
+    return redirect('gestao_usuario_edit', pk=pk)
 
 
-@gestor_financeiro_required
 def orc_usuario_toggle(request, pk):
-    from django.contrib.auth.models import User as AuthUser
-    usuario = get_object_or_404(AuthUser, pk=pk)
-    if request.method == 'POST' and usuario != request.user:
-        usuario.is_active = not usuario.is_active
-        usuario.save()
-        estado = 'ativado' if usuario.is_active else 'desativado'
-        messages.success(request, f'Usuário {estado}.')
-    return redirect('orc_usuario_list')
+    from core.views import gestao_usuario_toggle_ativo
+    return gestao_usuario_toggle_ativo(request, pk)
 
 
-@gestor_financeiro_required
 def orc_usuario_apagar(request, pk):
-    from django.contrib.auth.models import User as AuthUser
-    usuario = get_object_or_404(AuthUser, pk=pk)
-    if request.method == 'POST':
-        if usuario == request.user:
-            messages.error(request, 'Você não pode apagar sua própria conta.')
-            return redirect('orc_usuario_list')
-        nome = getattr(getattr(usuario, 'perfil', None), 'nome_completo', None) or usuario.username
-        usuario.delete()
-        messages.success(request, f'Usuário "{nome}" apagado.')
-    return redirect('orc_usuario_list')
+    from core.views import gestao_usuario_apagar
+    return gestao_usuario_apagar(request, pk)
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_cadastros(request):
     naturezas = NaturezaRecurso.objects.all()
     rubricas  = Rubrica.objects.select_related('natureza').all()
@@ -2463,7 +2343,7 @@ def orc_cadastros(request):
 
 # ── Cadastros — Natureza do Recurso ──────────────────────────────────────────
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_natureza_create(request):
     if request.method == 'POST':
         nome = request.POST.get('nome', '').strip()
@@ -2479,7 +2359,7 @@ def orc_natureza_create(request):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_natureza_edit(request, pk):
     obj = get_object_or_404(NaturezaRecurso, pk=pk)
     if request.method == 'POST':
@@ -2496,7 +2376,7 @@ def orc_natureza_edit(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_natureza_toggle(request, pk):
     obj = get_object_or_404(NaturezaRecurso, pk=pk)
     if request.method == 'POST':
@@ -2505,7 +2385,7 @@ def orc_natureza_toggle(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_natureza_delete(request, pk):
     obj = get_object_or_404(NaturezaRecurso, pk=pk)
     if request.method == 'POST':
@@ -2517,7 +2397,7 @@ def orc_natureza_delete(request, pk):
 
 # ── Cadastros — Rubrica ───────────────────────────────────────────────────────
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_rubrica_create(request):
     if request.method == 'POST':
         codigo = request.POST.get('codigo', '').strip()
@@ -2533,7 +2413,7 @@ def orc_rubrica_create(request):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_rubrica_edit(request, pk):
     obj = get_object_or_404(Rubrica, pk=pk)
     if request.method == 'POST':
@@ -2551,7 +2431,7 @@ def orc_rubrica_edit(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_rubrica_toggle(request, pk):
     obj = get_object_or_404(Rubrica, pk=pk)
     if request.method == 'POST':
@@ -2560,7 +2440,7 @@ def orc_rubrica_toggle(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_rubrica_delete(request, pk):
     obj = get_object_or_404(Rubrica, pk=pk)
     if request.method == 'POST':
@@ -2572,7 +2452,7 @@ def orc_rubrica_delete(request, pk):
 
 # ── Cadastros — Origem do Recurso ─────────────────────────────────────────────
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_origem_create(request):
     if request.method == 'POST':
         nome = request.POST.get('nome', '').strip()
@@ -2588,7 +2468,7 @@ def orc_origem_create(request):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_origem_edit(request, pk):
     obj = get_object_or_404(OrigemRecurso, pk=pk)
     if request.method == 'POST':
@@ -2605,7 +2485,7 @@ def orc_origem_edit(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_origem_toggle(request, pk):
     obj = get_object_or_404(OrigemRecurso, pk=pk)
     if request.method == 'POST':
@@ -2614,7 +2494,7 @@ def orc_origem_toggle(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_origem_delete(request, pk):
     obj = get_object_or_404(OrigemRecurso, pk=pk)
     if request.method == 'POST':
@@ -2626,7 +2506,7 @@ def orc_origem_delete(request, pk):
 
 # ── Licitações do IRP ─────────────────────────────────────────────────────────
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_situacao_despesa_create(request):
     if request.method == 'POST':
         nome = request.POST.get('nome', '').strip()
@@ -2649,7 +2529,7 @@ def orc_situacao_despesa_create(request):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_situacao_despesa_edit(request, pk):
     obj = get_object_or_404(SituacaoDespesa, pk=pk)
     if request.method == 'POST':
@@ -2668,7 +2548,7 @@ def orc_situacao_despesa_edit(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_situacao_despesa_toggle(request, pk):
     obj = get_object_or_404(SituacaoDespesa, pk=pk)
     if request.method == 'POST':
@@ -2677,7 +2557,7 @@ def orc_situacao_despesa_toggle(request, pk):
     return redirect('orc_cadastros')
 
 
-@gestor_financeiro_required
+@gestor_financeiro_pleno_required
 def orc_situacao_despesa_delete(request, pk):
     obj = get_object_or_404(SituacaoDespesa, pk=pk)
     if request.method == 'POST':
@@ -2977,6 +2857,8 @@ def registro_preco_importar(request):
 
         criados = atualizados = 0
         erros = []
+        primeira_linha = {}
+        repetidas = defaultdict(list)
         for idx, row in enumerate(rows, 2):
             numero_pregao = str(row.get(_orc_norm('Pregão')) or row.get(_orc_norm('Pregao')) or '').strip()
             numero_item = str(row.get(_orc_norm('Item')) or '').strip()
@@ -3018,6 +2900,11 @@ def registro_preco_importar(request):
                 row.get(_orc_norm('Saldo'))
             )
             chave = 'sipac:' + _registro_preco_chave(numero_pregao, numero_item, material, marca, validade or '')
+            # Mesmo item repetido na planilha: não sobrescreve em silêncio a 1ª linha.
+            if chave in primeira_linha:
+                repetidas[chave].append(idx)
+                continue
+            primeira_linha[chave] = idx
 
             registro = RegistroPrecoVigente.objects.filter(
                 origem='sipac',
@@ -3057,6 +2944,10 @@ def registro_preco_importar(request):
 
         if erros:
             messages.warning(request, 'Importação concluída com alertas: ' + ' | '.join(erros[:8]))
+        aviso_rep = _aviso_linhas_repetidas(
+            primeira_linha, repetidas, 'item (pregão, item, material, marca e validade)')
+        if aviso_rep:
+            messages.warning(request, aviso_rep)
         messages.success(request, f'Importação SIPAC concluída: {criados} criado(s), {atualizados} atualizado(s).')
         return redirect('registro_preco_list')
 

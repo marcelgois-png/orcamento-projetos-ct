@@ -1,20 +1,20 @@
 {% extends 'base.html' %}
 {% load core_tags %}
-{% block title %}Início – IRP CT/UFPB{% endblock %}
+{% block title %}Visão geral – IRP CT/UFPB{% endblock %}
 
 {% block extra_head %}
 <style>
   .metric-card {
-    border: none; border-radius: 12px;
-    padding: 1.1rem 1.25rem; color: #fff; height: 100%;
+    background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--terracota);
+    border-radius: 10px; padding: 14px 16px; color: var(--texto); height: 100%;
   }
-  .metric-card .metric-value { font-size: 2rem; font-weight: 700; line-height: 1; }
-  .metric-card .metric-label { font-size: .76rem; opacity: .85; margin-top: .2rem;
-                                text-transform: uppercase; letter-spacing: .04em; }
-  .metric-abertas    { background: linear-gradient(135deg, #465C78, #5a7494); }
-  .metric-respondidas{ background: linear-gradient(135deg, #198754, #28a745); }
-  .metric-encerradas { background: linear-gradient(135deg, #6c757d, #868e96); }
-  .metric-total      { background: linear-gradient(135deg, #0d6efd, #3d8bfd); }
+  .metric-card .metric-value { font-size: 27px; font-weight: 600; line-height: 1.1; color: var(--petroleo); }
+  .metric-card .metric-label { font-size: 11px; font-weight: 600; margin-top: .3rem; color: var(--texto-3);
+                                text-transform: uppercase; letter-spacing: .07em; }
+  .metric-abertas    { border-left-color: var(--terracota); }
+  .metric-respondidas{ border-left-color: var(--petroleo); }
+  .metric-encerradas { border-left-color: var(--cinza); }
+  .metric-total      { border-left-color: var(--petroleo); }
 
   .irp-item {
     border: 1px solid #f0f0f0;
@@ -42,7 +42,7 @@
   }
 
   .resumo-item  { text-align: center; padding: .5rem; }
-  .resumo-num   { font-size: 1.8rem; font-weight: 700; color: var(--ct-primary, #465C78); line-height: 1; }
+  .resumo-num   { font-size: 1.8rem; font-weight: 700; color: var(--ct-primary, #283E4C); line-height: 1; }
   .resumo-label { font-size: .73rem; color: #6c757d; text-transform: uppercase;
                   letter-spacing: .04em; margin-top: .15rem; }
 
@@ -55,7 +55,7 @@
   }
   .step-number {
     width: 40px; height: 40px; border-radius: 50%;
-    background: var(--ct-primary, #465C78); color: #fff;
+    background: var(--ct-primary, #283E4C); color: #fff;
     font-size: 1rem; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
     margin-bottom: .75rem; flex-shrink: 0;
@@ -66,174 +66,68 @@
 {% endblock %}
 
 {% block content %}
-
-{% comment %}BANNER — boas-vindas simplificado{% endcomment %}
-<div class="card border-0 shadow-sm mb-3"
-     style="border-radius:14px; overflow:hidden; background:var(--ct-primary,#465C78);">
-  <div class="card-body py-3 px-4 d-flex align-items-center gap-3" style="color:#fff; min-height:70px;">
-    <i class="bi bi-building fs-4 opacity-75 flex-shrink-0"></i>
-    <div>
-      <div class="fw-bold" style="font-size:1rem; line-height:1.2;">Bem-vindo ao IRP &ndash; CT/UFPB</div>
-      <div style="font-size:.82rem; opacity:.85; margin-top:.2rem; line-height:1.5;">
-        Plataforma do <strong>Centro de Tecnologia &middot; UFPB</strong> para registro e consolidação
-        de intenções de compra. Participe das IRPs abertas informando as quantidades que seu setor
-        pretende adquirir no próximo processo licitatório.
-      </div>
-    </div>
+<div class="vg-cab">
+  <div>
+    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-speedometer2 me-2 text-primary"></i>Visão geral</h4>
+    <p class="vg-kicker">As IRPs do CT: o que está aberto, o que espera por você e em que fase está cada processo.</p>
   </div>
+  {% if gestor %}
+  <a href="{% url 'gestao_irp_create' %}" class="btn btn-primary btn-sm flex-shrink-0"><i class="bi bi-plus-lg me-1"></i>Nova IRP</a>
+  {% endif %}
 </div>
 
-{% comment %}PROCESSO EM 4 PASSOS{% endcomment %}
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white py-3 border-bottom">
-    <span class="fw-bold" style="font-size:.9rem;">
-      <i class="bi bi-signpost-split me-1 text-primary"></i> Como funciona o processo de IRP
-    </span>
-  </div>
-  <div class="card-body p-3">
-    <div class="row g-3">
-      <div class="col-md-3 col-sm-6">
-        <div class="step-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <div class="step-number">1</div>
-            <div class="step-title mb-0">Lançamento</div>
-          </div>
-          <div class="step-desc">
-            A PRA abre a IRP com a lista de itens baseada nas demandas dos Centros de Ensino,
-            conforme o Calendário de Compras, e define o prazo para manifestação das unidades.
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3 col-sm-6">
-        <div class="step-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <div class="step-number">2</div>
-            <div class="step-title mb-0">Manifestação</div>
-          </div>
-          <div class="step-desc">
-            Os setores do CT acessam o sistema e registram as quantidades pretendidas para
-            cada item, dentro do prazo interno definido pela Assessoria de Planejamento.
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3 col-sm-6">
-        <div class="step-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <div class="step-number">3</div>
-            <div class="step-title mb-0">Consolidação</div>
-          </div>
-          <div class="step-desc">
-            Os gestores (Departamentos e Direção) analisam as manifestações e geram o
-            relatório consolidado de demanda, compatibilizado com as condições orçamentárias.
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3 col-sm-6">
-        <div class="step-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <div class="step-number">4</div>
-            <div class="step-title mb-0">Licitação</div>
-          </div>
-          <div class="step-desc">
-            A PRA inicia o processo licitatório. Os itens podem ser licitados com sucesso,
-            desertos (sem interessados) ou fracassados (propostas fora dos requisitos legais).
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="vg-grade">
+  <div class="stat"><a href="{% url 'irp_list' %}">
+    <div class="v">{{ qt_abertas }}</div><div class="l">Abertas para resposta</div></a></div>
+  <div class="stat {% if a_responder %}r{% else %}g{% endif %}"><a href="{% url 'irp_list' %}">
+    <div class="v">{{ a_responder|length }}</div><div class="l">Aguardando sua resposta</div></a></div>
+  {% if perfil.pode_homologar %}
+  <div class="stat {% if a_homologar %}r{% else %}g{% endif %}"><a href="{% url 'homologacao_list' %}">
+    <div class="v">{{ a_homologar|length }}</div><div class="l">Aguardando sua homologação</div></a></div>
+  {% else %}
+  <div class="stat g"><a href="{% url 'dashboard' %}">
+    <div class="v">{{ qt_homologacao }}</div><div class="l">Em homologação</div></a></div>
+  {% endif %}
+  <div class="stat"><a href="{% url 'dashboard' %}">
+    <div class="v">{{ valor_ano|brl_curto }}</div><div class="l">Intencionado em {{ ano }}</div></a></div>
 </div>
 
-{% comment %}MÉTRICAS{% endcomment %}
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white py-3 border-bottom">
-    <span class="fw-bold" style="font-size:.9rem;">
-      <i class="bi bi-bar-chart-line me-1 text-primary"></i> Síntese da Situação das IRPs
-    </span>
-  </div>
-  <div class="card-body p-3">
-    <div class="row g-3">
-      <div class="col-6 col-md-3">
-        <div class="metric-card metric-abertas">
-          <div class="metric-value">{{ qt_abertas }}</div>
-          <div class="metric-label"><i class="bi bi-unlock-fill me-1"></i>IRP{{ qt_abertas|pluralize:"s" }} aberta{{ qt_abertas|pluralize:"s" }}</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="metric-card metric-respondidas">
-          <div class="metric-value">{{ qt_respondidas }}</div>
-          <div class="metric-label"><i class="bi bi-check2-all me-1"></i>Respondida{{ qt_respondidas|pluralize:"s" }}</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="metric-card metric-encerradas">
-          <div class="metric-value">{{ qt_encerradas }}</div>
-          <div class="metric-label"><i class="bi bi-lock-fill me-1"></i>Encerrada{{ qt_encerradas|pluralize:"s" }}</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="metric-card metric-total">
-          <div class="metric-value">{{ qt_total }}</div>
-          <div class="metric-label"><i class="bi bi-collection me-1"></i>Total de IRPs</div>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="vg-cartao">
+  <h3>Para você agora</h3>
+  <div class="cap">O que depende de você neste momento{% if perfil.setor %}, pelo seu setor ({{ perfil.setor.sigla|default:perfil.setor.nome }}){% endif %}.</div>
+  {% if not a_responder and not a_homologar and not em_cadastro %}
+  <p class="mb-0 text-muted"><i class="bi bi-check2-circle me-1" style="color:var(--petroleo)"></i>Nada pendente. Quando uma IRP abrir, ela aparece aqui.</p>
+  {% else %}
+  <ul class="vg-pend">
+    {% for p in a_responder %}
+    <li><i class="bi bi-pencil-square" style="color:var(--terracota)"></i>
+      <span class="t">Responder <strong>{{ p.irp.titulo }}</strong>{% if p.varios %} pelo setor {{ p.setor.sigla|default:p.setor.nome }}{% endif %}</span>
+      <span class="q">até {{ p.irp.prazo|date:"d/m H:i" }}</span>
+      <a class="btn btn-primary btn-sm" href="{% url 'irp_responder' p.irp.pk %}?setor={{ p.setor.pk }}">Responder</a></li>
+    {% endfor %}
+    {% for irp in a_homologar %}
+    <li><i class="bi bi-patch-check" style="color:var(--vinho)"></i>
+      <span class="t">Homologar as intenções de <strong>{{ irp.titulo }}</strong></span>
+      <span class="q">{% if irp.prazo_homologacao %}até {{ irp.prazo_homologacao|date:"d/m H:i" }}{% endif %}</span>
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'homologar_setor' irp.pk %}">Homologar</a></li>
+    {% endfor %}
+    {% for irp in em_cadastro %}
+    <li><i class="bi bi-hourglass-split" style="color:var(--texto-3)"></i>
+      <span class="t"><strong>{{ irp.titulo }}</strong> ainda não foi liberada para os setores</span>
+      <span class="q">{{ irp.itens_ativos }} iten{{ irp.itens_ativos|pluralize:"s" }}</span>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'gestao_irp_edit' irp.pk %}">Abrir</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
 </div>
 
-{% comment %}ACESSO RÁPIDO — largura total{% endcomment %}
-<div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white py-3 border-bottom">
-    <span class="fw-bold" style="font-size:.9rem;">
-      <i class="bi bi-lightning-fill me-1 text-primary"></i> Acesso rápido
-    </span>
-  </div>
-  <div class="card-body py-3">
-    <div class="row g-2">
-      <div class="col-6 col-md-3">
-        <a href="{% url 'perfil_editar' %}" class="btn btn-outline-primary btn-sm w-100">
-          <i class="bi bi-person-circle me-1"></i> Meu Perfil
-        </a>
-      </div>
-      <div class="col-6 col-md-3">
-        <a href="{% url 'password_change' %}" class="btn btn-outline-secondary btn-sm w-100">
-          <i class="bi bi-key me-1"></i> Alterar Senha
-        </a>
-      </div>
-      <div class="col-6 col-md-3">
-        {% if perfil.is_gestor or request.user.is_superuser %}
-        <a href="{% url 'gestao_home' %}" class="btn btn-outline-primary btn-sm w-100">
-          <i class="bi bi-gear-fill me-1"></i> Área de Gestão
-        </a>
-        {% else %}
-        <a href="{% url 'irp_list' %}" class="btn btn-outline-secondary btn-sm w-100">
-          <i class="bi bi-pencil-square me-1"></i> Responder IRPs
-        </a>
-        {% endif %}
-      </div>
-      <div class="col-6 col-md-3">
-        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm w-100">
-          <i class="bi bi-bar-chart-fill me-1"></i> Painel de Controle
-        </a>
-      </div>
+<div class="vg-colunas">
+  <div class="vg-cartao">
+    <div class="vg-cab">
+      <div><h3>IRPs abertas para resposta</h3>
+        <div class="cap">Prazo, itens e a sua resposta em cada uma.</div></div>
+      <a href="{% url 'irp_list' %}" class="btn btn-outline-primary btn-sm flex-shrink-0">Ver todas <i class="bi bi-arrow-right ms-1"></i></a>
     </div>
-  </div>
-</div>
-
-{% comment %}GRID: IRPs abertas + encerradas recentes — lado a lado{% endcomment %}
-<div class="row g-3">
-
-  <div class="col-md-6 d-flex flex-column">
-    <div class="card border-0 shadow-sm flex-fill">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 border-bottom">
-        <span class="fw-bold" style="font-size:.9rem;">
-          <i class="bi bi-unlock-fill me-1 text-primary"></i> IRPs abertas para resposta
-        </span>
-        <a href="{% url 'irp_list' %}" class="btn btn-outline-primary btn-sm" style="font-size:.78rem;">
-          Ver todas <i class="bi bi-arrow-right ms-1"></i>
-        </a>
-      </div>
-      <div class="card-body py-2 px-3">
         {% if irps_abertas %}
           {% for irp in irps_abertas %}
           {% with sit=situacao_respostas|get_item:irp.pk %}
@@ -302,42 +196,46 @@
             Nenhuma IRP aberta no momento.
           </div>
         {% endif %}
-      </div>
-    </div>
   </div>
 
-  <div class="col-md-6 d-flex flex-column">
-    <div class="card border-0 shadow-sm flex-fill">
-      <div class="card-header bg-white py-3 border-bottom">
-        <span class="fw-bold" style="font-size:.9rem;">
-          <i class="bi bi-lock-fill me-1 text-secondary"></i> IRPs encerradas recentes
-        </span>
+  <div>
+    <div class="vg-cartao">
+      <h3>Em que fase estão as IRPs</h3>
+      <div class="cap">Cada IRP passa por respostas dos setores, homologação e licitação.</div>
+      {% for b in barras_fase %}
+      <div class="vg-barra">
+        <span>{{ b.rotulo }}</span>
+        <span class="trilho"><span class="enche {{ b.cor }}" style="width:{{ b.pct }}%"></span></span>
+        <span class="n">{{ b.n }}</span>
       </div>
-      <div class="card-body py-2 px-3">
-        {% if irps_encerradas_recentes %}
-          {% for irp in irps_encerradas_recentes %}
-          <div class="enc-item d-flex justify-content-between align-items-center gap-2">
-            <div style="min-width:0;">
-              <div style="font-weight:500; font-size:.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                {{ irp.titulo|truncatechars:50 }}
-              </div>
-              <div style="font-size:.75rem; color:#6c757d;">
-                Encerrada em {{ irp.prazo|date:"d/m/Y" }}
-              </div>
-            </div>
-            <a href="{% url 'irp_responder' irp.pk %}"
-               class="btn btn-outline-secondary btn-sm flex-shrink-0" style="font-size:.75rem;">
-              <i class="bi bi-eye"></i> Ver
-            </a>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="text-center text-muted py-3 small">Nenhuma IRP encerrada ainda.</div>
-        {% endif %}
-      </div>
+      {% endfor %}
+    </div>
+
+    <div class="vg-cartao">
+      <h3>Encerradas recentemente</h3>
+      {% if irps_encerradas_recentes %}
+      <ul class="vg-pend">
+        {% for irp in irps_encerradas_recentes %}
+        <li><i class="bi bi-lock" style="color:var(--texto-3)"></i>
+          <span class="t">{{ irp.titulo|truncatechars:60 }}</span>
+          <span class="q">{{ irp.prazo|date:"d/m/Y" }}</span>
+          <a href="{% url 'irp_responder' irp.pk %}" class="btn btn-outline-secondary btn-sm">Ver</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mb-0 text-muted">Nenhuma IRP encerrada ainda.</p>
+      {% endif %}
     </div>
   </div>
-
 </div>
 
+<details class="vg-cartao vg-como">
+  <summary>Como funciona uma IRP</summary>
+  <ol class="mt-3 mb-0" style="font-size:14px; line-height:1.55">
+    <li><strong>Lançamento.</strong> A PRA abre a IRP com a lista de itens, conforme o Calendário de Compras, e define o prazo das unidades.</li>
+    <li><strong>Manifestação.</strong> Os setores do CT informam aqui as quantidades que pretendem comprar de cada item, dentro do prazo interno.</li>
+    <li><strong>Homologação.</strong> Cada departamento confirma as intenções dos seus laboratórios; a Direção confirma as das demais unidades.</li>
+    <li><strong>Licitação.</strong> A PRA faz o pregão. Cada item pode ser licitado com sucesso, ficar deserto (sem interessados) ou fracassar.</li>
+  </ol>
+</details>
 {% endblock %}

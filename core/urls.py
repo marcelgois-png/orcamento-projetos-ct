@@ -1,12 +1,13 @@
 from django.urls import path
-from . import views
+from . import views, views_gestao, views_gestao_pdi as pdi_v
 
 urlpatterns = [
     # --- HTMX ---
     path('ajax/subsetores/', views.subsetores_ajax, name='subsetores_ajax'),
 
     # --- Usuário ---
-    path('', views.home, name='home'),
+    # Início do módulo IRP (a raiz do site leva ao Menu de Módulos: irp_project/urls.py)
+    path('irp/', views.home, name='home'),
     path('perfil/', views.perfil_editar, name='perfil_editar'),
     path('irps/', views.irp_list, name='irp_list'),
     path('irps/<int:pk>/responder/', views.irp_responder, name='irp_responder'),
@@ -59,6 +60,27 @@ urlpatterns = [
     path('gestao/itens/<int:pk>/excluir/', views.gestao_item_delete, name='gestao_item_delete'),
 
     # Setores
+    # Módulo de Gestão
+    path('gestao/sistema/', views_gestao.gestao_sistema, name='gestao_sistema'),
+    path('gestao/perfis/', views_gestao.gestao_perfis, name='gestao_perfis'),
+    # PDI por exercício (vigência)
+    path('gestao/pdi/', pdi_v.pdi_list, name='gestao_pdi_list'),
+    path('gestao/pdi/novo/', pdi_v.pdi_create, name='gestao_pdi_create'),
+    path('gestao/pdi/oficial/<slug:chave>/', pdi_v.pdi_carregar_oficial, name='gestao_pdi_oficial'),
+    path('gestao/pdi/<int:pk>/', pdi_v.pdi_detail, name='gestao_pdi_detail'),
+    path('gestao/pdi/<int:pk>/editar/', pdi_v.pdi_edit, name='gestao_pdi_edit'),
+    path('gestao/pdi/<int:pk>/apagar/', pdi_v.pdi_delete, name='gestao_pdi_delete'),
+    path('gestao/pdi/<int:pk>/importar/', pdi_v.pdi_importar, name='gestao_pdi_importar'),
+    path('gestao/pdi/<int:pk>/planilha/', pdi_v.pdi_planilha, name='gestao_pdi_planilha'),
+    path('gestao/pdi/<int:pdi_pk>/perspectivas/nova/', pdi_v.perspectiva_create, name='gestao_pdi_perspectiva_create'),
+    path('gestao/pdi/perspectivas/<int:pk>/editar/', pdi_v.perspectiva_edit, name='gestao_pdi_perspectiva_edit'),
+    path('gestao/pdi/<int:pdi_pk>/objetivos/novo/', pdi_v.objetivo_create, name='gestao_pdi_objetivo_create'),
+    path('gestao/pdi/objetivos/<int:pk>/editar/', pdi_v.objetivo_edit, name='gestao_pdi_objetivo_edit'),
+    path('gestao/pdi/<int:pdi_pk>/indicadores/novo/', pdi_v.indicador_create, name='gestao_pdi_indicador_create'),
+    path('gestao/pdi/indicadores/<int:pk>/editar/', pdi_v.indicador_edit, name='gestao_pdi_indicador_edit'),
+    path('gestao/pdi/<slug:tipo>/<int:pk>/apagar/', pdi_v.item_delete, name='gestao_pdi_item_delete'),
+    path('gestao/acesso/', views_gestao.gestao_acesso, name='gestao_acesso'),
+    path('gestao/acesso/<int:pk>/enviar-link/', views_gestao.gestao_enviar_link, name='gestao_enviar_link'),
     path('gestao/setores/', views.gestao_setor_list, name='gestao_setor_list'),
     path('gestao/setores/criar/', views.gestao_setor_create, name='gestao_setor_create'),
     path('gestao/setores/apagar-lote/', views.gestao_setor_apagar_lote, name='gestao_setor_apagar_lote'),

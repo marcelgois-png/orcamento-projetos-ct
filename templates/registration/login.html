@@ -1,94 +1,245 @@
-{% load core_tags static %}
-<!DOCTYPE html>
+{% load core_tags static %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login – Financeiro CT</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+{% include "includes/ct_head.html" %}
+  <title>Entrar – Financeiro CT</title>
   <style>
-    body, input, button, label, p, h1, h2, h3, a {
-      font-family: 'Open Sans', sans-serif;
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); }
+    .lg { display: grid; grid-template-columns: minmax(360px, 34%) 1fr; min-height: 100vh; }
+
+    /* ── Esquerda: acesso, em petróleo ── */
+    .lg-acesso { background: var(--petroleo); color: #fff; display: flex; flex-direction: column;
+                 padding: 28px 44px 22px; position: relative; overflow: hidden; }
+    /* anel decorativo no canto, desenhado no fundo para não criar rolagem */
+    .lg-acesso { background: radial-gradient(circle at 100% 100%, transparent 0 114px,
+                 rgba(255,255,255,.04) 114px 170px, transparent 170px) var(--petroleo); }
+    .lg-marca img { height: 46px; width: auto; display: block; }
+    .lg-meio { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 380px;
+               width: 100%; margin: 0 auto; padding: 28px 0; position: relative; z-index: 1; }
+    .lg-kicker { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #F2B8A8; }
+    .lg-titulo { font-size: 27px; font-weight: 600; line-height: 1.15; margin: 6px 0 6px; color: #fff; }
+    .lg-sub { font-size: 14px; color: rgba(255,255,255,.72); margin-bottom: 26px; }
+    .lg-acesso label { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.88); margin-bottom: 5px; }
+    .lg-campo { position: relative; margin-bottom: 16px; }
+    .lg-campo i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--texto-3); font-size: 16px; }
+    .lg-campo input { width: 100%; height: 46px; border-radius: 10px; border: 2px solid transparent; background: #fff;
+                      padding: 0 14px 0 40px; font-size: 15px; color: var(--texto); outline: none; }
+    .lg-campo input:focus { border-color: var(--terracota); box-shadow: 0 0 0 3px rgba(198,84,60,.25); }
+    .lg-btn { width: 100%; height: 46px; border: 0; border-radius: 10px; background: var(--terracota); color: #fff;
+              font-weight: 600; font-size: 15px; transition: filter .15s; }
+    .lg-btn:hover { filter: brightness(1.08); }
+    .lg-btn:focus-visible { outline: 2.5px solid #fff; outline-offset: 2px; }
+    .lg-links { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13px; }
+    .lg-links a { color: rgba(255,255,255,.8); text-decoration: none; }
+    .lg-links a:hover { color: #fff; text-decoration: underline; }
+    .lg-erro { background: rgba(122,38,50,.55); border-left: 4px solid #F2B8A8; border-radius: 8px;
+               padding: 9px 12px; font-size: 13px; margin-bottom: 16px; }
+    .lg-primeiro { margin-top: 22px; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.07);
+                   font-size: 13px; color: rgba(255,255,255,.82); line-height: 1.45; }
+    .lg-primeiro strong { color: #fff; }
+    .lg-primeiro code { color: #F2B8A8; font-size: 13px; background: none; padding: 0; }
+    .lg-rodape { display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+                 color: rgba(255,255,255,.6); position: relative; z-index: 1; }
+    .lg-rodape a { color: rgba(255,255,255,.75); text-decoration: none; }
+    .lg-rodape a:hover { color: #fff; }
+
+    /* ── Direita: painéis públicos ── */
+    .lg-paineis { padding: 44px 48px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+    .lg-paineis > * { width: 100%; max-width: 900px; }
+    .lg-paineis > header h2 { font-size: 22px; font-weight: 600; color: var(--petroleo); margin: 0; }
+    .lg-paineis > header p { font-size: 14px; color: var(--texto-2); margin: 4px 0 0; }
+    .pn { display: block; background: #fff; border: 1px solid var(--borda); border-radius: 14px; overflow: hidden;
+          text-decoration: none; color: var(--texto); transition: box-shadow .15s, transform .15s; }
+    .pn:hover { box-shadow: 0 8px 24px rgba(28,36,49,.12); transform: translateY(-2px); color: var(--texto); }
+    .pn-cab { display: flex; align-items: center; gap: 12px; padding: 14px 20px; color: #fff; }
+    .pn-irp .pn-cab { background: var(--petroleo); }
+    .pn-orc .pn-cab { background: var(--terracota); }
+    .pn-cab i.ic { font-size: 22px; }
+    .pn-cab .t { font-size: 18px; font-weight: 500; line-height: 1.2; }
+    .pn-cab .s { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+    .pn-cab .seta { margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .pn-corpo { padding: 16px 20px 18px; }
+    .pn-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .pn-kpi .v { font-size: 24px; font-weight: 600; color: var(--petroleo); line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .pn-kpi .l { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); margin-top: 2px; }
+    .pn-lista { list-style: none; padding: 0; margin: 14px 0 0; border-top: 1px solid var(--linha); }
+    .pn-lista li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--linha); font-size: 13px; }
+    .pn-lista li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pn-lista .prazo { color: var(--terracota); font-weight: 600; white-space: nowrap; }
+    .pn-vazio { margin: 12px 0 0; font-size: 13px; color: var(--texto-3); }
+    .pn-barra { margin-top: 14px; }
+    .pn-barra .trilho { height: 10px; border-radius: 6px; background: var(--cinza-claro); overflow: hidden; }
+    .pn-barra .enche { height: 100%; background: var(--terracota); border-radius: 6px; }
+    .pn-barra .leg { display: flex; justify-content: space-between; font-size: 12px; color: var(--texto-3); margin-top: 5px; }
+    .lg-nota { font-size: 12px; color: var(--texto-3); }
+
+    /* Computador: a tela inteira cabe na janela, sem rolagem da página */
+    @media (min-width: 981px) {
+      body { overflow: hidden; }
+      .lg { height: 100vh; height: 100dvh; min-height: 0; }
+      .lg-acesso, .lg-paineis { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
     }
+    @media (min-width: 981px) and (max-height: 820px) {
+      .lg-acesso { padding-top: 20px; padding-bottom: 16px; }
+      .lg-marca img { height: 38px; }
+      .lg-meio { padding: 12px 0; }
+      .lg-sub { margin-bottom: 16px; }
+      .lg-titulo { font-size: 24px; }
+      .lg-campo { margin-bottom: 12px; }
+      .lg-campo input, .lg-btn { height: 42px; }
+      .lg-primeiro { margin-top: 14px; padding: 10px 12px; }
+      .lg-paineis { padding: 24px 40px; gap: 14px; }
+      .pn-cab { padding: 11px 18px; }
+      .pn-corpo { padding: 12px 18px 14px; }
+      .pn-kpi .v { font-size: 22px; }
+      .pn-lista li:nth-child(n+3) { display: none; }
+      .lg-nota { display: none; }
+    }
+    @media (min-width: 981px) and (max-height: 660px) {
+      .lg-primeiro, .pn-lista, .pn-vazio, .lg-paineis > header p { display: none; }
+      .lg-sub { display: none; }
+    }
+    @media (max-width: 980px) {
+      .lg { grid-template-columns: 1fr; }
+      .lg-acesso { padding: 22px 24px 18px; }
+      .lg-meio { padding: 26px 0 22px; }
+      .lg-paineis { padding: 28px 20px 36px; }
+    }
+    @media (max-width: 520px) {
+      .pn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pn-cab .seta span { display: none; }
+      .lg-titulo { font-size: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .pn, .lg-btn { transition: none; } .pn:hover { transform: none; } }
   </style>
 </head>
-<body class="bg-light d-flex align-items-center" style="min-height:100vh">
-<div class="container">
-  <div class="row justify-content-center">
-    <div class="col-md-5 col-lg-4">
+<body>
+<div class="lg">
 
-      <div class="text-center mb-4">
-        <img src="/static/img/logo_ct.png" alt="CT/UFPB" style="height:80px; width:auto;" class="mb-3">
-        <h1 class="h5 fw-bold" style="color:var(--ct-primary)">Financeiro CT</h1>
-        <p class="text-muted small">Intenções de Registro de Preço e Execução Orçamentária</p>
+  <!-- Acesso -->
+  <section class="lg-acesso" aria-labelledby="titulo-acesso">
+    <a class="lg-marca" href="https://www.ct.ufpb.br/" target="_blank" rel="noopener" title="Centro de Tecnologia da UFPB">
+      <img src="{% static 'img/logo_ct_branca.png' %}" alt="Centro de Tecnologia UFPB">
+    </a>
+
+    <div class="lg-meio">
+      <div class="lg-kicker">Direção do CT · Sistema financeiro</div>
+      <h1 class="lg-titulo" id="titulo-acesso">Financeiro CT</h1>
+      <p class="lg-sub">Intenções de Registro de Preço e Execução Orçamentária do Centro de Tecnologia.</p>
+
+      {% if form.errors %}
+      <div class="lg-erro" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        {% for e in form.non_field_errors %}{{ e }}{% empty %}Usuário ou senha incorretos. Tente novamente.{% endfor %}
       </div>
+      {% endif %}
 
-      <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
-          <h2 class="h6 text-center text-muted mb-4">Acesso ao sistema</h2>
-
-          {% if form.errors %}
-          <div class="alert alert-danger py-2 small">
-            <i class="bi bi-exclamation-triangle-fill me-1"></i>
-            Usuário ou senha incorretos. Tente novamente.
-          </div>
-          {% endif %}
-
-          <form method="post">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ next }}">
-
-            <div class="mb-3">
-              <label class="form-label fw-semibold">Usuário</label>
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-person"></i></span>
-                <input type="text" name="username" class="form-control"
-                       placeholder="seu.usuario" autofocus required>
-              </div>
-            </div>
-
-            <div class="mb-4">
-              <label class="form-label fw-semibold">Senha</label>
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                <input type="password" name="password" class="form-control"
-                       placeholder="••••••••" required>
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary w-100 fw-semibold mb-3">
-              <i class="bi bi-box-arrow-in-right me-1"></i> Entrar
-            </button>
-            <div class="d-flex justify-content-between small text-muted">
-              <a href="{% url 'recuperar_usuario' %}" class="text-decoration-none text-muted">
-                <i class="bi bi-person text-secondary me-1"></i> Esqueci meu usuário
-              </a>
-              <a href="{% url 'recuperar_senha' %}" class="text-decoration-none text-muted">
-                <i class="bi bi-key text-secondary me-1"></i> Esqueci minha senha
-              </a>
-            </div>
-          </form>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="id_username">Usuário ou SIAPE</label>
+        <div class="lg-campo">
+          <i class="bi bi-person"></i>
+          <input type="text" name="username" id="id_username" placeholder="seu SIAPE"
+                 value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
         </div>
-      </div>
+        <label for="id_password">Senha</label>
+        <div class="lg-campo">
+          <i class="bi bi-lock"></i>
+          <input type="password" name="password" id="id_password" placeholder="••••••••"
+                 autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="lg-btn"><i class="bi bi-box-arrow-in-right me-1"></i> Entrar</button>
+        <div class="lg-links">
+          <a href="{% url 'recuperar_usuario' %}">Esqueci meu usuário</a>
+          <a href="{% url 'recuperar_senha' %}">Esqueci minha senha</a>
+        </div>
+      </form>
 
-      <p class="text-center text-muted small mt-3 mb-1">
-        <a href="{% url 'dashboard' %}" class="text-decoration-none">
-          <i class="bi bi-bar-chart-fill me-1"></i> Ver Painel de Controle de IRPs
-        </a>
-      </p>
-      <p class="text-center text-muted small mt-0">
-        <a href="{% url 'orcamento_dashboard' %}" class="text-decoration-none">
-          <i class="bi bi-bar-chart-fill me-1"></i> Painel de Controle da Execução Orçamentária
-        </a>
-      </p>
+      <div class="lg-primeiro">
+        <strong>Primeiro acesso?</strong> Entre com o seu SIAPE e a senha inicial: o SIAPE seguido do
+        seu primeiro nome, por exemplo <code>1630306Marcel</code>. Em seguida o sistema pede que você
+        crie a sua própria senha.
+      </div>
     </div>
-  </div>
+
+    <div class="lg-rodape">
+      <span>Direção do Centro de Tecnologia · UFPB</span>
+      <a href="https://www.instagram.com/ctufpb/" target="_blank" rel="noopener"><i class="bi bi-instagram me-1"></i>@ctufpb</a>
+    </div>
+  </section>
+
+  <!-- Painéis públicos -->
+  <section class="lg-paineis" aria-labelledby="titulo-paineis">
+    <header>
+      <h2 id="titulo-paineis">Painéis públicos</h2>
+      <p>Acompanhe as compras e o orçamento do CT, sem precisar entrar no sistema.</p>
+    </header>
+
+    {% with irp=paineis.irp %}
+    <a class="pn pn-irp" href="{% url 'dashboard' %}">
+      <div class="pn-cab">
+        <i class="bi bi-file-earmark-text ic" aria-hidden="true"></i>
+        <div><div class="t">Intenções de Registro de Preço</div><div class="s">Painel de controle das IRPs</div></div>
+        <span class="seta"><span>Abrir painel</span> <i class="bi bi-arrow-right"></i></span>
+      </div>
+      <div class="pn-corpo">
+        {% if irp %}
+        <div class="pn-kpis">
+          <div class="pn-kpi"><div class="v">{{ irp.n_abertas }}</div><div class="l">Abertas para resposta</div></div>
+          <div class="pn-kpi"><div class="v">{{ irp.em_homologacao }}</div><div class="l">Em homologação</div></div>
+          <div class="pn-kpi"><div class="v">{{ irp.valor|brl_curto }}</div><div class="l">Intencionado em {{ irp.ano }}</div></div>
+        </div>
+        {% if irp.abertas %}
+        <ul class="pn-lista">
+          {% for i in irp.abertas %}
+          <li><span>{{ i.titulo }}</span><span class="prazo">até {{ i.prazo|date:"d/m H:i" }}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="pn-vazio">Nenhuma IRP aberta para resposta agora.</p>
+        {% endif %}
+        {% else %}
+        <p class="pn-vazio mb-0">Intenções, homologações e licitações de cada IRP, por setor.</p>
+        {% endif %}
+      </div>
+    </a>
+    {% endwith %}
+
+    {% with orc=paineis.orc %}
+    <a class="pn pn-orc" href="{% url 'orcamento_dashboard' %}">
+      <div class="pn-cab">
+        <i class="bi bi-cash-stack ic" aria-hidden="true"></i>
+        <div><div class="t">Execução Orçamentária</div><div class="s">Painel de controle do orçamento</div></div>
+        <span class="seta"><span>Abrir painel</span> <i class="bi bi-arrow-right"></i></span>
+      </div>
+      <div class="pn-corpo">
+        {% if orc %}
+        <div class="pn-kpis">
+          <div class="pn-kpi"><div class="v">{{ orc.orcado|brl_curto }}</div><div class="l">Orçado {{ orc.ano }}</div></div>
+          <div class="pn-kpi"><div class="v">{{ orc.comprometido|brl_curto }}</div><div class="l">Comprometido</div></div>
+          <div class="pn-kpi"><div class="v">{{ orc.saldo|brl_curto }}</div><div class="l">Saldo</div></div>
+        </div>
+        <div class="pn-barra" role="img" aria-label="{{ orc.pct_real }}% do orçamento de {{ orc.ano }} comprometido">
+          <div class="trilho"><div class="enche" style="width:{{ orc.pct }}%"></div></div>
+          <div class="leg"><span>{{ orc.pct_real }}% comprometido</span><span>{{ orc.orcado|brl }}</span></div>
+        </div>
+        {% else %}
+        <p class="pn-vazio mb-0">Recursos, despesas e transferências de cada setor do CT.</p>
+        {% endif %}
+      </div>
+    </a>
+    {% endwith %}
+
+    <p class="lg-nota mb-0">Os números são atualizados a cada 5 minutos.</p>
+  </section>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Esconde o aviso de erro ao voltar a digitar
+  document.querySelectorAll('.lg-campo input').forEach(function (i) {
+    i.addEventListener('input', function () { var e = document.querySelector('.lg-erro'); if (e) e.hidden = true; });
+  });
+</script>
 </body>
 </html>

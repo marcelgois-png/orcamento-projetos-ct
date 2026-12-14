@@ -5,7 +5,7 @@
 {% block extra_head %}
 <style>
   .tabela-registros-preco {
-    font-family: 'Open Sans', sans-serif;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
     table-layout: fixed;
     width: 100%;
     border-collapse: separate;
@@ -48,12 +48,12 @@
   #tabela-registros-preco th.sortable.asc .sort-icon::after {
     content: '▲';
     opacity: 1;
-    color: #0d6efd;
+    color: #283E4C;
   }
   #tabela-registros-preco th.sortable.desc .sort-icon::after {
     content: '▼';
     opacity: 1;
-    color: #0d6efd;
+    color: #283E4C;
   }
   #tabela-registros-preco th.sortable:not(.asc):not(.desc) .sort-icon::after {
     content: '⇅';
@@ -76,7 +76,7 @@
     line-height: 1.35;
     padding: .6rem .75rem;
   }
-  .col-numero, .col-money { font-family: 'Open Sans', sans-serif; }
+  .col-numero, .col-money { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
   .badge-origem, .badge-situacao {
     display: inline-flex;
     align-items: center;
@@ -92,7 +92,7 @@
     white-space: nowrap;
   }
   .badge-origem { margin-top: .22rem; }
-  .badge-origem-irp { background: #e7f1ff; color: #084298; }
+  .badge-origem-irp { background: #EEF2F5; color: #1f3240; }
   .badge-origem-sipac { background: #e9ecef; color: #343a40; }
   .badge-vigente { background: #d1e7dd; color: #0a3622; }
   .badge-a-vencer { background: #fff3cd; color: #664d03; }
@@ -363,7 +363,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="10" class="text-center text-muted py-5" style="font-family:'Open Sans',sans-serif">
+          <td colspan="10" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
             <i class="bi bi-inbox fs-3 d-block mb-2 opacity-25"></i>
             Nenhuma licitação encontrada.
           </td>

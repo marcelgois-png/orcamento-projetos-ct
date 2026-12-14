@@ -1,140 +1,154 @@
 {% extends 'base_orcamento.html' %}
-{% load humanize l10n %}
+{% load core_tags %}
 
-{% block title %}Painel — Execução Orçamentária{% endblock %}
+{% block title %}Visão geral — Execução Orçamentária{% endblock %}
+
+{% block extra_head %}
+<style>
+  .vg-tab { width: 100%; font-size: 13px; border-collapse: separate; border-spacing: 0; }
+  .vg-tab th { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--texto-3);
+               padding: 8px 10px; border-bottom: 2px solid var(--petroleo); text-align: left; white-space: nowrap; }
+  .vg-tab td { padding: 8px 10px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+  .vg-tab tr:last-child td { border-bottom: 0; }
+  .vg-tab .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vg-tab .neg { color: var(--vinho); font-weight: 600; }
+  .mini-trilho { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: var(--cinza-claro);
+                 overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .mini-trilho > span { display: block; height: 100%; background: var(--terracota); }
+  .vg-rolagem { max-height: 420px; overflow: auto; }
+  .vg-rolagem .vg-tab th { position: sticky; top: 0; background: #fff; z-index: 1; }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="vg-cab">
   <div>
-    <h4 class="mb-0 fw-bold">Painel de Execução Orçamentária</h4>
-    <small class="text-muted">Visão consolidada dos recursos do CT/UFPB</small>
+    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-speedometer2 me-2 text-primary"></i>Visão geral</h4>
+    <p class="vg-kicker">O orçamento do CT em {{ ano }}: quanto foi orçado, quanto já está comprometido e onde está o saldo.</p>
   </div>
-  <a href="{% url 'orcamento_dashboard' %}" target="_blank" class="btn btn-sm btn-outline-success">
-    <i class="bi bi-graph-up-arrow me-1"></i>Dashboard Público
-  </a>
-</div>
-
-<!-- KPI Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="text-muted small mb-1">Total Orçado</div>
-        <div class="fs-5 fw-bold text-dark">R$ {{ total_orcado|floatformat:2|intcomma }}</div>
-        <div class="text-muted" style="font-size:.72rem">todos os recursos ativos</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="text-muted small mb-1">Total Comprometido</div>
-        <div class="fs-5 fw-bold text-danger">R$ {{ total_comprometido|floatformat:2|intcomma }}</div>
-        <div class="text-muted" style="font-size:.72rem">soma das despesas registradas</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="text-muted small mb-1">Saldo Disponível</div>
-        <div class="fs-5 fw-bold {% if saldo_disponivel >= 0 %}text-success{% else %}text-danger{% endif %}">
-          R$ {{ saldo_disponivel|floatformat:2|intcomma }}
-        </div>
-        <div class="text-muted" style="font-size:.72rem">orçado − comprometido</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="text-muted small mb-1">Execução</div>
-        <div class="fs-5 fw-bold text-primary">{{ pct_execucao|floatformat:1 }}%</div>
-        <div class="progress mt-2" style="height:6px">
-          {% if pct_execucao > 0 %}
-          <div class="progress-bar bg-primary" style="width:{{ pct_execucao|unlocalize }}%"></div>
-          {% endif %}
-        </div>
-      </div>
-    </div>
+  <div class="d-flex gap-2 flex-shrink-0">
+    <a href="{% url 'despesa_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Nova despesa</a>
+    <a href="{% url 'transferencia_create' %}" class="btn btn-outline-primary btn-sm d-none d-md-inline-block"><i class="bi bi-arrow-left-right me-1"></i>Transferência</a>
   </div>
 </div>
 
-<!-- Ações rápidas + Tabelas recentes -->
-<div class="row g-3">
-  <!-- Ações rápidas -->
-  <div class="col-lg-4">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white border-0 pb-0 pt-3 px-3">
-        <h6 class="mb-0 fw-semibold">Ações Rápidas</h6>
-      </div>
-      <div class="card-body px-3 pb-3">
-        <div class="d-grid gap-2">
-          <a href="{% url 'despesa_create' %}" class="btn btn-sm btn-outline-danger">
-            <i class="bi bi-plus-circle me-1"></i>Nova Despesa
-          </a>
-          <a href="{% url 'recurso_create' %}" class="btn btn-sm btn-outline-primary">
-            <i class="bi bi-wallet2 me-1"></i>Novo Recurso
-          </a>
-          <a href="{% url 'transferencia_create' %}" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-left-right me-1"></i>Nova Transferência
-          </a>
-          <a href="{% url 'despesa_list' %}" class="btn btn-sm btn-light">
-            <i class="bi bi-list-ul me-1"></i>Ver todas as despesas
-          </a>
-        </div>
-      </div>
+<div class="vg-grade">
+  <div class="stat"><a href="{% url 'recurso_list' %}">
+    <div class="v">{{ total_orcado|brl_curto }}</div><div class="l">Orçado em {{ ano }}</div>
+    <div class="d">{{ qt_recursos }} recurso{{ qt_recursos|pluralize }}</div></a></div>
+  <div class="stat"><a href="{% url 'despesa_list' %}">
+    <div class="v">{{ total_comprometido|brl_curto }}</div><div class="l">Comprometido</div>
+    <div class="d">{{ total_comprometido|brl }}</div></a></div>
+  <div class="stat {% if saldo_disponivel < 0 %}r{% endif %}"><a href="{% url 'recurso_list' %}">
+    <div class="v">{{ saldo_disponivel|brl_curto }}</div><div class="l">Saldo</div>
+    <div class="d">{{ saldo_disponivel|brl }}</div></a></div>
+  <div class="stat g"><a href="{% url 'orcamento_dashboard' %}">
+    <div class="v">{{ pct_execucao|floatformat:0 }}%</div><div class="l">Execução</div>
+    <div class="d">comprometido ÷ orçado</div></a></div>
+</div>
+
+<div class="vg-cartao vg-execucao">
+  <h3>Execução do orçamento de {{ ano }}</h3>
+  <div class="cap">Comprometido = despesas que deduzem do saldo (empenhadas, liquidadas, pagas…).</div>
+  <div class="trilho" role="img" aria-label="{{ pct_execucao|floatformat:0 }}% do orçamento comprometido"><div class="enche" style="width:{{ pct_barra|stringformat:'.1f' }}%"></div></div>
+  <div class="leg"><span>{{ total_comprometido|brl }} comprometidos</span><span>{{ total_orcado|brl }} orçados</span></div>
+</div>
+
+{% if negativos %}
+<div class="vg-cartao" style="border-left:4px solid var(--vinho)">
+  <h3>Recursos com saldo negativo</h3>
+  <div class="cap">As despesas superam o valor do recurso. Ajuste o recurso ou faça uma transferência.</div>
+  <ul class="vg-pend">
+    {% for r in negativos %}
+    <li><i class="bi bi-exclamation-triangle-fill" style="color:var(--vinho)"></i>
+      <span class="t">{{ r.setor.sigla|default:r.setor|default:"Sem setor" }} · {{ r.origem_recurso }} · {{ r.natureza }}{% if r.rubrica %} · {{ r.rubrica }}{% endif %}</span>
+      <span class="q" style="color:var(--vinho);font-weight:600">{{ r.saldo_calc|brl }}</span>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'recurso_edit' r.pk %}">Abrir</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="vg-colunas">
+  <div class="vg-cartao">
+    <h3>Execução por setor</h3>
+    <div class="cap">Recursos de {{ ano }} agrupados pelo setor, do maior orçamento para o menor.</div>
+    {% if setores %}
+    <div class="vg-rolagem">
+      <table class="vg-tab">
+        <thead><tr><th>Setor</th><th class="n">Orçado</th><th class="n">Comprometido</th><th class="n">Saldo</th></tr></thead>
+        <tbody>
+          {% for l in setores %}
+          <tr>
+            <td title="{{ l.setor|default:'Sem setor' }}">{{ l.setor.sigla|default:l.setor|default:"Sem setor" }}</td>
+            <td class="n">{{ l.orcado|brl }}</td>
+            <td class="n"><span class="mini-trilho"><span style="width:{{ l.pct_barra }}%"></span></span>{{ l.pct }}%</td>
+            <td class="n {% if l.saldo < 0 %}neg{% endif %}">{{ l.saldo|brl }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
+    {% else %}
+    <p class="mb-0 text-muted">Nenhum recurso cadastrado para {{ ano }}. <a href="{% url 'recurso_create' %}">Cadastrar recurso</a></p>
+    {% endif %}
   </div>
 
-  <!-- Últimas despesas -->
-  <div class="col-lg-8">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white border-0 pt-3 px-3 pb-0 d-flex justify-content-between align-items-center">
-        <h6 class="mb-0 fw-semibold">Últimas Despesas Registradas</h6>
-        <a href="{% url 'despesa_list' %}" class="btn btn-sm btn-light">Ver todas</a>
+  <div>
+    <div class="vg-cartao">
+      <h3>Despesas por situação</h3>
+      <div class="cap">Valor das despesas de {{ ano }} em cada situação{% if por_situacao %}; em cinza, as que não deduzem do saldo{% endif %}.</div>
+      {% for x in por_situacao %}
+      <div class="vg-barra">
+        <span>{{ x.rotulo }} <span class="text-muted" style="font-size:12px">({{ x.n }})</span></span>
+        <span class="trilho"><span class="enche {% if x.sem_impacto %}cz{% else %}pt{% endif %}" style="width:{{ x.pct }}%"></span></span>
+        <span class="n">{{ x.t|brl_curto }}</span>
       </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0 small">
-            <thead class="table-light">
-              <tr>
-                <th class="px-3">Data</th>
-                <th>Discriminação</th>
-                <th>Setor</th>
-                <th class="text-end px-3">Comprometido</th>
-                <th>Situação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for d in ultimas_despesas %}
-              <tr>
-                <td class="px-3 text-nowrap">{{ d.data_despesa|date:"d/m/Y" }}</td>
-                <td>
-                  <a href="{% url 'despesa_edit' d.pk %}" class="text-decoration-none text-dark">
-                    {{ d.discriminacao|truncatechars:45 }}
-                  </a>
-                </td>
-                <td>{{ d.setor.sigla|default:"-" }}</td>
-                <td class="text-end px-3 text-nowrap">R$ {{ d.valor_comprometido|floatformat:2|intcomma }}</td>
-                <td>
-                  <span class="badge rounded-pill
-                    {% if d.situacao == 'paga' %}bg-success
-                    {% elif d.situacao == 'liquidada' %}bg-primary
-                    {% elif d.situacao == 'empenhada' %}bg-warning text-dark
-                    {% else %}bg-secondary{% endif %}">
-                    {{ d.get_situacao_display }}
-                  </span>
-                </td>
-              </tr>
-              {% empty %}
-              <tr><td colspan="5" class="text-center text-muted py-3">Nenhuma despesa registrada.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {% empty %}
+      <p class="mb-0 text-muted">Nenhuma despesa registrada em {{ ano }}.</p>
+      {% endfor %}
     </div>
+
+    <div class="vg-cartao">
+      <div class="vg-cab"><h3>Últimas transferências</h3>
+        <a href="{% url 'transferencia_list' %}" class="btn btn-outline-primary btn-sm">Ver todas</a></div>
+      {% if ultimas_transferencias %}
+      <ul class="vg-pend">
+        {% for t in ultimas_transferencias %}
+        <li><i class="bi bi-arrow-left-right" style="color:{% if t.status == 'realizada' %}var(--petroleo){% else %}var(--texto-3){% endif %}"></i>
+          <span class="t">{{ t.origem.setor.sigla|default:t.origem.setor|default:"—" }} → {{ t.destino.setor.sigla|default:t.destino.setor|default:"—" }}
+            {% if t.status != 'realizada' %}<span class="text-muted">({{ t.get_status_display|lower }})</span>{% endif %}</span>
+          <span class="q">{{ t.data|date:"d/m/Y" }}</span>
+          <a href="{% url 'transferencia_detail' t.pk %}" class="text-decoration-none fw-semibold" style="color:var(--petroleo);white-space:nowrap">{{ t.valor|brl }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mb-0 text-muted">Nenhuma transferência registrada.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="vg-cartao">
+  <div class="vg-cab"><div><h3>Últimas despesas registradas</h3><div class="cap">As mais recentes, de qualquer ano.</div></div>
+    <a href="{% url 'despesa_list' %}" class="btn btn-outline-primary btn-sm">Ver todas</a></div>
+  <div class="table-responsive">
+    <table class="vg-tab">
+      <thead><tr><th>Data</th><th>Discriminação</th><th>Setor</th><th class="n">Comprometido</th><th>Situação</th></tr></thead>
+      <tbody>
+        {% for d in ultimas_despesas %}
+        <tr>
+          <td class="text-nowrap">{{ d.data_despesa|date:"d/m/Y" }}</td>
+          <td><a href="{% url 'despesa_edit' d.pk %}" class="text-decoration-none text-dark">{{ d.discriminacao|truncatechars:60 }}</a></td>
+          <td>{{ d.setor.sigla|default:"-" }}</td>
+          <td class="n">{{ d.valor_comprometido|brl }}</td>
+          <td><span class="badge rounded-pill {{ d.situacao_badge_class }}">{{ d.get_situacao_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-3">Nenhuma despesa registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 {% endblock %}

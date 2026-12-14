@@ -6,7 +6,7 @@
 /* ── Tom Select — ajustes visuais para filtros ────────────────────── */
 .ts-wrapper.ts-filtro,
 .ts-filtro + .ts-wrapper {
-  font-family: 'Open Sans', sans-serif;
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   font-size: .875rem;
 }
 .ts-filtro.ts-wrapper .ts-control {
@@ -20,7 +20,7 @@
 }
 .ts-filtro.ts-wrapper .ts-control input {
   font-size: .82rem;
-  font-family: 'Open Sans', sans-serif;
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
 }
 .ts-filtro.ts-wrapper.focus .ts-control {
   border-color: #86b7fe;
@@ -42,7 +42,7 @@
   padding-left: 4px;
 }
 .ts-filtro .ts-dropdown {
-  font-family: 'Open Sans', sans-serif;
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   font-size: .82rem;
   border-color: #dee2e6;
   border-radius: 6px;
@@ -151,7 +151,7 @@ a:hover { color: var(--ct-primary-dark); }
 
 /* Navbar brand */
 .navbar-brand {
-  font-family: 'Open Sans', sans-serif;
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
   font-size: 1rem;
   letter-spacing: -.2px;
 }
@@ -204,7 +204,7 @@ select.form-select, input.form-control, textarea.form-control {
 
 /* Fonte em todas as células */
 .table, .table thead th, .table tbody td, .table tfoot td {
-  font-family: 'Open Sans', sans-serif;
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
 }
 
 /* Cabeçalho */

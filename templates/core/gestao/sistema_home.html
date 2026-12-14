@@ -1,0 +1,77 @@
+{% extends 'base_gestao.html' %}
+{% block title %}Gestão do sistema – Financeiro CT{% endblock %}
+
+{% block extra_head %}
+<style>
+  .ges-kicker { color: var(--texto-2); margin: -4px 0 18px; }
+  .ges-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+  @media (max-width: 820px) { .ges-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat a { color: inherit; text-decoration: none; }
+  .ges-cartao { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+  .ges-cartao h3 { font-size: 18px; font-weight: 500; color: var(--petroleo); margin: 0 0 4px; }
+  .ges-cartao .cap { font-size: 13px; color: var(--texto-3); margin-bottom: 12px; }
+  .barra-l { display: grid; grid-template-columns: 210px 1fr 42px; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+  .barra-l .trilho { background: var(--cinza-claro); border-radius: 4px; height: 14px; }
+  .barra-l .enche { background: var(--terracota); border-radius: 4px; height: 14px; min-width: 2px; }
+  .barra-l .n { text-align: right; font-weight: 600; color: var(--petroleo); font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) { .barra-l { grid-template-columns: 1fr 42px; } .barra-l .trilho { grid-column: 1 / 3; grid-row: 2; } }
+  .pend li { padding: 6px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+  .pend li:last-child { border-bottom: 0; }
+  .setores-tipo { display: flex; flex-wrap: wrap; gap: 8px; }
+  .setores-tipo span { background: var(--pastel-az); color: var(--petroleo); border-radius: 20px; padding: 3px 12px; font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-speedometer2 me-2 text-primary"></i>Visão geral</h4>
+<p class="ges-kicker">Quem tem acesso ao sistema, com que perfil, e o que falta acertar no cadastro.</p>
+
+<div class="ges-grade">
+  <div class="stat"><a href="{% url 'gestao_usuario_list' %}"><div class="v">{{ ativas }}</div><div class="l">Contas ativas</div></a></div>
+  <div class="stat g"><a href="{% url 'gestao_acesso' %}?situacao=primeiro"><div class="v">{{ primeiro_acesso }}</div><div class="l">Sem primeiro acesso</div></a></div>
+  <div class="stat r"><a href="{% url 'gestao_acesso' %}?situacao=desativada"><div class="v">{{ desativadas }}</div><div class="l">Contas desativadas</div></a></div>
+  <div class="stat">{% if gere_setores %}<a href="{% url 'gestao_setor_list' %}">{% endif %}<div class="v">{{ total_setores }}</div><div class="l">Setores ativos</div>{% if gere_setores %}</a>{% endif %}</div>
+</div>
+
+<div class="ges-cartao">
+  <h3>Contas ativas por perfil</h3>
+  <div class="cap">Cada servidor tem um perfil. O que cada perfil faz está em <a href="{% url 'gestao_perfis' %}">Perfis</a>.</div>
+  {% for p in por_perfil %}
+  <div class="barra-l">
+    <span>{{ p.rotulo }}</span>
+    <span class="trilho"><span class="enche d-block" style="width:{{ p.pct }}%"></span></span>
+    <span class="n">{{ p.n }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="ges-cartao">
+  <h3>Pendências do cadastro</h3>
+  <div class="cap">Situações que impedem alguém de responder ou de homologar uma IRP.</div>
+  {% if not sem_perfil and not em_setor_inativo and not sem_chefia %}
+  <p class="mb-0 text-muted">Nenhuma pendência. Todas as contas ativas têm perfil e setor, e todo departamento tem chefia.</p>
+  {% else %}
+  <ul class="list-unstyled pend mb-0">
+    {% for u in sem_perfil %}
+    <li><i class="bi bi-person-exclamation me-2" style="color:var(--vinho)"></i><strong>{{ u.username }}</strong>: conta ativa sem perfil ou sem setor.
+      <a href="{% url 'gestao_usuario_edit' u.pk %}">Completar cadastro</a></li>
+    {% endfor %}
+    {% for p in em_setor_inativo %}
+    <li><i class="bi bi-diagram-3 me-2" style="color:var(--vinho)"></i><strong>{{ p.nome_completo|default:p.usuario.username }}</strong>: lotado em setor desativado ({{ p.setor }}).
+      <a href="{% url 'gestao_usuario_edit' p.usuario_id %}">Trocar o setor</a></li>
+    {% endfor %}
+    {% for s in sem_chefia %}
+    <li><i class="bi bi-person-badge me-2" style="color:var(--terracota)"></i><strong>{{ s.nome }}</strong>{% if s.sigla %} ({{ s.sigla }}){% endif %}: departamento sem Chefia Setorial; as intenções dos seus laboratórios não podem ser homologadas.</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+
+<div class="ges-cartao">
+  <h3>Setores ativos por tipo</h3>
+  <div class="cap">O tipo do setor define quais perfis os seus servidores podem ter.</div>
+  <div class="setores-tipo">
+    {% for s in setores %}<span>{{ s.rotulo }}: <strong>{{ s.n }}</strong></span>{% endfor %}
+  </div>
+</div>
+{% endblock %}

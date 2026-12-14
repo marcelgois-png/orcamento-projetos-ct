@@ -1,0 +1,13 @@
+{% load static %}{# Barra superior da identidade do CT. Recebe: nome, sub, url_inicio #}
+  <a href="https://www.ct.ufpb.br/" class="marca-ct" target="_blank" rel="noopener" title="Centro de Tecnologia da UFPB">
+    <img src="{% static 'img/logo_ct_branca.png' %}" alt="Centro de Tecnologia UFPB">
+  </a>
+  <span class="tb-div" aria-hidden="true"></span>
+  <a href="{{ url_inicio }}" class="tb-nome">
+    <span class="t">{{ nome }}</span>
+    <span class="s">{{ sub }}</span>
+  </a>
+  <a href="https://www.instagram.com/ctufpb/" class="tb-ig" target="_blank" rel="noopener" title="Instagram do CT">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+    <span class="ig-txt">@ctufpb</span>
+  </a>

@@ -1,0 +1,65 @@
+{% extends 'base_gestao.html' %}
+{% block title %}Perfis – Gestão – Financeiro CT{% endblock %}
+
+{% block extra_head %}
+<style>
+  .ges-kicker { color: var(--texto-2); margin: -4px 0 18px; }
+  .perfis-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 14px; margin-bottom: 24px; }
+  .perfil-box { background: #fff; border: 1px solid var(--borda); border-top: 4px solid var(--petroleo); border-radius: 12px; padding: 14px 18px; }
+  .perfil-box.meu { border-top-color: var(--terracota); }
+  .perfil-box h3 { font-size: 18px; font-weight: 500; color: var(--petroleo); margin: 0; }
+  .perfil-box .n { font-size: 13px; color: var(--texto-3); }
+  .perfil-box p { font-size: 14px; color: var(--texto-2); margin: 6px 0 8px; }
+  .perfil-box ul { font-size: 13px; padding-left: 18px; margin-bottom: 8px; }
+  .mod { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: var(--pastel-az); color: var(--petroleo); border-radius: 5px; padding: 1px 7px; margin-right: 4px; }
+  .quem { font-size: 12px; color: var(--texto-3); border-top: 1px solid var(--linha); padding-top: 6px; }
+  .tabwrap { overflow: auto; border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
+  table.q { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  table.q th { position: sticky; top: 0; background: #fff; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-3); padding: 10px 12px; border-bottom: 2px solid var(--petroleo); text-align: center; }
+  table.q th:first-child, table.q td:first-child { text-align: left; }
+  table.q td { padding: 9px 12px; border-bottom: 1px solid var(--linha); text-align: center; }
+  table.q tbody tr:hover td { background: var(--pastel-az); }
+  .sim { color: var(--terracota); font-size: 16px; }
+  .nao { color: #c8d0d7; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-shield-check me-2 text-primary"></i>Perfis</h4>
+<p class="ges-kicker">O que cada perfil faz, quem pode atribuí-lo e em que tipo de setor ele cabe.
+  Os perfis que você pode atribuir estão marcados em terracota.</p>
+
+<div class="perfis-lista">
+  {% for p in perfis %}
+  <div class="perfil-box {% if p.chave in meus_perfis %}meu{% endif %}">
+    <div class="d-flex justify-content-between align-items-baseline gap-2">
+      <h3>{{ p.rotulo }}</h3>
+      <span class="n">{{ p.n }} conta{{ p.n|pluralize }} ativa{{ p.n|pluralize }}</span>
+    </div>
+    <p>{{ p.desc }}</p>
+    <div class="mb-2">{% for m in p.modulos %}<span class="mod">{{ m }}</span>{% endfor %}</div>
+    <ul>{% for a in p.acoes %}<li>{{ a }}</li>{% endfor %}</ul>
+    <div class="quem"><strong>Quem atribui:</strong> {{ p.quem_atribui|join:", " }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<h5 class="fw-semibold mb-1" style="color:var(--petroleo)">Perfis possíveis por tipo de setor</h5>
+<p class="small text-muted mb-2">Ao cadastrar um servidor, o setor de lotação define quais perfis aparecem para escolha.
+  Os setores marcados com * não respondem IRP diretamente: só homologam.</p>
+<div class="tabwrap">
+  <table class="q">
+    <thead><tr><th>Tipo de setor</th>{% for k, r in colunas %}<th>{{ r }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for linha in matriz %}
+      <tr>
+        <td><strong>{{ linha.rotulo }}</strong>{% if not linha.responde %} *{% endif %}</td>
+        {% for c in linha.celulas %}
+        <td>{% if c %}<i class="bi bi-check-circle-fill sim" title="Permitido"></i>{% else %}<span class="nao">—</span>{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

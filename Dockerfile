@@ -23,4 +23,8 @@ RUN chmod +x /entrypoint.sh
 
 EXPOSE 8000
 
+# Sem curl/wget na imagem slim: o healthcheck usa Python (ver healthcheck.py).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD ["python", "/app/healthcheck.py"]
+
 ENTRYPOINT ["/entrypoint.sh"]

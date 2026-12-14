@@ -1,0 +1,43 @@
+{% extends 'base_gestao.html' %}
+{% block title %}{{ titulo }} – PDI – Financeiro CT{% endblock %}
+
+{% block content %}
+<a href="{% if voltar.1 %}{% url voltar.0 voltar.1 %}{% else %}{% url voltar.0 %}{% endif %}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Voltar</a>
+<h4 class="fw-bold mb-1 mt-1 titulo-pagina"><i class="bi bi-bullseye me-2 text-primary"></i>{{ titulo }}</h4>
+{% if pdi %}<p class="vg-kicker">{{ pdi.nome }} · exercícios {{ pdi.ano_inicio }}–{{ pdi.ano_fim }}</p>{% else %}<div class="mb-3"></div>{% endif %}
+
+<form method="post" class="vg-cartao" style="max-width:920px" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+  <div class="row g-3">
+    {% for campo in form %}
+      {% if not campo.name|slice:":5" == "meta_" %}
+      <div class="{% if campo.name in 'nome descricao observacoes meta documento copiar_de' %}col-12{% else %}col-md-4{% endif %}">
+        <label class="form-label fw-semibold small" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo }}
+        {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+        {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if form.campos_metas %}
+  <div class="mt-4">
+    <div class="fw-semibold small mb-1">Meta em cada exercício</div>
+    <div class="form-text mb-2">Como está no PDI (ex.: 100%, 37,5%, 49). Deixe em branco quando não houver meta no ano.</div>
+    <div class="row g-2">
+      {% for campo in form.campos_metas %}
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Salvar</button>
+    <a href="{% if voltar.1 %}{% url voltar.0 voltar.1 %}{% else %}{% url voltar.0 %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -120,7 +120,50 @@ class SituacaoDespesa(models.Model):
         return obj.badge if obj and obj.badge else 'bg-secondary'
 
 
+class Pdi(models.Model):
+    """Um Plano de Desenvolvimento Institucional e os exercícios (anos) em que vale."""
+    nome       = models.CharField('Nome', max_length=120)
+    ano_inicio = models.PositiveIntegerField('Primeiro exercício')
+    ano_fim    = models.PositiveIntegerField('Último exercício')
+    documento  = models.URLField('Link do documento', max_length=500, blank=True)
+    observacoes = models.TextField('Observações', blank=True)
+    criado_em  = models.DateTimeField('Criado em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'PDI'
+        verbose_name_plural = 'PDIs'
+        ordering = ['-ano_inicio']
+
+    def __str__(self):
+        return self.nome
+
+    @property
+    def exercicios(self):
+        return list(range(self.ano_inicio, self.ano_fim + 1))
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.ano_inicio and self.ano_fim:
+            if self.ano_fim < self.ano_inicio:
+                raise ValidationError({'ano_fim': 'O último exercício não pode ser anterior ao primeiro.'})
+            if self.ano_fim - self.ano_inicio > 10:
+                raise ValidationError({'ano_fim': 'Um PDI vale por no máximo 11 exercícios.'})
+            outro = (Pdi.objects.exclude(pk=self.pk)
+                     .filter(ano_inicio__lte=self.ano_fim, ano_fim__gte=self.ano_inicio).first())
+            if outro:
+                raise ValidationError(
+                    f'Os exercícios {self.ano_inicio}–{self.ano_fim} se sobrepõem aos do {outro}. '
+                    'Cada exercício só pode ter um PDI.')
+
+    @classmethod
+    def do_exercicio(cls, ano):
+        """PDI vigente no exercício (ano), ou None."""
+        return cls.objects.filter(ano_inicio__lte=ano, ano_fim__gte=ano).first()
+
+
 class PdiPerspectiva(models.Model):
+    pdi    = models.ForeignKey(Pdi, on_delete=models.CASCADE, related_name='perspectivas',
+                               verbose_name='PDI')
     nome   = models.CharField('Nome', max_length=200)
     codigo = models.CharField('Código', max_length=20, blank=True)
     ordem  = models.PositiveIntegerField('Ordem', default=0)
@@ -128,7 +171,7 @@ class PdiPerspectiva(models.Model):
     class Meta:
         verbose_name = 'Perspectiva PDI'
         verbose_name_plural = 'Perspectivas PDI'
-        ordering = ['ordem', 'nome']
+        ordering = ['pdi', 'ordem', 'nome']
 
     def __str__(self):
         return f'{self.codigo} - {self.nome}' if self.codigo else self.nome
@@ -141,6 +184,9 @@ class PdiObjetivoEstrategico(models.Model):
     )
     nome   = models.CharField('Nome', max_length=300)
     codigo = models.CharField('Código', max_length=20, blank=True)
+    area   = models.CharField('Área', max_length=120, blank=True,
+                              help_text='Subdivisão da perspectiva, quando o PDI tiver (ex.: Gestão Acadêmica).')
+    descricao = models.TextField('Descrição', blank=True)
     ordem  = models.PositiveIntegerField('Ordem', default=0)
 
     class Meta:
@@ -160,11 +206,12 @@ class PdiIndicador(models.Model):
     nome           = models.CharField('Nome', max_length=300)
     codigo         = models.CharField('Código', max_length=20, blank=True)
     unidade_medida = models.CharField('Unidade de Medida', max_length=50, blank=True)
+    meta           = models.TextField('Meta para o período', blank=True)
 
     class Meta:
         verbose_name = 'Indicador PDI'
         verbose_name_plural = 'Indicadores PDI'
-        ordering = ['objetivo', 'nome']
+        ordering = ['objetivo', 'codigo', 'nome']
 
     def __str__(self):
         return f'{self.codigo} - {self.nome}' if self.codigo else self.nome
@@ -183,6 +230,7 @@ class PdiMeta(models.Model):
         verbose_name = 'Meta PDI'
         verbose_name_plural = 'Metas PDI'
         ordering = ['indicador', 'ano']
+        unique_together = [('indicador', 'ano')]
 
     def __str__(self):
         return f'{self.indicador} / {self.ano}'
@@ -267,6 +315,44 @@ class Transferencia(models.Model):
 
     def __str__(self):
         return f'Transf. {self.origem} → {self.destino} (R$ {self.valor})'
+
+    def erro_saldo_destino(self, novo_destino=None, novo_valor=None, novo_status='cancelada'):
+        """Verifica se alterar esta transferência (no estado em que está gravada)
+        deixaria algum recurso de destino com saldo negativo.
+
+        - Cancelar/excluir: novo_status='cancelada' (padrão).
+        - Editar: informe novo_destino, novo_valor e novo_status='realizada'.
+
+        Retorna a mensagem de erro (str) ou None se a mudança é segura."""
+        efeito_antigo = {}
+        if self.pk and self.status == 'realizada' and self.destino_id:
+            efeito_antigo[self.destino_id] = self.valor or 0
+        efeito_novo = {}
+        if novo_status == 'realizada' and novo_destino is not None:
+            efeito_novo[novo_destino.pk] = novo_valor or 0
+
+        for destino_id, valor_antigo in efeito_antigo.items():
+            delta = efeito_novo.get(destino_id, 0) - valor_antigo
+            if delta >= 0:
+                continue
+            destino = RecursoOrcamentario.objects.select_related('setor').get(pk=destino_id)
+            saldo = destino.saldo_atual
+            if saldo + delta < 0:
+                return (
+                    f'O recurso de destino ({destino}) já utilizou parte do valor recebido nesta '
+                    f'transferência: o saldo atual dele é {formatar_brl(saldo)} e retirar '
+                    f'{formatar_brl(-delta)} o deixaria negativo ({formatar_brl(saldo + delta)}). '
+                    f'Reduza ou cancele antes as despesas/transferências que consumiram esse saldo.'
+                )
+        return None
+
+
+def formatar_brl(valor):
+    """Formata um número como R$ 1.234,56 (independe do locale do servidor)."""
+    valor = valor or 0
+    sinal = '-' if valor < 0 else ''
+    texto = f'{abs(valor):,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+    return f'{sinal}R$ {texto}'
 
 
 # ── Despesa ───────────────────────────────────────────────────────────────────

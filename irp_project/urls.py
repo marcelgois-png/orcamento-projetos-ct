@@ -4,8 +4,11 @@ from django.contrib import admin
 from django.db import connection
 from django.http import JsonResponse
 from django.urls import path, include
+from django.views.generic import RedirectView
 from django.contrib.auth import views as auth_views
 from core import views as core_views
+from core.autenticacao import TrocaSenhaView
+from core.views_login import LoginCTView
 
 
 def healthz(request):
@@ -24,15 +27,14 @@ def healthz(request):
 urlpatterns = [
     path('healthz', healthz, name='healthz'),
     path('admin/', admin.site.urls),
+    # Página inicial depois do login: o Menu de Módulos
+    path('', RedirectView.as_view(pattern_name='selecionar_modulo', permanent=False)),
     path('modulos/', core_views.selecionar_modulo, name='selecionar_modulo'),
     path('orcamento/', include('orcamento.urls')),
     path('', include('core.urls')),
-    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
+    path('login/', LoginCTView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
-    path('senha/', auth_views.PasswordChangeView.as_view(
-        template_name='registration/password_change.html',
-        success_url='/senha/ok/'
-    ), name='password_change'),
+    path('senha/', TrocaSenhaView.as_view(), name='password_change'),
     path('senha/ok/', auth_views.PasswordChangeDoneView.as_view(
         template_name='registration/password_change_done.html'
     ), name='password_change_done'),

@@ -223,6 +223,126 @@ gunzip < backups/irp_YYYYMMDD_HHMMSS.sql.gz | docker compose exec -T db sh -c 'm
 
 ## 10. Notas de versão
 
+### Dezembro/2026 — Identidade visual do CT, correções de segurança e Direção de Centro
+
+**Tipo de atualização:** código + migrações + **comandos de correção de dados** (abaixo).
+Não há variável nova no `.env`, e nada muda no `docker-compose.yml` nem nos
+certificados (o `nginx.conf` ganhou dois cabeçalhos em `/healthz`).
+
+**Procedimento:** o de *Atualizar o sistema* (seção 7), **com o backup do passo 1**,
+e depois o passo extra abaixo.
+
+**Passo extra: importar setores e servidores do inventário**
+
+Há 3 migrações novas, aplicadas pelo entrypoint: `core.0031_perfil_trocar_senha`,
+`orcamento.0019_pdi_por_exercicio` e `orcamento.0020_pdi_vincula_existentes`
+(as perspectivas de PDI já cadastradas passam a pertencer a um "PDI UFPB 2024–2028";
+metas repetidas do mesmo indicador e ano são removidas).
+Depois do deploy, copie a planilha "01 Inventário dos Espaços Físicos do CT.xlsx"
+para o servidor (ex.: `/tmp/inventario.xlsx`) e rode, primeiro em simulação:
+
+```bash
+docker compose cp /tmp/inventario.xlsx web:/tmp/inventario.xlsx
+docker compose exec web python manage.py importar_inventario /tmp/inventario.xlsx --simular
+docker compose exec web python manage.py importar_inventario /tmp/inventario.xlsx
+docker compose exec web rm /tmp/inventario.xlsx
+```
+
+Leva uns 5 minutos (cada senha inicial é criptografada). Cria uma conta por
+servidor (menos aposentados e estagiários) com usuário = SIAPE e senha inicial
+= SIAPE + primeiro nome, troca obrigatória no primeiro acesso; cada pessoa
+responde pelo setor de localização; os responsáveis dos departamentos viram
+Chefia Setorial. Contas existentes não têm senha nem perfil alterados. Pode ser
+executado de novo sem duplicar contas.
+
+**Passo extra: unificar a Direção de Centro**
+
+O cadastro de setores pode ter duas "Direção de Centro" (códigos 11.01.17.01 e
+11.01.17.07, uma delas com o tipo errado). O comando deixa só a 11.01.17.01,
+move para ela usuários, subsetores, respostas, homologações, recursos e despesas
+da outra e desativa a duplicada. Pode ser executado mais de uma vez sem efeito.
+
+```bash
+docker compose exec web python manage.py corrigir_direcao --simular   # só mostra
+docker compose exec web python manage.py corrigir_direcao             # aplica
+```
+
+**O que muda para os usuários**
+
+- Visual: todas as telas na identidade do CT (barra petróleo com a logo, menu
+  lateral claro, fonte Source Sans 3). No celular o menu vira gaveta.
+- **Segurança (prioritário):** quem gerencia usuários não pode mais definir
+  senha de terceiros, atribuir o perfil Administrador, alterar o próprio perfil
+  nem editar, desativar ou apagar contas de administrador e de superusuário.
+  Contas desativadas não se reativam mais pelo link de recuperação de senha, e
+  as senhas definidas por link seguem as regras do sistema (10 caracteres, não
+  comum, não só números).
+- Usuários que já enviaram respostas de IRP não podem ser apagados (só desativados).
+- O Diretor de Centro passa a acessar a homologação; o Ordenador de Despesa
+  passa a entrar no módulo de Execução Orçamentária.
+- Planilhas exportadas (resultados e licitação): os totais de quantidade
+  intencionada e homologada não saem mais multiplicados.
+- Licitação: preço, situação e dados do pregão voltam a ser salvos em produção
+  (antes davam erro 403 sem aviso) e a tela avisa se um salvamento falhar.
+- Orçamento: valores negativos são recusados; é possível editar uma transferência
+  maior que o saldo restante; um recurso com transferências não pode ser excluído.
+- Setores: o filtro de tipos inclui Centro e Direção; a recusa de exclusão diz
+  quais subsetores ou usuários impedem apagar.
+- **Todos os servidores cadastrados:** entram com o SIAPE (e a senha inicial)
+  e respondem pelo setor onde estão localizados. Departamentos e a Direção
+  passam a poder responder IRP. Se alguém do setor já enviou, a tela de resposta
+  avisa e mostra o que foi pedido.
+- Login aceita o SIAPE e bloqueia por 15 minutos após 8 tentativas erradas.
+- Homologação: só na fase de homologação; quantidade em branco aprova o
+  intencionado (antes aprovava zero); quantidade negativa é recusada; abrir a
+  tela de resposta sem enviar não conta como resposta; laboratórios sob o Centro,
+  a Direção ou uma pós-graduação passam a ser homologados pela Direção.
+- Licitação: grupos que rejeitaram a homologação não entram nas quantidades.
+- Itens que já receberam intenções não podem ser apagados nem ter preço ou
+  unidade alterados (podem ser desativados).
+- Orçamento: cancelar transferência não deixa o destino negativo; editar
+  despesa com vários itens salva todos; importações leem "50.000" como 50 mil,
+  não duplicam na reimportação e avisam linhas repetidas; o painel público não
+  quebra com endereço malformado e saldo = orçado − comprometido.
+- Healthcheck do Docker passa a funcionar (script `healthcheck.py`; o nginx
+  repassa Host e protocolo em `/healthz`). Foto de perfil é conferida pelo conteúdo.
+- **Novo módulo de Gestão** (terceiro cartão no Menu de Módulos, em `/gestao/sistema/`):
+  Visão geral (contas por situação e por perfil, pendências do cadastro),
+  Usuários, Setores, Perfis (o que cada um faz e a matriz perfil × tipo de setor)
+  e Senhas e acesso (reenviar ativação, enviar link de senha, reativar conta).
+  Entram Administrador, Assessor, Diretor e Gestor Financeiro. O Assessor e o
+  Diretor cuidam das contas do módulo IRP e dos setores; o Gestor Financeiro,
+  só das contas financeiras. As telas antigas de usuários do Orçamento
+  redirecionam para a Gestão.
+
+- **Tela de login** em duas colunas: acesso à esquerda (petróleo) e os painéis
+  públicos de IRP e de Execução Orçamentária à direita, com números atualizados a
+  cada 5 minutos; não rola no computador. Ícone da aba com a marca do CT em todas
+  as páginas.
+- **Página inicial:** depois do login todos vão para o Menu de Módulos (`/modulos/`);
+  a casinha do menu lateral leva até ele. O início do IRP mudou de `/` para `/irp/`.
+- **Visão geral** no início do IRP (o que espera o usuário: responder, homologar,
+  liberar; fases das IRPs) e da Execução Orçamentária (orçado, comprometido, saldo,
+  execução por setor, saldos negativos, despesas por situação).
+- **PDI no módulo de Gestão** (Gestão › PDI), um PDI por vigência: cada exercício
+  (ano fiscal) tem um único PDI, com perspectivas, objetivos, indicadores e meta de
+  cada ano. Os PDIs oficiais 2019–2023 e 2024–2028 da UFPB podem ser cadastrados com
+  um clique a partir dos documentos publicados (botão "Cadastrar este PDI"); também
+  há importação e exportação por planilha e cópia da estrutura de um PDI para outro.
+  No formulário de despesa, os vínculos usam o PDI do ano fiscal da despesa. O menu
+  PDI saiu do módulo de Execução Orçamentária (`/orcamento/pdi/` redireciona).
+
+**Passo extra: cadastrar os PDIs oficiais**
+
+Depois do deploy, entre em Gestão › PDI e clique em "Cadastrar este PDI" no
+2024–2028 e no 2019–2023. Se a migração já criou um "PDI UFPB 2024–2028" com o
+cadastro antigo, o botão do 2024–2028 não aparece: abra esse PDI e use a importação
+por planilha, ou apague-o (se não houver despesas vinculadas) e cadastre o oficial.
+
+**Configuração:** `DEBUG` passa a ser **desligado** quando a variável não existe.
+O `.env` de produção já traz `DEBUG=False`, então nada muda no servidor; em
+desenvolvimento o `iniciar.bat` liga o modo de depuração.
+
 ### Setembro/2026 — Melhorias na resposta de IRPs e correções de segurança
 
 **Tipo de atualização:** código + **1 migração de banco** (`core.0030`), aplicada

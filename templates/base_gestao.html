@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% comment %}
+  Casca do módulo de Gestão: mesma barra superior e menu lateral do sistema,
+  com as seções da gestão de contas e setores.
+{% endcomment %}
+
+{% block title %}Gestão – Financeiro CT{% endblock %}
+
+{% block topo %}
+{% url 'gestao_sistema' as url_inicio %}
+{% include "includes/ct_topo.html" with nome="Gestão do sistema" sub="Direção do CT · Sistema financeiro" url_inicio=url_inicio %}
+{% endblock %}
+
+{% block sidebar_nav %}
+{% with nome=request.resolver_match.url_name %}
+      <a href="{% url 'selecionar_modulo' %}" class="sb-link sb-voltar" data-sb-label="Menu de módulos" title="Página inicial: Menu de módulos">
+        <i class="bi bi-house-door-fill"></i>
+        <span class="sb-txt">Menu de módulos</span>
+      </a>
+
+      <div class="sb-section">Gestão</div>
+
+      <a href="{% url 'gestao_sistema' %}" class="sb-link {% if nome == 'gestao_sistema' %}active{% endif %}"
+        data-sb-label="Visão geral">
+        <i class="bi bi-speedometer2"></i>
+        <span class="sb-txt">Visão geral</span>
+      </a>
+
+      <a href="{% url 'gestao_usuario_list' %}" class="sb-link {% if 'gestao_usuario' in nome %}active{% endif %}"
+        data-sb-label="Usuários">
+        <i class="bi bi-people"></i>
+        <span class="sb-txt">Usuários</span>
+      </a>
+
+      {% if gere_setores %}
+      <a href="{% url 'gestao_setor_list' %}" class="sb-link {% if 'gestao_setor' in nome %}active{% endif %}"
+        data-sb-label="Setores">
+        <i class="bi bi-diagram-3"></i>
+        <span class="sb-txt">Setores</span>
+      </a>
+      {% endif %}
+
+      <a href="{% url 'gestao_perfis' %}" class="sb-link {% if nome == 'gestao_perfis' %}active{% endif %}"
+        data-sb-label="Perfis">
+        <i class="bi bi-shield-check"></i>
+        <span class="sb-txt">Perfis</span>
+      </a>
+
+      <a href="{% url 'gestao_acesso' %}" class="sb-link {% if nome == 'gestao_acesso' %}active{% endif %}"
+        data-sb-label="Senhas e acesso">
+        <i class="bi bi-key"></i>
+        <span class="sb-txt">Senhas e acesso</span>
+      </a>
+
+      <div class="sb-section">Planejamento</div>
+
+      <a href="{% url 'gestao_pdi_list' %}" class="sb-link {% if 'gestao_pdi' in nome %}active{% endif %}"
+        data-sb-label="PDI">
+        <i class="bi bi-bullseye"></i>
+        <span class="sb-txt">PDI</span>
+      </a>
+{% endwith %}
+{% endblock %}
+
+{% block sb_rodape %}<div class="sb-rodape">Contas, setores, perfis e PDI</div>{% endblock %}

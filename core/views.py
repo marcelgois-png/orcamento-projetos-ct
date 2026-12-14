@@ -11,7 +11,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import DecimalField, F, Q, Sum
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -21,9 +21,12 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from .forms import (IRPForm, ItemForm, ItemImportForm, MeuPerfilForm,
                     SetorForm, UsuarioForm, setores_autoatendimento_qs)
+from .acesso import MSG_SEM_PERMISSAO, motivo_para_nao_apagar, perfil_por_tipo_para, pode_gerir_usuario
+from .views_gestao import gestao_required, setores_required
 from .models import (IRP, Item, PerfilUsuario, Resposta, RespostaItem, Setor,
                       HomologacaoSetor, HomologacaoSetorItem,
-                      Pregao, PregaoItem, PERFIL_POR_TIPO_SETOR, TIPO_SETOR_CHOICES)
+                      Pregao, PregaoItem, PERFIL_POR_TIPO_COMPLETO, TIPO_SETOR_CHOICES,
+                      raiz_homologacao, setores_do_grupo)
 from .rubricas import rubrica_catalog_labels, rubrica_curta, rubrica_normalizada
 
 
@@ -115,11 +118,7 @@ def _build_por_nivel_chart(respostas_qs):
 
 def _get_hom_setor_raiz(setor):
     """Setor usado como chave em HomologacaoSetor para o setor informado."""
-    if setor is None:
-        return None
-    if setor.tipo in ('laboratorio', 'secretaria') and setor.pai_id:
-        return setor.pai
-    return setor
+    return raiz_homologacao(setor)
 
 
 def _tem_perfil(user, *perfis):
@@ -145,11 +144,12 @@ def gestor_required(view_func):
 
 
 def aprovador_setor_required(view_func):
-    """Acesso a: admin, aprovador_setor."""
+    """Acesso a: admin, aprovador_setor e diretor_centro (a Direção homologa os
+    setores administrativos e as coordenações)."""
     @functools.wraps(view_func)
     @login_required
     def wrapper(request, *args, **kwargs):
-        if _tem_perfil(request.user, 'admin', 'aprovador_setor'):
+        if _tem_perfil(request.user, 'admin', 'aprovador_setor', 'diretor_centro'):
             return view_func(request, *args, **kwargs)
         messages.error(request, 'Acesso restrito a aprovadores de setor.')
         return redirect('home')
@@ -171,14 +171,27 @@ def licitacao_required(view_func):
 
 
 def gestor_financeiro_required(view_func):
-    """Acesso ao módulo de Execução Orçamentária: admin, gestor_financeiro."""
+    """Acesso ao módulo de Execução Orçamentária: admin, gestor_financeiro e
+    ordenador_despesa (mesma lista de modulos_disponiveis)."""
+    @functools.wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if _tem_perfil(request.user, 'admin', 'gestor_financeiro', 'ordenador_despesa'):
+            return view_func(request, *args, **kwargs)
+        messages.error(request, 'Acesso restrito ao módulo de Execução Orçamentária.')
+        return redirect('selecionar_modulo')
+    return wrapper
+
+
+def gestor_financeiro_pleno_required(view_func):
+    """Usuários e cadastros de listas do Orçamento: admin, gestor_financeiro."""
     @functools.wraps(view_func)
     @login_required
     def wrapper(request, *args, **kwargs):
         if _tem_perfil(request.user, 'admin', 'gestor_financeiro'):
             return view_func(request, *args, **kwargs)
         messages.error(request, 'Acesso restrito ao Gestor Financeiro.')
-        return redirect('selecionar_modulo')
+        return redirect('orcamento_home')
     return wrapper
 
 
@@ -200,18 +213,15 @@ def ordenador_required(view_func):
 
 @login_required
 def selecionar_modulo(request):
-    """Redireciona para o único módulo disponível ou exibe tela de seleção."""
+    """Menu de Módulos: página inicial depois do login."""
     try:
         perfil = request.user.perfil
         modulos = perfil.modulos_disponiveis
     except PerfilUsuario.DoesNotExist:
-        modulos = ['irp', 'orcamento'] if request.user.is_superuser else ['irp']
+        modulos = ['irp', 'orcamento', 'gestao'] if request.user.is_superuser else ['irp']
 
-    if len(modulos) == 1:
-        if modulos[0] == 'orcamento':
-            return redirect('orcamento_home')
-        return redirect('home')
-
+    # O Menu de Módulos é a página inicial de todos depois do login, mesmo de quem
+    # só tem acesso a um módulo.
     return render(request, 'modulos.html', {'modulos': modulos})
 
 
@@ -267,25 +277,80 @@ def home(request):
 
     irps_encerradas_recentes = list(irps_encerradas[:5])
 
-    qt_usuarios = None
-    try:
-        if request.user.is_superuser or perfil.is_gestor:
-            qt_usuarios = User.objects.count()
-    except Exception:
-        pass
+    gestor = request.user.is_superuser or perfil.is_gestor
+    irps_abertas = list(irps_abertas)
+    situacao = _situacao_respostas(request.user, perfil, irps_abertas)
+
+    # ── O que espera o usuário agora ──
+    a_responder = []
+    for irp in irps_abertas:
+        if not irp.itens_ativos:
+            continue
+        for linha in situacao[irp.pk]['linhas']:
+            if not linha['resp']:
+                a_responder.append({'irp': irp, 'setor': linha['setor'],
+                                    'varios': len(situacao[irp.pk]['linhas']) > 1})
+    a_homologar = _homologacoes_pendentes(perfil)
+    em_cadastro = list(IRP.objects.filter(liberada=False).order_by('-criada_em')[:5]) if gestor else []
+
+    # ── Fases das IRPs liberadas ──
+    fases = {'respostas': 0, 'homologacao': 0, 'encerrada': 0}
+    for irp in IRP.objects.filter(liberada=True).prefetch_related('respostas'):
+        f = irp.fase_atual
+        if f in fases:
+            fases[f] += 1
+    rotulos = [('respostas', 'Recebendo respostas', ''), ('homologacao', 'Em homologação', 'pt'),
+               ('encerrada', 'Encerradas', 'cz')]
+    if gestor:
+        fases['em_cadastro'] = IRP.objects.filter(liberada=False).count()
+        rotulos.insert(0, ('em_cadastro', 'Em cadastro (não liberadas)', 'cz'))
+    maior = max(fases.values()) or 1
+    barras_fase = [{'rotulo': r, 'n': fases[k], 'cor': c, 'pct': round(100 * fases[k] / maior)}
+                   for k, r, c in rotulos]
+
+    ano = agora.year
+    valor_ano = RespostaItem.objects.filter(
+        resposta__respondida_em__isnull=False, resposta__irp__liberada=True,
+        resposta__irp__criada_em__year=ano, quantidade__gt=0,
+    ).aggregate(t=Sum(F('quantidade') * F('item__preco_estimado'),
+                      output_field=DecimalField(max_digits=18, decimal_places=2)))['t'] or 0
 
     return render(request, 'core/home.html', {
         'perfil': perfil,
-        'qt_abertas':    irps_abertas.count(),
-        'qt_encerradas': irps_encerradas.count(),
+        'gestor': gestor,
+        'qt_abertas': len(irps_abertas),
         'qt_respondidas': respostas_enviadas.count(),
-        'qt_total': IRP.objects.count(),
-        'qt_usuarios': qt_usuarios,
         'irps_abertas': irps_abertas,
         'irps_encerradas_recentes': irps_encerradas_recentes,
-        'situacao_respostas': _situacao_respostas(request.user, perfil, irps_abertas),
+        'situacao_respostas': situacao,
+        'a_responder': a_responder,
+        'a_homologar': a_homologar,
+        'em_cadastro': em_cadastro,
+        'barras_fase': barras_fase,
+        'qt_homologacao': fases['homologacao'],
+        'valor_ano': valor_ano,
+        'ano': ano,
         'agora': agora,
     })
+
+
+def _homologacoes_pendentes(perfil):
+    """IRPs em homologação com intenções do grupo do usuário ainda sem decisão dele."""
+    if not perfil.pode_homologar:
+        return []
+    raiz = perfil.get_setor_raiz()
+    if raiz is None:
+        return []
+    grupo = setores_do_grupo(raiz)
+    decididas = HomologacaoSetor.objects.filter(
+        setor_raiz=raiz, status__in=['homologada', 'rejeitada']).values_list('irp_id', flat=True)
+    candidatas = (IRP.objects.filter(
+        liberada=True, prazo__lte=timezone.now(),
+        itens__respostas_item__quantidade__gt=0,
+        itens__respostas_item__resposta__respondida_em__isnull=False,
+        itens__respostas_item__resposta__setor__in=grupo,
+    ).exclude(pk__in=decididas).distinct().order_by('prazo_homologacao', 'prazo'))
+    return [irp for irp in candidatas if irp.fase_atual == 'homologacao']
 
 
 @login_required
@@ -359,8 +424,25 @@ def irp_responder(request, pk):
     if setor == perfil.setor:
         Resposta.objects.filter(irp=irp, usuario=request.user, setor__isnull=True).update(setor=setor)
 
-    # Cria ou recupera a resposta do usuário para esta IRP neste setor
-    resposta, _ = Resposta.objects.get_or_create(irp=irp, usuario=request.user, setor=setor)
+    # Recupera a resposta do usuário para esta IRP neste setor. Só é gravada ao enviar:
+    # abrir a tela não conta mais como resposta.
+    resposta = (Resposta.objects.filter(irp=irp, usuario=request.user, setor=setor).first()
+                or Resposta(irp=irp, usuario=request.user, setor=setor))
+
+    # O que outras pessoas do mesmo setor já enviaram (para evitar pedidos em dobro)
+    outras_respostas = []
+    for r in (Resposta.objects.filter(irp=irp, setor=setor, respondida_em__isnull=False)
+              .exclude(usuario=request.user).select_related('usuario__perfil')
+              .order_by('respondida_em')):
+        itens_r = [ri for ri in r.itens_resposta.select_related('item').order_by('item__numero')
+                   if ri.quantidade and ri.quantidade > 0]
+        perfil_r = getattr(r.usuario, 'perfil', None)
+        outras_respostas.append({
+            'nome': (perfil_r.nome_completo if perfil_r else '') or r.usuario.username,
+            'quando': r.atualizada_em or r.respondida_em,
+            'itens': itens_r,
+            'observacao': r.observacao_geral,
+        })
 
     # Seletor de setor (apenas para quem responde por mais de um)
     opcoes_setor = []
@@ -377,7 +459,7 @@ def irp_responder(request, pk):
     respostas_items = {
         ri.item_id: ri
         for ri in RespostaItem.objects.filter(resposta=resposta).select_related('item')
-    }
+    } if resposta.pk else {}
 
     # Valores exibidos por item: {item_pk: (quantidade, observacao)}
     valores = {}
@@ -412,6 +494,8 @@ def irp_responder(request, pk):
         else:
             try:
                 with transaction.atomic():
+                    if not resposta.pk:
+                        resposta.save()
                     for item in itens:
                         quantidade, obs = enviados[item.pk]
                         ri, _ = RespostaItem.objects.get_or_create(resposta=resposta, item=item)
@@ -443,7 +527,7 @@ def irp_responder(request, pk):
         for item in itens
     ]
 
-    ja_respondeu = resposta.itens_resposta.exists()
+    ja_respondeu = bool(resposta.pk) and resposta.itens_resposta.exists()
     lot_pai, lot_sub = _setor_pai_sub(resposta.setor)
 
     context = {
@@ -455,6 +539,7 @@ def irp_responder(request, pk):
         'lot_pai': lot_pai,
         'lot_sub': lot_sub,
         'opcoes_setor': opcoes_setor,
+        'outras_respostas': outras_respostas,
         # Rubricas (consumo/permanente) presentes nos itens — vazio se nenhum item foi classificado
         'rubricas_presentes': sorted({rubrica_curta(i.rubrica) for i in itens if i.rubrica}),
     }
@@ -486,8 +571,9 @@ def perfil_editar(request):
         'todos_setores': todos_setores,
         'tipo_setor_choices': [c for c in TIPO_SETOR_CHOICES if c[0] in tipos_disponiveis],
         'perfil': perfil,
-        'perfil_por_tipo_json': json.dumps(PERFIL_POR_TIPO_SETOR),
+        'perfil_por_tipo_json': json.dumps(PERFIL_POR_TIPO_COMPLETO),
         'modo_perfil': True,
+        'base_tpl': 'base.html',
     })
 
 
@@ -919,13 +1005,9 @@ def homologacao_list(request):
     if is_supervisor:
         # Admin vê tudo o que tem resposta
         todos_setores = None
-    elif setor_raiz and setor_raiz.tipo == 'direcao':
-        # DC homologa os setores de bypass (administrativo e coordenações)
-        todos_setores = list(Setor.objects.filter(tipo__in=['administrativo', 'coordenacao_g', 'coordenacao_pg'], ativo=True))
     else:
-        # Usuário comum vê seu grupo (raiz + filhos)
-        subsetores = Setor.objects.filter(pai=setor_raiz, ativo=True)
-        todos_setores = [setor_raiz] + list(subsetores)
+        # Grupo homologado por este setor (ver core.models.raiz_homologacao)
+        todos_setores = setores_do_grupo(setor_raiz)
 
     # Buscar IRPs
     filter_kwargs = {
@@ -1010,15 +1092,12 @@ def homologar_setor(request, irp_pk):
 
     # Todos os setores do grupo (raiz + filhos)
     # DC homologa os setores de bypass diretamente
-    if setor_raiz.tipo == 'direcao':
-        todos_setores = list(Setor.objects.filter(tipo__in=['administrativo', 'coordenacao_g', 'coordenacao_pg'], ativo=True))
-    else:
-        subsetores = list(Setor.objects.filter(pai=setor_raiz, ativo=True))
-        todos_setores = [setor_raiz] + subsetores
+    todos_setores = setores_do_grupo(setor_raiz)
 
     # Respostas do grupo para esta IRP
+    # Só respostas enviadas: quem apenas abriu a tela de resposta não conta
     respostas = (Resposta.objects
-                 .filter(irp=irp, setor__in=todos_setores)
+                 .filter(irp=irp, setor__in=todos_setores, respondida_em__isnull=False)
                  .select_related('usuario__perfil', 'setor')
                  .order_by('setor__nome'))
 
@@ -1062,30 +1141,54 @@ def homologar_setor(request, irp_pk):
         for hi in HomologacaoSetorItem.objects.filter(homologacao=homologacao)
     }
 
+    # Quantidade intencionada pelo grupo, por item (padrão quando o campo fica em branco)
+    intencionado = defaultdict(Decimal)
+    for ri_por_item in ri_map.values():
+        for item_id, ri in ri_por_item.items():
+            if ri.quantidade and ri.quantidade > 0:
+                intencionado[item_id] += ri.quantidade
+
+    fase_ok = is_supervisor or irp.fase_atual == 'homologacao'
+    if request.method == 'POST' and homologacao.status == 'pendente' and not fase_ok:
+        messages.error(request, 'A homologação só pode ser registrada depois do prazo de respostas '
+                                'e antes do fim do prazo de homologação.')
+        return redirect('homologacao_list')
+
     if request.method == 'POST' and homologacao.status == 'pendente':
         status_novo = request.POST.get('status')
         observacao = request.POST.get('observacao', '').strip()
         if status_novo in ('homologada', 'rejeitada'):
-            # Salva ajustes item a item
+            # Valida tudo antes de gravar qualquer coisa
+            ajustes, erros = {}, []
             for item in itens:
-                qty_str = request.POST.get(f'qty_{item.pk}', '').strip()
-                obs_str = request.POST.get(f'obs_{item.pk}', '').strip()
-                hom_item = hom_itens_map.get(item.pk)
-                if not hom_item:
-                    hom_item = HomologacaoSetorItem(homologacao=homologacao, item=item)
+                qty_str = request.POST.get(f'qty_{item.pk}', '').strip().replace(',', '.')
                 try:
-                    from decimal import Decimal, InvalidOperation
-                    hom_item.quantidade_aprovada = Decimal(qty_str) if qty_str else None
+                    qtd = Decimal(qty_str) if qty_str else intencionado.get(item.pk, Decimal('0'))
                 except InvalidOperation:
-                    hom_item.quantidade_aprovada = None
-                hom_item.observacao = obs_str
-                hom_item.save()
+                    erros.append(str(item.numero))
+                    continue
+                if qtd < 0:
+                    erros.append(str(item.numero))
+                    continue
+                ajustes[item.pk] = (qtd, request.POST.get(f'obs_{item.pk}', '').strip())
+            if erros:
+                messages.error(request, 'Quantidade inválida ou negativa nos itens: '
+                                        f'{", ".join(erros)}. Nada foi salvo.')
+                return redirect(request.get_full_path())
 
-            homologacao.status = status_novo
-            homologacao.observacao = observacao
-            homologacao.homologado_por = request.user
-            homologacao.homologado_em = timezone.now()
-            homologacao.save()
+            with transaction.atomic():
+                for item in itens:
+                    hom_item = hom_itens_map.get(item.pk) or HomologacaoSetorItem(homologacao=homologacao, item=item)
+                    # Em branco = aprova o que foi intencionado (antes virava zero)
+                    hom_item.quantidade_aprovada = ajustes[item.pk][0] if status_novo == 'homologada' else Decimal('0')
+                    hom_item.observacao = ajustes[item.pk][1]
+                    hom_item.save()
+
+                homologacao.status = status_novo
+                homologacao.observacao = observacao
+                homologacao.homologado_por = request.user
+                homologacao.homologado_em = timezone.now()
+                homologacao.save()
             label = 'homologada' if status_novo == 'homologada' else 'rejeitada'
             messages.success(request, f'IRP {label} para o setor {setor_raiz.nome}.')
             return redirect('homologacao_list')
@@ -1109,6 +1212,7 @@ def homologar_setor(request, irp_pk):
         'ri_map': ri_map,
         'homologacao': homologacao,
         'hom_itens_map': hom_itens_map,
+        'intencionado': dict(intencionado),
         'pode_reabrir_hom': pode_reabrir_hom,
         'readonly': readonly,
         'agora': timezone.now(),
@@ -1225,16 +1329,19 @@ def licitacao_detalhe(request, irp_pk):
             .annotate(total=Sum('quantidade_aprovada'))
     }
 
+    raizes_decididas = set(HomologacaoSetor.objects.filter(
+        irp=irp, status__in=['homologada', 'rejeitada']).values_list('setor_raiz_id', flat=True))
     itens_data = []
     for item in itens:
         pi, _ = PregaoItem.objects.get_or_create(pregao=pregao, item=item)
-        # Quantidade homologada; fallback para intencionada se não houver homologação
-        qty_hom = qty_hom_map.get(item.pk)
-        if qty_hom is None:
-            qty_hom = sum(
-                ri.quantidade or 0
-                for ri in item.respostas_item.filter(quantidade__gt=0)
-            )
+        # Quantidade homologada + intencionada dos grupos que ainda não decidiram.
+        # Grupos que rejeitaram não entram (antes a intenção deles voltava pelo fallback).
+        qty_hom = qty_hom_map.get(item.pk) or Decimal('0')
+        for ri in item.respostas_item.filter(quantidade__gt=0, resposta__respondida_em__isnull=False) \
+                .select_related('resposta__setor__pai'):
+            raiz = raiz_homologacao(ri.resposta.setor)
+            if raiz is None or raiz.pk not in raizes_decididas:
+                qty_hom += ri.quantidade
         # Preço efetivo: licitado se disponível, senão estimado
         preco_ef = pi.preco_licitado if pi.preco_licitado else item.preco_estimado
         itens_data.append({
@@ -1346,10 +1453,7 @@ def licitacao_exportar_itens(request, pregao_pk):
         
     irp = pregao.irp
     # Agregação por item para a síntese
-    items_agg = irp.itens.annotate(
-        q_intenc=Sum('respostas_item__quantidade', filter=Q(respostas_item__resposta__respondida_em__isnull=False)),
-        q_hom=Sum('homologacoes_setor__quantidade_aprovada', filter=Q(homologacoes_setor__homologacao__status='homologada'))
-    ).order_by('numero')
+    items_agg = _itens_com_totais(irp).order_by('numero')
 
     # Mapeamento do PregaoItem
     pi_map = {pi.item_id: pi for pi in pregao.itens_pregao.all()}
@@ -1651,14 +1755,29 @@ def gestao_item_create(request, irp_pk):
     })
 
 
+def _itens_com_intencao(irp):
+    """Itens da IRP que já receberam intenção enviada: não podem ser apagados nem ter
+    preço ou unidade alterados (mudaria o que os setores já pediram)."""
+    return set(RespostaItem.objects.filter(
+        item__irp=irp, quantidade__gt=0, resposta__respondida_em__isnull=False,
+    ).values_list('item_id', flat=True))
+
+
 @gestor_required
 def gestao_item_edit(request, pk):
     item = get_object_or_404(Item, pk=pk)
     if item.irp.fase_atual == 'encerrada':
         messages.error(request, f'A IRP "{item.irp.titulo}" está encerrada e não pode ser editada.')
         return redirect('gestao_item_list', irp_pk=item.irp.pk)
+    travado = item.pk in _itens_com_intencao(item.irp)
     if request.method == 'POST':
+        preco_antes, unidade_antes = item.preco_estimado, item.unidade
         form = ItemForm(request.POST, instance=item)
+        if form.is_valid() and travado and (
+                form.cleaned_data.get('preco_estimado') != preco_antes
+                or form.cleaned_data.get('unidade') != unidade_antes):
+            form.add_error(None, 'Este item já recebeu intenções dos setores: o preço estimado e a '
+                                 'unidade não podem mais mudar. Se precisar, desative o item e crie outro.')
         if form.is_valid():
             form.save()
             messages.success(request, 'Item atualizado.')
@@ -1691,6 +1810,10 @@ def gestao_item_delete(request, pk):
         return redirect('gestao_item_list', irp_pk=item.irp.pk)
     irp_pk = item.irp.pk
     if request.method == 'POST':
+        if item.pk in _itens_com_intencao(item.irp):
+            messages.error(request, f'O item {item.numero} já recebeu intenções dos setores e não pode ser '
+                                    'apagado. Desative-o para tirá-lo da IRP.')
+            return redirect('gestao_item_list', irp_pk=irp_pk)
         item.delete()
         messages.success(request, 'Item excluído.')
     return redirect('gestao_item_list', irp_pk=irp_pk)
@@ -1707,8 +1830,15 @@ def gestao_item_apagar_lote(request, irp_pk):
         if not ids:
             messages.warning(request, 'Nenhum item selecionado.')
         else:
-            apagados = Item.objects.filter(pk__in=ids, irp=irp).delete()[0]
-            messages.success(request, f'{apagados} item(ns) excluído(s).')
+            protegidos = _itens_com_intencao(irp)
+            qs = Item.objects.filter(pk__in=ids, irp=irp)
+            bloqueados = sorted(qs.filter(pk__in=protegidos).values_list('numero', flat=True))
+            apagados = qs.exclude(pk__in=protegidos).delete()[0]
+            if apagados:
+                messages.success(request, f'{apagados} item(ns) excluído(s).')
+            if bloqueados:
+                messages.error(request, 'Itens que já receberam intenções não foram apagados '
+                                        f'(desative-os): {", ".join(str(n) for n in bloqueados)}.')
     return redirect('gestao_item_list', irp_pk=irp_pk)
 
 
@@ -1899,10 +2029,17 @@ def gestao_item_importar(request, irp_pk):
 
                 count = 0
                 erros = []
+                travados = {it.numero: it for it in Item.objects.filter(pk__in=_itens_com_intencao(irp))}
                 with transaction.atomic():
                     for i, row in enumerate(linhas, 1):
                         try:
                             numero, defaults = _item_defaults_from_row(row, i)
+                            atual = travados.get(numero)
+                            if atual and (defaults.get('preco_estimado', atual.preco_estimado) != atual.preco_estimado
+                                          or defaults.get('unidade', atual.unidade) != atual.unidade):
+                                erros.append(f'Linha {i}: o item {numero} já recebeu intenções; '
+                                             'preço e unidade não foram alterados')
+                                defaults = {k: v for k, v in defaults.items() if k not in ('preco_estimado', 'unidade')}
                             Item.objects.update_or_create(
                                 irp=irp, numero=numero,
                                 defaults=defaults,
@@ -1931,13 +2068,13 @@ def gestao_item_importar(request, irp_pk):
 # Gestão — Setores
 # ---------------------------------------------------------------------------
 
-@gestor_required
+@setores_required
 def gestao_setor_list(request):
     setores = Setor.objects.all().select_related('pai').order_by('codigo')
     return render(request, 'core/gestao/setor_list.html', {'setores': setores})
 
 
-@gestor_required
+@setores_required
 def gestao_setor_create(request):
     if request.method == 'POST':
         form = SetorForm(request.POST)
@@ -1958,7 +2095,7 @@ def gestao_setor_create(request):
     })
 
 
-@gestor_required
+@setores_required
 def gestao_setor_edit(request, pk):
     setor = get_object_or_404(Setor, pk=pk)
     if request.method == 'POST':
@@ -1974,7 +2111,7 @@ def gestao_setor_edit(request, pk):
     })
 
 
-@gestor_required
+@setores_required
 def gestao_setor_delete(request, pk):
     """Desativa um setor (soft delete)."""
     setor = get_object_or_404(Setor, pk=pk)
@@ -1987,16 +2124,29 @@ def gestao_setor_delete(request, pk):
 
 def _setor_tem_dependencias(setor):
     """Retorna mensagem de erro se o setor tiver dependências, ou None."""
-    if setor.subsetores.exists():
-        return f'"{setor.nome}" possui subsetores vinculados'
-    if PerfilUsuario.objects.filter(setor=setor).exists():
-        return f'"{setor.nome}" está vinculado a usuários'
+    def lista(nomes, total):
+        txt = ', '.join(nomes[:3])
+        return txt + (f' e mais {total - 3}' if total > 3 else '')
+
+    subs = list(setor.subsetores.order_by('nome').values_list('nome', flat=True))
+    if subs:
+        return (f'"{setor.nome}" é setor pai de {len(subs)} subsetor(es) ({lista(subs, len(subs))}). '
+                f'Mude o "Setor Pai" deles antes de apagar')
+    membros = list(PerfilUsuario.objects.filter(setor=setor).values_list('nome_completo', flat=True))
+    if membros:
+        return f'"{setor.nome}" é o setor de {len(membros)} usuário(s) ({lista(membros, len(membros))})'
+    if setor.membros_adicionais.exists():
+        return f'"{setor.nome}" é setor adicional de {setor.membros_adicionais.count()} usuário(s)'
     if Resposta.objects.filter(setor=setor).exists():
         return f'"{setor.nome}" está vinculado a respostas de IRP'
+    if HomologacaoSetor.objects.filter(setor_raiz=setor).exists():
+        return f'"{setor.nome}" está vinculado a homologações de IRP'
+    if setor.recursos_orcamentarios.exists() or setor.despesas_orcamento.exists():
+        return f'"{setor.nome}" está vinculado a recursos ou despesas do orçamento'
     return None
 
 
-@gestor_required
+@setores_required
 def gestao_setor_apagar(request, pk):
     """Apaga permanentemente um setor (verifica dependências antes)."""
     setor = get_object_or_404(Setor, pk=pk)
@@ -2011,7 +2161,7 @@ def gestao_setor_apagar(request, pk):
     return redirect('gestao_setor_list')
 
 
-@gestor_required
+@setores_required
 def gestao_setor_apagar_lote(request):
     """Apaga permanentemente os setores selecionados."""
     if request.method == 'POST':
@@ -2042,6 +2192,17 @@ def gestao_setor_apagar_lote(request):
 # ---------------------------------------------------------------------------
 # Recuperação de usuário / senha
 # ---------------------------------------------------------------------------
+
+def _erros_senha(senha, user):
+    """Mensagens dos validadores de senha do sistema (AUTH_PASSWORD_VALIDATORS)."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    try:
+        validate_password(senha, user)
+    except ValidationError as e:
+        return list(e.messages)
+    return []
+
 
 def recuperar_usuario(request):
     mensagem = None
@@ -2075,7 +2236,8 @@ def recuperar_senha(request):
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
         if email:
-            users = User.objects.filter(email__iexact=email)
+            # Contas desativadas pela gestão não recebem link (o link não pode reativá-las).
+            users = User.objects.filter(email__iexact=email, is_active=True)
             if users.exists():
                 for u in users:
                     try:
@@ -2086,7 +2248,7 @@ def recuperar_senha(request):
                         )
                         send_mail(
                             subject='Redefinição de senha – IRP CT/UFPB',
-                            message=f'Olá, {u.username},\n\nClique no link abaixo para redefinir sua senha (válido por 30 minutos):\n\n{link}\n\nCaso não tenha solicitado, ignore este e-mail.\n\nAtenciosamente,\nSistema IRP CT/UFPB',
+                            message=f'Olá, {u.username},\n\nClique no link abaixo para redefinir sua senha (válido por 24 horas):\n\n{link}\n\nCaso não tenha solicitado, ignore este e-mail.\n\nAtenciosamente,\nSistema IRP CT/UFPB',
                             from_email=None,
                             recipient_list=[email],
                             fail_silently=False,
@@ -2119,8 +2281,8 @@ def confirmar_senha(request, uidb64, token):
             erro = 'Informe a nova senha.'
         elif p1 != p2:
             erro = 'As senhas não coincidem.'
-        elif len(p1) < 8:
-            erro = 'A senha deve ter pelo menos 8 caracteres.'
+        elif (erros_senha := _erros_senha(p1, user)):
+            erro = ' '.join(erros_senha)
         else:
             user.set_password(p1)
             user.save()
@@ -2153,6 +2315,12 @@ def ativar_conta(request, uidb64, token):
         messages.info(request, "Sua conta já está ativa. Se esqueceu a senha, use a recuperação de senha.")
         return redirect('login')
 
+    # A ativação vale só para contas novas, que nunca entraram no sistema. Uma conta
+    # que já foi usada e está inativa foi desativada pela gestão e não se reativa por link.
+    if user.last_login is not None:
+        erro = 'Esta conta foi desativada pela gestão. Entre em contato com a Direção do CT para reativá-la.'
+        return render(request, 'registration/ativar_conta.html', {'erro': erro, 'token_valido': False})
+
     if request.method == 'POST':
         p1 = request.POST.get('password1', '')
         p2 = request.POST.get('password2', '')
@@ -2160,8 +2328,8 @@ def ativar_conta(request, uidb64, token):
             erro = 'Informe uma senha.'
         elif p1 != p2:
             erro = 'As senhas não coincidem.'
-        elif len(p1) < 8:
-            erro = 'A senha deve ter pelo menos 8 caracteres.'
+        elif (erros_senha := _erros_senha(p1, user)):
+            erro = ' '.join(erros_senha)
         else:
             user.set_password(p1)
             user.is_active = True # Ativa a conta aqui!
@@ -2179,19 +2347,20 @@ def ativar_conta(request, uidb64, token):
 # Gestão — Usuários
 # ---------------------------------------------------------------------------
 
-@gestor_required
+@gestao_required
 def gestao_usuario_list(request):
     usuarios = (User.objects.select_related('perfil__setor')
                 .prefetch_related('perfil__setores_adicionais')
                 .order_by('perfil__nome_completo', 'username'))
-    return render(request, 'core/gestao/usuario_list.html', {'usuarios': usuarios})
+    geriveis = {u.pk for u in usuarios if pode_gerir_usuario(request.user, u)}
+    return render(request, 'core/gestao/usuario_list.html', {'usuarios': usuarios, 'geriveis': geriveis})
 
 
-@gestor_required
+@gestao_required
 def gestao_usuario_create(request):
     todos_setores = Setor.objects.filter(ativo=True).order_by('nome')
     if request.method == 'POST':
-        form = UsuarioForm(request.POST, request.FILES, com_setores_adicionais=True)
+        form = UsuarioForm(request.POST, request.FILES, com_setores_adicionais=True, ator=request.user)
         if form.is_valid():
             with transaction.atomic():
                 user = form.save()
@@ -2227,18 +2396,21 @@ def gestao_usuario_create(request):
 
             return redirect('gestao_usuario_list')
     else:
-        form = UsuarioForm(com_setores_adicionais=True)
+        form = UsuarioForm(com_setores_adicionais=True, ator=request.user)
     return render(request, 'core/gestao/usuario_form.html', {
         'form': form, 'titulo_pagina': 'Novo Usuário',
         'todos_setores': todos_setores,
         'tipo_setor_choices': TIPO_SETOR_CHOICES,
-        'perfil_por_tipo_json': json.dumps(PERFIL_POR_TIPO_SETOR),
+        'perfil_por_tipo_json': json.dumps(perfil_por_tipo_para(request.user)),
     })
 
 
-@gestor_required
+@gestao_required
 def gestao_usuario_edit(request, pk):
     usuario = get_object_or_404(User, pk=pk)
+    if not pode_gerir_usuario(request.user, usuario):
+        messages.error(request, MSG_SEM_PERMISSAO)
+        return redirect('gestao_usuario_list')
     try:
         perfil = usuario.perfil
     except PerfilUsuario.DoesNotExist:
@@ -2248,40 +2420,49 @@ def gestao_usuario_edit(request, pk):
 
     if request.method == 'POST':
         form = UsuarioForm(request.POST, request.FILES, instance=usuario, perfil=perfil,
-                           com_setores_adicionais=True)
+                           com_setores_adicionais=True, ator=request.user)
         if form.is_valid():
             form.save()
             messages.success(request, 'Usuário atualizado.')
             return redirect('gestao_usuario_list')
     else:
-        form = UsuarioForm(instance=usuario, perfil=perfil, com_setores_adicionais=True)
+        form = UsuarioForm(instance=usuario, perfil=perfil, com_setores_adicionais=True, ator=request.user)
 
     return render(request, 'core/gestao/usuario_form.html', {
         'form': form, 'usuario': usuario, 'titulo_pagina': 'Editar Usuário',
         'todos_setores': todos_setores,
         'tipo_setor_choices': TIPO_SETOR_CHOICES,
         'perfil': perfil,
-        'perfil_por_tipo_json': json.dumps(PERFIL_POR_TIPO_SETOR),
+        'perfil_por_tipo_json': json.dumps(perfil_por_tipo_para(request.user)),
     })
 
 
-@gestor_required
+@gestao_required
 def gestao_usuario_toggle_ativo(request, pk):
     usuario = get_object_or_404(User, pk=pk)
     if request.method == 'POST' and usuario != request.user:
+        if not pode_gerir_usuario(request.user, usuario):
+            messages.error(request, MSG_SEM_PERMISSAO)
+            return redirect('gestao_usuario_list')
         usuario.is_active = not usuario.is_active
         usuario.save()
         estado = 'ativado' if usuario.is_active else 'desativado'
         messages.success(request, f'Usuário {estado}.')
+    if request.POST.get('voltar') == 'gestao_acesso':
+        return redirect('gestao_acesso')
     return redirect('gestao_usuario_list')
 
 
-@gestor_required
+@gestao_required
 def gestao_usuario_apagar(request, pk):
     usuario = get_object_or_404(User, pk=pk)
     if request.method == 'POST':
         if usuario == request.user:
             messages.error(request, 'Você não pode apagar sua própria conta.')
+            return redirect('gestao_usuario_list')
+        erro = motivo_para_nao_apagar(request.user, usuario)
+        if erro:
+            messages.error(request, erro)
             return redirect('gestao_usuario_list')
         nome = getattr(getattr(usuario, 'perfil', None), 'nome_completo', None) or usuario.username
         usuario.delete()
@@ -2289,27 +2470,55 @@ def gestao_usuario_apagar(request, pk):
     return redirect('gestao_usuario_list')
 
 
-@gestor_required
+@gestao_required
 def gestao_usuario_apagar_lote(request):
     if request.method == 'POST':
         ids = request.POST.getlist('usuario_ids')
-        apagados = 0
+        apagados, recusados = 0, []
         for uid in ids:
             try:
                 u = User.objects.get(pk=int(uid))
-                if u != request.user:
-                    u.delete()
-                    apagados += 1
             except (User.DoesNotExist, ValueError):
-                pass
+                continue
+            if u == request.user:
+                continue
+            erro = motivo_para_nao_apagar(request.user, u)
+            if erro:
+                recusados.append(getattr(getattr(u, 'perfil', None), 'nome_completo', None) or u.username)
+                continue
+            u.delete()
+            apagados += 1
         if apagados:
             messages.success(request, f'{apagados} usuário(s) apagado(s) permanentemente.')
+        if recusados:
+            messages.warning(request, f'Não apagados (contas protegidas ou com respostas de IRP enviadas; '
+                                      f'desative em vez de apagar): {", ".join(recusados)}.')
     return redirect('gestao_usuario_list')
 
 
 # ---------------------------------------------------------------------------
 # Gestão — Resultados e Exportação
 # ---------------------------------------------------------------------------
+
+def _itens_com_totais(irp):
+    """Itens da IRP com q_intenc (soma das intenções enviadas) e q_hom (soma
+    homologada). Cada soma é uma subconsulta própria: somar os dois
+    relacionamentos no mesmo annotate multiplicaria os totais (JOIN cruzado)."""
+    from django.db.models import DecimalField, OuterRef, Subquery
+    from django.db.models.functions import Coalesce
+
+    def soma(qs, campo):
+        return Coalesce(
+            Subquery(qs.filter(item=OuterRef('pk')).order_by().values('item')
+                     .annotate(t=Sum(campo)).values('t')[:1],
+                     output_field=DecimalField(max_digits=18, decimal_places=4)),
+            Decimal('0'), output_field=DecimalField(max_digits=18, decimal_places=4))
+
+    return irp.itens.annotate(
+        q_intenc=soma(RespostaItem.objects.filter(resposta__respondida_em__isnull=False), 'quantidade'),
+        q_hom=soma(HomologacaoSetorItem.objects.filter(homologacao__status='homologada'), 'quantidade_aprovada'),
+    )
+
 
 @gestor_required
 def gestao_resultados(request, irp_pk):
@@ -2366,10 +2575,7 @@ def gestao_exportar(request, irp_pk):
 
     # Agregação de dados por item (Intencionado e Homologado)
     from django.db.models import Q, Sum
-    items_agg = irp.itens.annotate(
-        q_intenc=Sum('respostas_item__quantidade', filter=Q(respostas_item__resposta__respondida_em__isnull=False)),
-        q_hom=Sum('homologacoes_setor__quantidade_aprovada', filter=Q(homologacoes_setor__homologacao__status='homologada'))
-    ).order_by('numero')
+    items_agg = _itens_com_totais(irp).order_by('numero')
 
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side

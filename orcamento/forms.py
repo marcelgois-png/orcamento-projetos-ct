@@ -6,7 +6,7 @@ from django import forms
 from core.models import Setor
 from .models import (
     RecursoOrcamentario, Transferencia, Despesa,
-    PdiPerspectiva, PdiObjetivoEstrategico, PdiIndicador, PdiMeta,
+    Pdi, PdiPerspectiva, PdiObjetivoEstrategico, PdiIndicador, PdiMeta,
     NaturezaRecurso, Rubrica, OrigemRecurso, RegistroPrecoItem, SituacaoDespesa,
 )
 
@@ -132,6 +132,12 @@ class RecursoOrcamentarioForm(forms.ModelForm):
     def clean_ano_fiscal(self):
         return int(self.cleaned_data['ano_fiscal'])
 
+    def clean_valor_orcamentario(self):
+        valor = self.cleaned_data.get('valor_orcamentario')
+        if valor is not None and valor < 0:
+            raise forms.ValidationError('O valor orçamentário não pode ser negativo.')
+        return valor
+
 
 class TransferenciaForm(forms.ModelForm):
     class Meta:
@@ -215,8 +221,24 @@ class TransferenciaForm(forms.ModelForm):
                     f'"{origem.rubrica}" (igual à da origem).',
                 )
 
-        if valor and valor > origem.saldo_atual:
-            self.add_error('valor', f'Valor excede o saldo disponível (R$ {origem.saldo_atual:,.2f}).')
+        if valor is not None and valor <= 0:
+            self.add_error('valor', 'O valor da transferência deve ser maior que zero.')
+            return cleaned
+
+        saldo = origem.saldo_atual
+        # Na edição, o valor desta própria transferência já saiu da origem: devolve-o antes de comparar.
+        inst = self.instance
+        if inst.pk and inst.status == 'realizada' and inst.origem_id == origem.pk:
+            saldo += inst.valor or Decimal('0')
+        if valor and valor > saldo:
+            self.add_error('valor', f'Valor excede o saldo disponível (R$ {saldo:,.2f}).')
+
+        # Na edição, reduzir o valor ou trocar o destino retira dinheiro do destino
+        # original: bloqueia se ele já tiver gasto o que recebeu (saldo negativo).
+        if inst.pk and valor:
+            erro = inst.erro_saldo_destino(novo_destino=destino, novo_valor=valor, novo_status='realizada')
+            if erro:
+                self.add_error(None, f'Não é possível alterar a transferência. {erro}')
 
         return cleaned
 
@@ -304,6 +326,14 @@ class DespesaForm(forms.ModelForm):
         recurso = cleaned.get('recurso')
         valor = cleaned.get('valor_comprometido') or Decimal('0')
 
+        if valor < 0:
+            self.add_error('valor_comprometido', 'O valor da despesa não pode ser negativo.')
+            return cleaned
+        for campo in ('quantidade', 'valor_unitario'):
+            v = cleaned.get(campo)
+            if v is not None and v < 0:
+                self.add_error(campo, 'O valor não pode ser negativo.')
+
         if not recurso:
             self.add_error('recurso', 'Selecione o recurso que será utilizado para esta despesa.')
             return cleaned
@@ -341,6 +371,36 @@ class DespesaForm(forms.ModelForm):
         return instance
 
 
+class PdiForm(forms.ModelForm):
+    copiar_de = forms.ModelChoiceField(
+        queryset=Pdi.objects.none(), required=False, label='Copiar a estrutura de',
+        empty_label='— Começar vazio —',
+        help_text='Copia perspectivas, objetivos e indicadores (sem as metas) de outro PDI.',
+        widget=forms.Select(attrs={'class': 'form-select'}))
+
+    class Meta:
+        model = Pdi
+        fields = ['nome', 'ano_inicio', 'ano_fim', 'documento', 'observacoes']
+        widgets = {
+            'nome':        forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'PDI UFPB 2024–2028'}),
+            'ano_inicio':  forms.NumberInput(attrs={'class': 'form-control', 'min': 2000, 'max': 2100}),
+            'ano_fim':     forms.NumberInput(attrs={'class': 'form-control', 'min': 2000, 'max': 2100}),
+            'documento':   forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://…'}),
+            'observacoes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+        help_texts = {
+            'ano_inicio': 'Primeiro exercício (ano) em que o PDI vale.',
+            'ano_fim': 'Último exercício. Cada exercício só pode ter um PDI.',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            del self.fields['copiar_de']
+        else:
+            self.fields['copiar_de'].queryset = Pdi.objects.all()
+
+
 class PdiPerspectivaForm(forms.ModelForm):
     class Meta:
         model = PdiPerspectiva
@@ -355,22 +415,82 @@ class PdiPerspectivaForm(forms.ModelForm):
 class PdiObjetivoForm(forms.ModelForm):
     class Meta:
         model = PdiObjetivoEstrategico
-        fields = ['perspectiva', 'codigo', 'nome', 'ordem']
+        fields = ['perspectiva', 'codigo', 'nome', 'area', 'descricao', 'ordem']
         widgets = {
             'perspectiva': forms.Select(attrs={'class': 'form-select'}),
             'codigo':      forms.TextInput(attrs={'class': 'form-control'}),
             'nome':        forms.TextInput(attrs={'class': 'form-control'}),
+            'area':        forms.TextInput(attrs={'class': 'form-control'}),
+            'descricao':   forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'ordem':       forms.NumberInput(attrs={'class': 'form-control'}),
         }
 
+    def __init__(self, *args, pdi=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if pdi is not None:
+            self.fields['perspectiva'].queryset = pdi.perspectivas.all()
+        self.fields['perspectiva'].empty_label = None
+
 
 class PdiIndicadorForm(forms.ModelForm):
+    """Indicador com um campo de meta para cada exercício do PDI."""
+
     class Meta:
         model = PdiIndicador
-        fields = ['objetivo', 'codigo', 'nome', 'unidade_medida']
+        fields = ['objetivo', 'codigo', 'nome', 'unidade_medida', 'meta']
         widgets = {
             'objetivo':       forms.Select(attrs={'class': 'form-select'}),
             'codigo':         forms.TextInput(attrs={'class': 'form-control'}),
             'nome':           forms.TextInput(attrs={'class': 'form-control'}),
-            'unidade_medida': forms.TextInput(attrs={'class': 'form-control'}),
+            'unidade_medida': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '%, nº, R$…'}),
+            'meta':           forms.Textarea(attrs={'class': 'form-control', 'rows': 2,
+                                                    'placeholder': 'Ex.: Reduzir o RPins para 35%.'}),
         }
+
+    def __init__(self, *args, pdi=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pdi = pdi
+        if pdi is not None:
+            self.fields['objetivo'].queryset = (PdiObjetivoEstrategico.objects
+                                                .filter(perspectiva__pdi=pdi)
+                                                .select_related('perspectiva'))
+        self.fields['objetivo'].empty_label = None
+        atuais = {}
+        if self.instance.pk:
+            atuais = {m.ano: m for m in self.instance.metas.all()}
+        for ano in (pdi.exercicios if pdi else []):
+            m = atuais.get(ano)
+            self.fields[f'meta_{ano}'] = forms.CharField(
+                label=str(ano), required=False, max_length=60,
+                initial=(m.descricao or (m.valor_previsto if m.valor_previsto is not None else '')) if m else '',
+                widget=forms.TextInput(attrs={'class': 'form-control form-control-sm'}))
+
+    @property
+    def campos_metas(self):
+        return [self[f'meta_{ano}'] for ano in (self.pdi.exercicios if self.pdi else [])]
+
+    def save(self, commit=True):
+        ind = super().save(commit=commit)
+        if commit and self.pdi is not None:
+            for ano in self.pdi.exercicios:
+                texto = (self.cleaned_data.get(f'meta_{ano}') or '').strip()
+                if texto:
+                    PdiMeta.objects.update_or_create(
+                        indicador=ind, ano=ano,
+                        defaults={'descricao': texto, 'valor_previsto': valor_da_meta(texto)})
+                else:
+                    PdiMeta.objects.filter(indicador=ind, ano=ano).delete()
+        return ind
+
+
+def valor_da_meta(texto):
+    """Número de uma meta escrita como no PDI ('37,5%', '1.200', 'R$ 3 mi' → None)."""
+    import re
+    from decimal import Decimal, InvalidOperation
+    t = (texto or '').strip().replace('%', '').replace(' ', '')
+    if not re.fullmatch(r'-?[\d.]*\d(,\d+)?', t):
+        return None
+    try:
+        return Decimal(t.replace('.', '').replace(',', '.'))
+    except InvalidOperation:
+        return None

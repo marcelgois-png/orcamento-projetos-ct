@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_gestao.html' %}
 {% block title %}Setores – IRP CT/UFPB{% endblock %}
 
 {% block extra_head %}
@@ -8,7 +8,7 @@
   .col-nome { font-weight: 400; }
   .col-nome.inativo { color: #adb5bd; text-decoration: line-through; }
   .bloco-titulo {
-    font-family: 'Open Sans', sans-serif;
+    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
     font-size: .72rem; font-weight: 700; letter-spacing: .06em;
     text-transform: uppercase; color: #6c757d;
   }
@@ -77,6 +77,8 @@
   </div>
 
   <select id="filtro-tipo" class="ts-filtro" multiple placeholder="Tipo: todos">
+    <option value="centro">Centro</option>
+    <option value="direcao">Direção de Centro</option>
     <option value="departamento">Departamento</option>
     <option value="coordenacao_g">Coord. Graduação</option>
     <option value="coordenacao_pg">Prog. Pós-Graduação</option>
@@ -90,7 +92,7 @@
           onclick="limparFiltros()">
     <i class="bi bi-x-lg me-1"></i> Limpar
   </button>
-  <span id="contador-selecionados" class="text-primary fw-semibold small" style="display:none;font-family:'Open Sans',sans-serif"></span>
+  <span id="contador-selecionados" class="text-primary fw-semibold small" style="display:none;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"></span>
 </div>
 
 
@@ -116,7 +118,7 @@
       </thead>
       <tbody>
         {% for setor in setores %}{% if setor.tipo == 'centro' or setor.tipo == 'direcao' %}
-        <tr>
+        <tr class="topo-row" data-busca="{{ setor.codigo|lower }} {{ setor.nome|lower }}" data-tipo="{{ setor.tipo }}">
           <td></td>
           <td class="col-codigo">{{ setor.codigo }}</td>
           <td>
@@ -153,10 +155,10 @@
      ═══════════════════════════════════════════════════════════ -->
 <div class="d-flex align-items-center mb-2 gap-3">
   <span class="bloco-titulo"><i class="bi bi-diagram-3 me-1"></i>Setores Administrativos, Departamentos e Coordenações</span>
-  <span class="text-muted small" style="font-family:'Open Sans',sans-serif">
+  <span class="text-muted small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
     <i class="bi bi-arrow-return-right me-1"></i>Subordinados à Direção de Centro
   </span>
-  <span id="rodape-raiz" class="text-muted small ms-auto" style="font-family:'Open Sans',sans-serif"></span>
+  <span id="rodape-raiz" class="text-muted small ms-auto" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"></span>
 </div>
 
 <div class="card border-0 shadow-sm mb-4">
@@ -242,7 +244,7 @@
      ═══════════════════════════════════════════════════════════ -->
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
   <span class="bloco-titulo"><i class="bi bi-flask me-1"></i>Laboratórios e Secretarias</span>
-  <span id="ct-sub" class="text-muted small" style="font-family:'Open Sans',sans-serif"></span>
+  <span id="ct-sub" class="text-muted small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"></span>
 
   <!-- Filtro por departamento pai (scoped ao nível 3) -->
   <div class="ms-auto">
@@ -380,6 +382,11 @@
     const deptos = tsDepto.getValue();
 
     let visRaiz = 0, visSub = 0;
+
+    document.querySelectorAll('.topo-row').forEach(tr => {
+      const ok = (!termo || tr.dataset.busca.includes(termo)) && (!tipos.length || tipos.includes(tr.dataset.tipo)) && !deptos.length;
+      tr.style.display = ok ? '' : 'none';
+    });
 
     document.querySelectorAll('.raiz-row').forEach(tr => {
       const okBusca = !termo       || tr.dataset.busca.includes(termo);
