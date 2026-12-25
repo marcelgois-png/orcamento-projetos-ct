@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load core_tags %}
-{% block title %}Minhas IRPs – CT/UFPB{% endblock %}
+{% block title %}Minhas IRPs – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -8,14 +8,17 @@
     display: inline-flex; align-items: center; gap: 4px;
     font-size: .72rem; font-weight: 600; border-radius: 20px; padding: 2px 9px; white-space: nowrap;
   }
-  .resp-sim { background:#d1e7dd; color:#0a3622; }
-  .resp-nao { background:#e9ecef; color:#6c757d; }
+  .resp-sim { background:var(--pastel-vd); color:#17552b; }
+  .resp-nao { background:var(--linha); color:var(--texto-3); }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <h4 class="mb-0 fw-bold"><i class="bi bi-list-check me-2"></i>Intenções de Registro de Preço</h4>
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-pencil-square"></i>Responder IRPs</h1>
+    <p class="pg-sub">As Intenções de Registro de Preço abertas para o seu setor e as que já foram encerradas.</p>
+  </div>
 </div>
 
 <!-- IRPs Abertas -->
@@ -27,7 +30,7 @@
 <div class="row g-3 mb-4">
   {% for irp in irps_abertas %}
   {% with sit=situacao_respostas|get_item:irp.pk %}
-  <div class="col-6">
+  <div class="col-12 col-md-6">
     <div class="card border-0 shadow-sm">
       <div class="card-body py-2 px-3">
 
@@ -37,11 +40,11 @@
             {{ irp.titulo }}
           </span>
           {% if not irp.itens_ativos %}
-            <span class="fase-badge" style="background:#e9ecef;color:#6c757d;flex-shrink:0">
+            <span class="fase-badge" style="background:var(--linha);color:var(--texto-3);flex-shrink:0">
               <i class="bi bi-hourglass"></i>Aguardando itens
             </span>
           {% elif sit.respondidas %}
-            <span class="fase-badge" style="background:#d1e7dd;color:#0a3622;flex-shrink:0">
+            <span class="fase-badge" style="background:var(--pastel-vd);color:#17552b;flex-shrink:0">
               <i class="bi bi-check2-circle-fill"></i>Respondida{% if sit.linhas|length > 1 %} ({{ sit.respondidas }} de {{ sit.linhas|length }}){% endif %}
             </span>
           {% endif %}

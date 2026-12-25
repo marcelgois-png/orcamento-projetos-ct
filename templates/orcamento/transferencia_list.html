@@ -1,7 +1,7 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Transferências - Execução Orçamentária{% endblock %}
+{% block title %}Transferências – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -28,7 +28,7 @@ th.sortable.active .sort-icon { opacity: 1; color: #90cdf4; }
 
 /* Ações */
 .btn-acao { padding: 3px 7px; font-size: .78rem; border-radius: 5px; }
-.orc-list-table th.sortable:hover { background-color: #e9ecef !important; }
+.orc-list-table th.sortable:hover { background-color: var(--linha) !important; }
 .orc-list-table th.sortable.active .sort-icon { color: #283E4C !important; opacity: 1; }
 .orc-list-table .cell-stack .cs-main { font-size: .72rem; }
 .orc-list-table .cell-stack .cs-sub { font-size: .64rem; }
@@ -78,22 +78,19 @@ th.sortable.active .sort-icon { opacity: 1; color: #90cdf4; }
 {% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="mb-0 fw-bold">Transferências</h4>
-    <small class="text-muted">Remanejamentos entre recursos orçamentários</small>
+    <h1 class="titulo-pagina"><i class="bi bi-arrow-left-right"></i>Transferências</h1>
+    <p class="pg-sub">Remanejamentos de saldo entre recursos orçamentários.</p>
   </div>
-  <a href="{% url 'transferencia_create' %}" class="btn btn-primary btn-sm">
-    <i class="bi bi-plus-lg me-1"></i>Nova Transferência
-  </a>
+  <div class="pg-acoes">
+    <a href="{% url 'transferencia_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Nova transferência</a>
+  </div>
 </div>
 
 <!-- Filtros -->
-<div class="card border-0 shadow-sm mb-3 orc-filter-card">
-  <div class="card-header bg-white border-0 fw-semibold">
-    <i class="bi bi-funnel me-1" style="color:var(--orc-primary)"></i>Filtros
-  </div>
-  <div class="card-body">
+<div class="filtros-ct orc-filter-card" data-filtros>
+  <div class="filtros-corpo">
     <form method="get">
       {% if ordem %}<input type="hidden" name="ordem" value="{{ ordem }}">{% endif %}
       <div class="orc-filter-grid transferencia-filter-grid">
@@ -109,7 +106,7 @@ th.sortable.active .sort-icon { opacity: 1; color: #90cdf4; }
           <button type="submit" class="btn btn-primary btn-sm btn-compact">
             <i class="bi bi-search me-1"></i>Filtrar
           </button>
-          <a href="{% url 'transferencia_list' %}{% if ordem %}?ordem={{ ordem }}{% endif %}" class="btn btn-light btn-sm btn-compact">
+          <a href="{% url 'transferencia_list' %}{% if ordem %}?ordem={{ ordem }}{% endif %}" class="btn btn-light btn-sm btn-compact" data-filtros-limpar>
             <i class="bi bi-x-circle me-1"></i>Limpar
           </a>
         </div>
@@ -389,6 +386,7 @@ th.sortable.active .sort-icon { opacity: 1; color: #90cdf4; }
         </tbody>
       </table>
     </div>
+    {% include "includes/paginacao.html" with pagina=page_obj rotulo="transferências" %}
   </div>
 </div>
 

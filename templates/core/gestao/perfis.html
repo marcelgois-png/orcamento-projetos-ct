@@ -25,9 +25,13 @@
 {% endblock %}
 
 {% block content %}
-<h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-shield-check me-2 text-primary"></i>Perfis</h4>
-<p class="ges-kicker">O que cada perfil faz, quem pode atribuí-lo e em que tipo de setor ele cabe.
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-shield-check"></i>Perfis</h1>
+    <p class="pg-sub">O que cada perfil faz, quem pode atribuí-lo e em que tipo de setor ele cabe.
   Os perfis que você pode atribuir estão marcados em terracota.</p>
+  </div>
+</div>
 
 <div class="perfis-lista">
   {% for p in perfis %}

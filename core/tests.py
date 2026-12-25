@@ -532,6 +532,38 @@ class PdiPorExercicioTests(Base):
         self.assertEqual(ws2.cell(1, 5).value, '2024')
         self.assertEqual(ws2.cell(2, 3).value, 'OE.01.I2 - Taxa de execução (TEO)')
 
+    def test_exporta_planilha_e_reimporta_igual(self):
+        import openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from orcamento import pdi_oficial
+        self._novo()
+        pdi = self.Pdi.objects.get()
+        pdi_oficial.carregar({'perspectivas': [{'codigo': '', 'nome': 'Eficiência Orçamentária', 'objetivos': [
+            {'codigo': 'OE.01', 'nome': 'Gestão eficiente', 'area': 'Orçamento', 'descricao': 'Executar bem.',
+             'indicadores': [{'codigo': 'OE.01.I1', 'nome': 'TEO', 'meta': 'Atingir 100%.',
+                              'metas': {'2024': '90%', '2026': '100%'}}]},
+            {'codigo': 'OE.02', 'nome': 'Sem indicador ainda', 'indicadores': []}]}]}, pdi=pdi)
+        r = self.client.get(reverse('gestao_pdi_detail', args=[pdi.pk]))
+        self.assertContains(r, 'Exportar planilha')
+        r = self.client.get(reverse('gestao_pdi_planilha', args=[pdi.pk]))
+        self.assertEqual(r.status_code, 200)
+        wb = openpyxl.load_workbook(io.BytesIO(r.content))
+        self.assertEqual(wb.sheetnames, ['Itens', 'Sobre'])
+        ws = wb['Itens']
+        cab = [c.value for c in ws[1]]
+        self.assertEqual(cab[:5], ['Perspectiva', 'Objetivo Estratégico', 'Indicador', 'Meta para o período', '2024'])
+        self.assertEqual(cab[-2:], ['Área do objetivo', 'Descrição do objetivo'])
+        self.assertEqual(ws.max_row, 3)  # um indicador e um objetivo sem indicador
+        # Reimportada num PDI vazio, a planilha reproduz os itens
+        self._novo('PDI 2029–2033', 2029, 2033)
+        outro = self.Pdi.objects.get(ano_inicio=2029)
+        outro.ano_inicio, outro.ano_fim = 2024, 2028
+        self.Pdi.objects.filter(pk=pdi.pk).update(ano_inicio=2034, ano_fim=2038)
+        outro.save()
+        self.client.post(reverse('gestao_pdi_importar', args=[outro.pk]),
+                         {'arquivo': SimpleUploadedFile('pdi.xlsx', r.content)})
+        self.assertEqual(pdi_oficial.estrutura(outro)['perspectivas'], pdi_oficial.estrutura(pdi)['perspectivas'])
+
     def test_nao_apaga_pdi_com_despesa_vinculada(self):
         from orcamento.models import Despesa, PdiPerspectiva
         self._novo()

@@ -1,0 +1,36 @@
+{% comment %}
+  Paginação das listas. Uso: {% include "includes/paginacao.html" with pagina=page_obj rotulo="despesas" %}
+  Mantém os filtros da querystring e troca só ?pagina=.
+{% endcomment %}
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginacao-ct d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 border-top small" aria-label="Paginação">
+  <span class="text-muted">
+    {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} {{ rotulo|default:"registros" }}
+  </span>
+  <ul class="pagination pagination-sm mb-0">
+    {% if pagina.has_previous %}
+      <li class="page-item"><a class="page-link" href="{% querystring pagina=1 page=None %}" aria-label="Primeira página"><i class="bi bi-chevron-double-left"></i></a></li>
+      <li class="page-item"><a class="page-link" href="{% querystring pagina=pagina.previous_page_number page=None %}" aria-label="Página anterior"><i class="bi bi-chevron-left"></i></a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-double-left"></i></span></li>
+      <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+    {% endif %}
+    {% for n in pagina.paginator.get_elided_page_range %}
+      {% if n == pagina.number %}
+        <li class="page-item active" aria-current="page"><span class="page-link">{{ n }}</span></li>
+      {% elif n == pagina.paginator.ELLIPSIS %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% else %}
+        <li class="page-item"><a class="page-link" href="{% querystring pagina=n page=None %}">{{ n }}</a></li>
+      {% endif %}
+    {% endfor %}
+    {% if pagina.has_next %}
+      <li class="page-item"><a class="page-link" href="{% querystring pagina=pagina.next_page_number page=None %}" aria-label="Próxima página"><i class="bi bi-chevron-right"></i></a></li>
+      <li class="page-item"><a class="page-link" href="{% querystring pagina=pagina.paginator.num_pages page=None %}" aria-label="Última página"><i class="bi bi-chevron-double-right"></i></a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+      <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-double-right"></i></span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

@@ -331,6 +331,21 @@ docker compose exec web python manage.py corrigir_direcao             # aplica
   há importação e exportação por planilha e cópia da estrutura de um PDI para outro.
   No formulário de despesa, os vínculos usam o PDI do ano fiscal da despesa. O menu
   PDI saiu do módulo de Execução Orçamentária (`/orcamento/pdi/` redireciona).
+- **PDI em planilha:** o botão "Exportar planilha", na página de cada PDI, baixa os
+  itens cadastrados no mesmo formato aceito pela importação.
+- **Telas padronizadas:** todas com o mesmo cabeçalho (título igual ao nome no menu,
+  uma frase de explicação e botões à direita), as cores do CT e os mesmos cartões de
+  número. No menu do Orçamento, "Executar Recurso" passou a se chamar "Despesas". O
+  endereço `/gestao/` leva à Visão geral do IRP. No celular, as tabelas largas rolam
+  para o lado e os formulários empilham as colunas.
+- **Filtros recolhíveis** nas listas e nos dois Painéis de Controle: aparecem recolhidos
+  na primeira visita, com uma etiqueta para cada filtro ativo (o × tira só aquele) e
+  "Limpar filtros". Cada página lembra se o painel ficou aberto.
+- **Desempenho:** as páginas que consultavam o banco linha por linha foram reescritas
+  (painel e listas de IRPs, homologações, licitação, recursos, transferências, despesas).
+  Despesas, transferências, recursos e registros de preço mostram 100 linhas por página;
+  filtros e ordenação continuam valendo ao trocar de página, menos nos registros de
+  preço, em que clicar no título da coluna ordena só a página aberta. Sem migração nova.
 
 **Passo extra: cadastrar os PDIs oficiais**
 

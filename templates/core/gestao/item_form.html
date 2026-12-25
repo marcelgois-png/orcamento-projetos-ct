@@ -1,47 +1,30 @@
 {% extends 'base.html' %}
-{% block title %}{% if item %}Editar Item {{ item.numero }}{% else %}Adicionar Item{% endif %} – IRP CT/UFPB{% endblock %}
+{% block title %}{% if item %}Editar Item {{ item.numero }}{% else %}Adicionar Item{% endif %} – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
-  .form-label { font-size: .875rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
-  .form-control, .form-select, .form-text { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .875rem; }
-  .text-danger.small { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+  .form-label { font-size: .875rem; }
+  .form-control, .form-select, .form-text { font-size: .875rem; }
+  .text-danger.small { }
   .secao-titulo {
     font-size: .72rem; font-weight: 700; letter-spacing: .05em;
-    text-transform: uppercase; color: #6c757d;
-    padding-bottom: .4rem; border-bottom: 1px solid #dee2e6;
-    margin-bottom: 1rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
-  }
+    text-transform: uppercase; color: var(--texto-3);
+    padding-bottom: .4rem; border-bottom: 1px solid var(--borda);
+    margin-bottom: 1rem; }
 </style>
 {% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    <li class="breadcrumb-item"><a href="{% url 'gestao_irp_list' %}">IRPs</a></li>
-    {% if item %}
-    <li class="breadcrumb-item"><a href="{% url 'gestao_item_list' item.irp.pk %}">{{ item.irp.titulo }}</a></li>
-    <li class="breadcrumb-item active">Editar Item {{ item.numero }}</li>
-    {% else %}
-    <li class="breadcrumb-item"><a href="{% url 'gestao_item_list' irp.pk %}">{{ irp.titulo }}</a></li>
-    <li class="breadcrumb-item active">Adicionar Item</li>
-    {% endif %}
-  </ol>
-</nav>
-
-<div class="d-flex align-items-center mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    {% if item %}
-    <i class="bi bi-pencil-square me-2 text-primary"></i>Editar Item {{ item.numero }}
-    {% else %}
-    <i class="bi bi-plus-circle me-2 text-primary"></i>Adicionar Item
-    {% endif %}
-  </h4>
+<div class="pg-cab">
+  <div>
+    {% if item %}<a class="pg-voltar" href="{% url 'gestao_item_list' item.irp.pk %}"><i class="bi bi-arrow-left"></i>Itens da {{ item.irp.titulo }}</a>{% else %}<a class="pg-voltar" href="{% url 'gestao_item_list' irp.pk %}"><i class="bi bi-arrow-left"></i>Itens da {{ irp.titulo }}</a>{% endif %}
+    <h1 class="titulo-pagina"><i class="bi bi-file-earmark-text"></i>{% if item %}Editar item {{ item.numero }}{% else %}Adicionar item{% endif %}</h1>
+  </div>
 </div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-white py-2">
-    <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
+    <span class="fw-semibold" style="font-size:.875rem">
       <i class="bi bi-box-seam me-1 text-muted"></i>Dados do Item
     </span>
   </div>
@@ -112,15 +95,15 @@
 
       <div class="d-flex gap-2 pt-3 border-top">
         <button type="submit" class="btn btn-primary fw-semibold"
-                style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+               >
           <i class="bi bi-save me-1"></i>Salvar
         </button>
         {% if item %}
         <a href="{% url 'gestao_item_list' item.irp.pk %}" class="btn btn-outline-secondary"
-           style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
+          >Cancelar</a>
         {% else %}
         <a href="{% url 'gestao_item_list' irp.pk %}" class="btn btn-outline-secondary"
-           style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
+          >Cancelar</a>
         {% endif %}
       </div>
     </form>

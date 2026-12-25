@@ -1,15 +1,15 @@
 {% extends 'base_orcamento.html' %}
 {% load l10n %}
 
-{% block title %}Dashboard Público — Execução Orçamentária{% endblock %}
+{% block title %}Dashboard Público – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
 <style>
-  :root { --dark: #1e2a3a; --accent: #f0957d; --fh: 31px; }
+  :root { --dark: var(--petroleo-escuro); --accent: #f0957d; --fh: 31px; }
 
-  .main-content { padding: 0; }
+  /* mesmo respiro das demais páginas (vem do ct-identidade.css) */
 
   .tb-badge {
     background: rgba(255,255,255,.15); border-radius: 20px;
@@ -17,15 +17,13 @@
   }
 
   /* KPI CARDS */
-  .kpi-dark { background: var(--dark); color: #fff; border-radius: 10px; padding: 1.2rem 1.5rem; }
-  .kpi-dark .kpi-label { font-size: .72rem; opacity: .6; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .3rem; }
-  .kpi-dark .kpi-value { font-size: 1.6rem; font-weight: 700; }
-  .kpi-dark .kpi-sub { font-size: .72rem; opacity: .5; margin-top: .15rem; }
-
-  .kpi-light { background: #fff; border-radius: 10px; padding: 1.2rem 1.5rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
-  .kpi-light .kpi-label { font-size: .72rem; color: #888; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .3rem; }
-  .kpi-light .kpi-value { font-size: 1.6rem; font-weight: 700; color: #c6543c; }
-  .kpi-light .kpi-sub { font-size: .72rem; color: #aaa; margin-top: .15rem; }
+  /* mesmos cartões de número (.stat) do resto do sistema */
+  .kpi-dark, .kpi-light { background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--terracota); border-radius: 10px; padding: 14px 16px; }
+  .kpi-dark { border-left-color: var(--petroleo); }
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--texto-3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+  .kpi-value { font-size: 27px; font-weight: 600; color: var(--petroleo); line-height: 1.1; }
+  .kpi-value.text-danger { color: var(--vinho) !important; }
+  .kpi-sub { font-size: 12px; color: var(--texto-3); margin-top: 2px; }
 
   /* GAUGE */
   .gauge-wrap { background: var(--dark); border-radius: 10px; padding: 1.5rem; text-align: center; color: #fff; }
@@ -41,15 +39,12 @@
   .chart-dynamic-wrap { position: relative; min-height: 200px; }
 
   /* FILTER BAR */
-  .filter-bar {
-    background: #fff; border-radius: 10px; padding: .65rem 1.1rem;
-    box-shadow: 0 1px 6px rgba(0,0,0,.07); display: flex; align-items: center; gap: 10px;
-  }
+  .filter-bar { display: flex; align-items: flex-end; gap: 10px; }
   .filter-bar-title {
     display: flex; align-items: center; gap: 5px; flex-shrink: 0;
     font-size: .68rem; font-weight: 700; text-transform: uppercase;
     letter-spacing: .09em; color: #555; white-space: nowrap;
-    padding-right: 10px; border-right: 2px solid #e9ecef;
+    padding-right: 10px; border-right: 2px solid var(--linha);
   }
   .filter-bar .filter-group { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 0; }
   .filter-bar .filter-label {
@@ -62,14 +57,14 @@
     height: var(--fh); min-height: var(--fh); max-height: var(--fh);
     overflow: hidden; flex-wrap: nowrap; gap: 3px;
     font-size: .8rem; padding: 0 2.25rem 0 .5rem; align-items: center;
-    border: 1px solid #dee2e6; border-radius: .375rem; background-color: #fff;
+    border: 1px solid var(--borda); border-radius: .375rem; background-color: #fff;
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
     background-repeat: no-repeat; background-position: right .5rem center; background-size: 16px 12px; box-shadow: none;
   }
   #filter-ano + .ts-wrapper.focus .ts-control { border-color: #cfd9e1; box-shadow: 0 0 0 .25rem rgba(40,62,76,.25); }
   #filter-ano + .ts-wrapper .ts-control input { font-size: .8rem; min-width: 30px; }
   #filter-ano + .ts-wrapper .ts-control .item {
-    background: #1e2a3a; color: #fff; border-radius: 20px;
+    background: var(--petroleo-escuro); color: #fff; border-radius: 20px;
     padding: 1px 6px; font-size: .72rem; font-weight: 600;
     white-space: nowrap; flex-shrink: 0; line-height: 1.4;
   }
@@ -87,7 +82,7 @@
   .tbl-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.07); overflow: hidden; }
   .tbl-card .table { margin-bottom: 0; font-size: .82rem; }
   .tbl-card .table th { background: var(--dark); color: rgba(255,255,255,.85); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; border: none; }
-  .tbl-card .table td { vertical-align: middle; border-color: #f0f0f0; }
+  .tbl-card .table td { vertical-align: middle; border-color: var(--linha); }
 
   /* CROSS TABLE */
   .cross-table { font-size: .78rem; }
@@ -95,7 +90,7 @@
   .cross-table th:first-child { text-align: left; }
   .cross-table td { text-align: right; }
   .cross-table td:first-child { text-align: left; font-weight: 600; }
-  .cross-table tfoot td { background: #f8f9fa; font-weight: 700; }
+  .cross-table tfoot td { background: var(--fundo); font-weight: 700; }
 
   .section-title {
     font-size: .65rem; font-weight: 700; text-transform: uppercase;
@@ -103,28 +98,28 @@
   }
 
   /* PDI accordion */
-  .pdi-persp-item { border-bottom: 1px solid #f0f0f0; }
+  .pdi-persp-item { border-bottom: 1px solid var(--linha); }
   .pdi-persp-item:last-child { border-bottom: none; }
   .pdi-persp-header {
     display: flex; align-items: center; gap: 10px;
     padding: .6rem .75rem; cursor: pointer; transition: background .12s;
     user-select: none;
   }
-  .pdi-persp-header:hover { background: #f8f9fa; }
+  .pdi-persp-header:hover { background: var(--fundo); }
   .pdi-persp-header.pdi-no-obj { cursor: default; }
   .pdi-persp-name {
     flex: 0 0 210px; font-size: .8rem; font-weight: 600;
-    color: #1e2a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    color: var(--petroleo-escuro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .pdi-bar-track {
     flex: 1 1 auto; height: 16px; background: #edf0f3; border-radius: 4px; overflow: hidden;
   }
-  .pdi-bar-fill { height: 100%; border-radius: 4px; background: #344759; transition: width .5s ease; }
+  .pdi-bar-fill { height: 100%; border-radius: 4px; background: var(--petroleo-escuro); transition: width .5s ease; }
   .pdi-bar-fill.obj { background: #c6543c; }
-  .pdi-bar-fill.sem { background: #adb5bd; }
+  .pdi-bar-fill.sem { background: var(--cinza); }
   .pdi-amount {
     flex: 0 0 120px; text-align: right; font-size: .75rem;
-    font-weight: 700; color: #1e2a3a; white-space: nowrap;
+    font-weight: 700; color: var(--petroleo-escuro); white-space: nowrap;
   }
   .pdi-chevron { flex-shrink: 0; font-size: .7rem; color: #888; transition: transform .2s; }
   .pdi-persp-header[aria-expanded="true"] .pdi-chevron { transform: rotate(180deg); }
@@ -148,15 +143,18 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 py-3">
+<div>
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-graph-up-arrow"></i>Painel de Controle</h1>
+    <p class="pg-sub">A execução orçamentária do CT: dotações, valores comprometidos e saldo, por natureza e por setor.</p>
+  </div>
+  <div class="pg-acoes"><span class="pill p-az">Acesso público</span></div>
+</div>
 
   <!-- BARRA DE FILTROS HORIZONTAL -->
-  <form method="get" id="filter-form" class="mb-3">
-    <div class="filter-bar">
-
-      <div class="filter-bar-title">
-        <span><i class="bi bi-funnel"></i>Filtros</span>
-      </div>
+  <form method="get" id="filter-form" class="filtros-ct" data-filtros>
+    <div class="filter-bar filtros-corpo">
 
       <div class="filter-group" id="filter-ano-wrap">
         <span class="filter-label">Ano do Exercício</span>
@@ -208,10 +206,10 @@
       </div>
 
       <div class="filter-btns">
-        <button type="submit" class="btn btn-sm" style="background:#c6543c;color:#fff;">
+        <button type="submit" class="btn btn-sm btn-primary">
           <i class="bi bi-check-lg me-1"></i>Aplicar
         </button>
-        <a href="{% url 'orcamento_dashboard' %}" class="btn btn-sm btn-light">
+        <a href="{% url 'orcamento_dashboard' %}" class="btn btn-sm btn-light" data-filtros-limpar>
           <i class="bi bi-x-lg me-1"></i>Limpar
         </a>
       </div>
@@ -239,25 +237,25 @@
           </div>
         </div>
         <div class="col-xl-6">
-          <div class="kpi-light h-100 d-flex flex-column justify-content-between" style="padding: 1.4rem 1.6rem;">
+          <div class="kpi-light h-100 d-flex flex-column justify-content-between">
             <div>
               <div class="kpi-label" style="margin-bottom:.5rem;">Evolução da Execução Orçamentária</div>
-              <div style="font-size:2rem;font-weight:700;color:#1e2a3a;line-height:1.1;">
+              <div class="kpi-value">
                 {{ kpi.pct_execucao|floatformat:1 }}%
               </div>
-              <div style="font-size:.78rem;color:#888;margin-top:.3rem;">
+              <div class="kpi-sub">
                 {{ kpi.total_comprometido_fmt }} comprometidos de {{ kpi.total_orcado_fmt }}
               </div>
               {% if kpi.total_sem_recurso > 0 %}
-              <div style="font-size:.72rem;color:#aaa;margin-top:.2rem;">
+              <div class="kpi-sub">
                 + {{ kpi.total_sem_recurso_fmt }} em despesas sem recurso orçamentário vinculado (fora do saldo)
               </div>
               {% endif %}
             </div>
             <div style="margin-top:1.2rem;">
-              <div style="background:#f0f2f5;border:1px solid #e2e6ea;border-radius:999px;height:10px;overflow:hidden;">
+              <div style="background:var(--cinza-claro);border-radius:999px;height:10px;overflow:hidden;">
                 {% if kpi.pct_execucao > 0 %}
-                <div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#c6543c,#f0957d);width:{{ kpi.pct_execucao|unlocalize }}%;transition:width .6s ease;"></div>
+                <div style="height:100%;border-radius:999px;background:var(--terracota);width:{{ kpi.pct_execucao|unlocalize }}%;transition:width .6s ease;"></div>
                 {% endif %}
               </div>
             </div>

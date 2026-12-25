@@ -1,37 +1,30 @@
 {% extends 'base.html' %}
-{% block title %}{{ titulo_pagina }} – IRP CT/UFPB{% endblock %}
+{% block title %}{{ titulo_pagina }} – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
-  .form-label { font-size: .875rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
-  .form-control, .form-select, .form-text { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .875rem; }
-  .text-danger.small { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+  .form-label { font-size: .875rem; }
+  .form-control, .form-select, .form-text { font-size: .875rem; }
+  .text-danger.small { }
   .secao-titulo {
     font-size: .72rem; font-weight: 700; letter-spacing: .05em;
-    text-transform: uppercase; color: #6c757d;
-    padding-bottom: .4rem; border-bottom: 1px solid #dee2e6;
-    margin-bottom: 1rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
-  }
+    text-transform: uppercase; color: var(--texto-3);
+    padding-bottom: .4rem; border-bottom: 1px solid var(--borda);
+    margin-bottom: 1rem; }
 </style>
 {% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    <li class="breadcrumb-item"><a href="{% url 'gestao_irp_list' %}">IRPs</a></li>
-    <li class="breadcrumb-item active">{{ titulo_pagina }}</li>
-  </ol>
-</nav>
-
-<div class="d-flex align-items-center mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    <i class="bi bi-file-earmark-text me-2 text-primary"></i>{{ titulo_pagina }}
-  </h4>
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% url 'gestao_irp_list' %}"><i class="bi bi-arrow-left"></i>Gerenciar IRPs</a>
+    <h1 class="titulo-pagina"><i class="bi bi-file-earmark-text"></i>{{ titulo_pagina }}</h1>
+  </div>
 </div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-white py-2">
-    <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
+    <span class="fw-semibold" style="font-size:.875rem">
       <i class="bi bi-pencil-square me-1 text-muted"></i>Dados da IRP
     </span>
   </div>
@@ -78,11 +71,11 @@
 
       <div class="d-flex gap-2 mt-4 pt-3 border-top">
         <button type="submit" class="btn btn-primary fw-semibold"
-                style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+               >
           <i class="bi bi-save me-1"></i>Salvar
         </button>
         <a href="{% url 'gestao_irp_list' %}" class="btn btn-outline-secondary"
-           style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
+          >Cancelar</a>
       </div>
     </form>
   </div>

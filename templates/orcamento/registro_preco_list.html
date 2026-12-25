@@ -1,23 +1,22 @@
 {% extends 'base_orcamento.html' %}
 
-{% block title %}Licitações — Execução Orçamentária{% endblock %}
+{% block title %}Licitações – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
   .tabela-registros-preco {
-    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
     table-layout: fixed;
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
   }
   .tabela-registros-preco thead th {
-    background-color: #f8f9fa !important;
-    border-bottom: 2px solid #dee2e6 !important;
+    background-color: var(--fundo) !important;
+    border-bottom: 2px solid var(--borda) !important;
     font-size: 0.6rem !important;
     letter-spacing: .02em;
     text-transform: uppercase;
-    color: #495057;
+    color: var(--texto-2);
     padding: .75rem .4rem;
     vertical-align: middle !important;
     text-align: center;
@@ -38,7 +37,7 @@
     white-space: nowrap;
   }
   #tabela-registros-preco th.sortable:hover {
-    background-color: #e9ecef !important;
+    background-color: var(--linha) !important;
   }
   #tabela-registros-preco th.sortable .sort-icon {
     font-size: .6rem;
@@ -58,7 +57,7 @@
   #tabela-registros-preco th.sortable:not(.asc):not(.desc) .sort-icon::after {
     content: '⇅';
   }
-  .col-pregao { font-weight: 600; color: #212529; }
+  .col-pregao { font-weight: 600; color: var(--texto); }
   .col-material { font-weight: 500; }
   .material-clamp {
     display: -webkit-box;
@@ -76,7 +75,7 @@
     line-height: 1.35;
     padding: .6rem .75rem;
   }
-  .col-numero, .col-money { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+  .col-numero, .col-money { }
   .badge-origem, .badge-situacao {
     display: inline-flex;
     align-items: center;
@@ -93,18 +92,18 @@
   }
   .badge-origem { margin-top: .22rem; }
   .badge-origem-irp { background: #EEF2F5; color: #1f3240; }
-  .badge-origem-sipac { background: #e9ecef; color: #343a40; }
-  .badge-vigente { background: #d1e7dd; color: #0a3622; }
-  .badge-a-vencer { background: #fff3cd; color: #664d03; }
-  .badge-vencido { background: #f8d7da; color: #58151c; }
-  .badge-sem-validade { background: #f8f9fa; color: #495057; border: 1px solid #dee2e6; }
+  .badge-origem-sipac { background: var(--linha); color: #343a40; }
+  .badge-vigente { background: var(--pastel-vd); color: #17552b; }
+  .badge-a-vencer { background: var(--pastel-am); color: #5e4209; }
+  .badge-vencido { background: var(--pastel-vi); color: var(--vinho); }
+  .badge-sem-validade { background: var(--fundo); color: var(--texto-2); border: 1px solid var(--borda); }
   .registro-muted {
-    color: #6c757d;
+    color: var(--texto-3);
     font-size: .64rem;
   }
   .registro-overview-grid {
     display: grid;
-    grid-template-columns: minmax(170px, 1fr) minmax(170px, 1fr) minmax(520px, 3.2fr);
+    grid-template-columns: repeat(2, minmax(170px, 260px));
     gap: 1rem;
     align-items: stretch;
     margin-bottom: 1rem;
@@ -123,7 +122,7 @@
     text-align: center;
   }
   .registro-kpi-label {
-    color: #6c757d;
+    color: var(--texto-3);
     font-size: .58rem;
     font-weight: 700;
     letter-spacing: .04em;
@@ -136,17 +135,15 @@
     line-height: 1.1;
   }
   .registro-kpi-sub {
-    color: #6c757d;
+    color: var(--texto-3);
     font-size: .62rem;
   }
-  .registro-filter-card { height: 100%; }
   .registro-filter-card .card-header {
     padding: .45rem .9rem .1rem;
     font-size: .95rem;
     line-height: 1.1;
   }
-  .registro-filter-card .card-body {
-    padding: .45rem .9rem .65rem;
+  .registro-filter-card .filtros-corpo:not([hidden]) {
     display: flex;
     align-items: center;
   }
@@ -203,25 +200,19 @@
 {% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="mb-0 fw-bold">
-      <span class="icon-auction-gavel registro-title-gavel" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false">
-          <path d="M1 21h12v-2H1v2Zm4.25-12.93 2.83-2.83 14.14 14.15-2.83 2.82L5.25 8.07Zm7.07-7.07 5.66 5.66-2.83 2.83L9.49 3.83 12.32 1ZM3.83 9.49l5.66 5.65-2.83 2.83L1 12.31l2.83-2.82Z"/>
-        </svg>
-      </span>Licitações
-    </h4>
-    <small class="text-muted">Itens homologados no IRP e licitações importadas do SIPAC.</small>
+    <h1 class="titulo-pagina"><span class="icon-auction-gavel" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M1 21h12v-2H1v2Zm4.25-12.93 2.83-2.83 14.14 14.15-2.83 2.82L5.25 8.07Zm7.07-7.07 5.66 5.66-2.83 2.83L9.49 3.83 12.32 1ZM3.83 9.49l5.66 5.65-2.83 2.83L1 12.31l2.83-2.82Z"/></svg></span>Licitações</h1>
+    <p class="pg-sub">Itens homologados no IRP e licitações importadas do SIPAC, para usar nas despesas.</p>
   </div>
-  <div class="d-flex flex-wrap gap-2">
+  <div class="pg-acoes">
     <form method="post" action="{% url 'registro_preco_sync_irp' %}">
       {% csrf_token %}
-      <button type="submit" class="btn btn-success btn-sm">
+      <button type="submit" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-arrow-repeat me-1"></i>Sincronizar IRP
       </button>
     </form>
-    <a href="{% url 'registro_preco_importar' %}" class="btn btn-outline-primary btn-sm">
+    <a href="{% url 'registro_preco_importar' %}" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-upload me-1"></i>Importar SIPAC
     </a>
     <a href="{% url 'registro_preco_template_xlsx' %}" class="btn btn-outline-secondary btn-sm">
@@ -239,27 +230,12 @@
 </form>
 
 <div class="registro-overview-grid">
-  <div class="card border-0 shadow-sm registro-kpi-card">
-    <div class="card-body">
-      <div class="registro-kpi-label">Pregões Vigentes</div>
-      <div class="registro-kpi-value">{{ stats.pregoes_vigentes }} / {{ stats.pregoes_total }}</div>
-      <div class="registro-kpi-sub">Pregões</div>
-    </div>
-  </div>
+  <div class="stat"><div class="v">{{ stats.pregoes_vigentes }} / {{ stats.pregoes_total }}</div><div class="l">Pregões vigentes</div></div>
+  <div class="stat g"><div class="v">{{ stats.vigentes }} / {{ stats.total }}</div><div class="l">Itens vigentes</div></div>
+</div>
 
-  <div class="card border-0 shadow-sm registro-kpi-card">
-    <div class="card-body">
-      <div class="registro-kpi-label">Itens Vigentes</div>
-      <div class="registro-kpi-value">{{ stats.vigentes }} / {{ stats.total }}</div>
-      <div class="registro-kpi-sub">Itens</div>
-    </div>
-  </div>
-
-  <div class="card border-0 shadow-sm registro-filter-card">
-    <div class="card-header bg-white border-0 fw-semibold">
-      <i class="bi bi-funnel me-1 text-primary"></i>Filtros
-    </div>
-    <div class="card-body">
+<div class="filtros-ct registro-filter-card" data-filtros>
+    <div class="filtros-corpo">
       <form method="get" class="d-flex flex-wrap align-items-end gap-2 w-100">
         <div style="flex:1 1 0;min-width:0">
           <label class="form-label small fw-semibold">Busca</label>
@@ -285,11 +261,10 @@
         </div>
         <div class="d-flex flex-column gap-1 registro-filter-actions">
           <button type="submit" class="btn btn-primary btn-sm btn-compact"><i class="bi bi-search me-1"></i>Filtrar</button>
-          <a href="{% url 'registro_preco_list' %}" class="btn btn-light btn-sm btn-compact"><i class="bi bi-x-circle me-1"></i>Limpar</a>
+          <a href="{% url 'registro_preco_list' %}" class="btn btn-light btn-sm btn-compact" data-filtros-limpar><i class="bi bi-x-circle me-1"></i>Limpar</a>
         </div>
       </form>
     </div>
-  </div>
 </div>
 
 <div class="card border-0 shadow-sm">
@@ -363,7 +338,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="10" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+          <td colspan="10" class="text-center text-muted py-5">
             <i class="bi bi-inbox fs-3 d-block mb-2 opacity-25"></i>
             Nenhuma licitação encontrada.
           </td>
@@ -372,6 +347,7 @@
       </tbody>
     </table>
   </div>
+  {% include "includes/paginacao.html" with pagina=page_obj rotulo="itens" %}
   <div class="card-footer bg-white border-top py-2 registro-muted">
     Total: <strong>{{ stats.total }}</strong> item(ns)
   </div>

@@ -23,8 +23,9 @@ def resumo_paineis():
 
     abertas = list(IRP.objects.filter(liberada=True, prazo__gt=agora).order_by('prazo')[:3])
     irps_ano = IRP.objects.filter(liberada=True, criada_em__year=ano)
-    em_homologacao = sum(1 for irp in IRP.objects.filter(liberada=True, prazo__lte=agora)
-                         .order_by('-prazo')[:30] if irp.fase_atual == 'homologacao')
+    em_homologacao = sum(1 for irp in IRP.precarregar_fases(
+        IRP.objects.filter(liberada=True, prazo__lte=agora).order_by('-prazo')[:30])
+        if irp.fase_atual == 'homologacao')
     enviadas = Resposta.objects.filter(irp__in=irps_ano, respondida_em__isnull=False)
     valor = RespostaItem.objects.filter(
         resposta__in=enviadas, quantidade__gt=0,

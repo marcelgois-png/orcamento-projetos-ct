@@ -1,7 +1,7 @@
 {% extends 'base_orcamento.html' %}
 {% load core_tags %}
 
-{% block title %}Visão geral — Execução Orçamentária{% endblock %}
+{% block title %}Visão geral – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -21,14 +21,14 @@
 {% endblock %}
 
 {% block content %}
-<div class="vg-cab">
+<div class="pg-cab">
   <div>
-    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-speedometer2 me-2 text-primary"></i>Visão geral</h4>
-    <p class="vg-kicker">O orçamento do CT em {{ ano }}: quanto foi orçado, quanto já está comprometido e onde está o saldo.</p>
+    <h1 class="titulo-pagina"><i class="bi bi-speedometer2"></i>Visão geral</h1>
+    <p class="pg-sub">O orçamento do CT em {{ ano }}: quanto foi orçado, quanto já está comprometido e onde está o saldo.</p>
   </div>
-  <div class="d-flex gap-2 flex-shrink-0">
+  <div class="pg-acoes">
     <a href="{% url 'despesa_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Nova despesa</a>
-    <a href="{% url 'transferencia_create' %}" class="btn btn-outline-primary btn-sm d-none d-md-inline-block"><i class="bi bi-arrow-left-right me-1"></i>Transferência</a>
+    <a href="{% url 'transferencia_create' %}" class="btn btn-outline-secondary btn-sm d-none d-md-inline-block"><i class="bi bi-arrow-left-right me-1"></i>Transferência</a>
   </div>
 </div>
 

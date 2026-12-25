@@ -1,7 +1,7 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Recursos Orçamentários{% endblock %}
+{% block title %}Recursos Orçamentários – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -25,49 +25,38 @@ th.sortable-col:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
 .orc-list-table .col-orcado,
 .orc-list-table .col-saldo { width: 12%; }
 .orc-list-table .col-acoes { width: 72px; }
-.orc-list-table th.sortable-col:hover { background-color: #e9ecef !important; }
+.orc-list-table th.sortable-col:hover { background-color: var(--linha) !important; }
 </style>
 {% endblock %}
 
 {% block content %}
 
 <!-- Cabeçalho -->
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="mb-0 fw-bold">Recursos Orçamentários</h4>
-    <small class="text-muted">Dotações disponibilizadas ao CT/UFPB</small>
+    <h1 class="titulo-pagina"><i class="bi bi-wallet2"></i>Recursos</h1>
+    <p class="pg-sub">As dotações orçamentárias do CT/UFPB por exercício, setor, origem e natureza.</p>
   </div>
-  <div class="d-flex gap-2">
-    <a href="{% url 'recurso_template_xlsx' %}" class="btn btn-success btn-sm">
-      <i class="bi bi-file-earmark-excel me-1"></i>Planilha Modelo
+  <div class="pg-acoes">
+    <a href="{% url 'recurso_template_xlsx' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i>Planilha modelo
     </a>
-    <a href="{% url 'recurso_importar' %}" class="btn btn-outline-primary btn-sm">
+    <a href="{% url 'recurso_importar' %}" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-upload me-1"></i>Importar
     </a>
-    <button id="btn-excluir-sel" type="button" class="btn btn-danger btn-sm d-none"
+    <button id="btn-excluir-sel" type="button" class="btn btn-outline-danger btn-sm d-none"
             onclick="excluirSelecionados()">
       <i class="bi bi-trash me-1"></i>Excluir Selecionados
     </button>
     <a href="{% url 'recurso_create' %}" class="btn btn-primary btn-sm">
-      <i class="bi bi-plus-lg me-1"></i>Novo Recurso
+      <i class="bi bi-plus-lg me-1"></i>Novo recurso
     </a>
   </div>
 </div>
 
 <!-- Filtros -->
-<div class="card border-0 shadow-sm mb-3 orc-filter-card">
-  <div class="card-header bg-white border-0 d-flex align-items-center justify-content-between">
-    <span class="fw-semibold small">
-      <i class="bi bi-funnel me-1" style="color:var(--orc-primary)"></i>Filtros
-    </span>
-    {% if filtros_ativos %}
-    <span class="badge rounded-pill"
-          style="background:rgba(198,84,60,.12);color:var(--orc-primary);font-size:.72rem">
-      filtro ativo
-    </span>
-    {% endif %}
-  </div>
-  <div class="card-body">
+<div class="filtros-ct orc-filter-card" data-filtros>
+  <div class="filtros-corpo">
     <form id="form-filtros" method="get">
       {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
       {% if dir  %}<input type="hidden" name="dir"  value="{{ dir }}">{% endif %}
@@ -126,7 +115,7 @@ th.sortable-col:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
           <button type="submit" class="btn btn-primary btn-sm btn-compact">
             <i class="bi bi-search me-1"></i>Filtrar
           </button>
-          <button type="button" class="btn btn-light btn-sm btn-compact"
+          <button type="button" class="btn btn-light btn-sm btn-compact" data-filtros-limpar
                   onclick="limparFiltros()">
             <i class="bi bi-x-circle me-1"></i>Limpar
           </button>
@@ -240,6 +229,7 @@ th.sortable-col:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
         {% endif %}
       </table>
     </div>
+    {% include "includes/paginacao.html" with pagina=page_obj rotulo="linhas" %}
   </div>
 </div>
 
@@ -391,6 +381,7 @@ function sortUrl(colKey) {
   const curDir  = params.get('dir') || 'asc';
   params.set('sort', colKey);
   params.set('dir', curSort === colKey && curDir === 'asc' ? 'desc' : 'asc');
+  params.delete('pagina');
   return '?' + params.toString();
 }
 

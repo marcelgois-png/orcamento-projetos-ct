@@ -1,10 +1,14 @@
 {% extends 'base_gestao.html' %}
-{% block title %}{{ titulo }} – PDI – Financeiro CT{% endblock %}
+{% block title %}{{ titulo }} – PDI – Gestão – Financeiro CT{% endblock %}
 
 {% block content %}
-<a href="{% if voltar.1 %}{% url voltar.0 voltar.1 %}{% else %}{% url voltar.0 %}{% endif %}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Voltar</a>
-<h4 class="fw-bold mb-1 mt-1 titulo-pagina"><i class="bi bi-bullseye me-2 text-primary"></i>{{ titulo }}</h4>
-{% if pdi %}<p class="vg-kicker">{{ pdi.nome }} · exercícios {{ pdi.ano_inicio }}–{{ pdi.ano_fim }}</p>{% else %}<div class="mb-3"></div>{% endif %}
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% if voltar.1 %}{% url voltar.0 voltar.1 %}{% else %}{% url voltar.0 %}{% endif %}"><i class="bi bi-arrow-left"></i>Voltar</a>
+    <h1 class="titulo-pagina"><i class="bi bi-bullseye"></i>{{ titulo }}</h1>
+    {% if pdi %}<p class="pg-sub">{{ pdi.nome }} · exercícios {{ pdi.ano_inicio }}–{{ pdi.ano_fim }}</p>{% endif %}
+  </div>
+</div>
 
 <form method="post" class="vg-cartao" style="max-width:920px" novalidate>
   {% csrf_token %}

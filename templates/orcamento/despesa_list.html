@@ -1,7 +1,7 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Despesas — Execução Orçamentária{% endblock %}
+{% block title %}Despesas – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -22,12 +22,12 @@
 {% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="mb-0 fw-bold">Despesas</h4>
-    <small class="text-muted">Bens adquiridos e serviços contratados</small>
+    <h1 class="titulo-pagina"><i class="bi bi-cart4"></i>Despesas</h1>
+    <p class="pg-sub">Bens adquiridos e serviços contratados com os recursos do CT.</p>
   </div>
-  <div class="d-flex align-items-center gap-2">
+  <div class="pg-acoes">
     <button type="submit"
             form="form-excluir-lote"
             id="btn-excluir-lote"
@@ -39,17 +39,14 @@
       <i class="bi bi-upload me-1"></i>Importar
     </a>
     <a href="{% url 'despesa_create' %}" class="btn btn-primary btn-sm">
-      <i class="bi bi-plus-lg me-1"></i>Nova Despesa
+      <i class="bi bi-plus-lg me-1"></i>Nova despesa
     </a>
   </div>
 </div>
 
 <!-- Filtros -->
-<form method="get" class="card border-0 shadow-sm mb-3 orc-filter-card">
-  <div class="card-header bg-white border-0 fw-semibold">
-    <i class="bi bi-funnel me-1" style="color:var(--orc-primary)"></i>Filtros
-  </div>
-  <div class="card-body">
+<form method="get" class="filtros-ct orc-filter-card" data-filtros>
+  <div class="filtros-corpo">
     <div class="orc-filter-grid cols-4">
       <div>
         <label class="form-label">Ano</label>
@@ -85,7 +82,7 @@
         <button type="submit" class="btn btn-primary btn-sm btn-compact">
           <i class="bi bi-search me-1"></i>Filtrar
         </button>
-        <a href="{% url 'despesa_list' %}" class="btn btn-light btn-sm btn-compact">
+        <a href="{% url 'despesa_list' %}" class="btn btn-light btn-sm btn-compact" data-filtros-limpar>
           <i class="bi bi-x-circle me-1"></i>Limpar
         </a>
       </div>
@@ -161,6 +158,7 @@
           {% endif %}
         </table>
       </div>
+      {% include "includes/paginacao.html" with pagina=page_obj rotulo="despesas" %}
     </div>
   </div>
 </form>

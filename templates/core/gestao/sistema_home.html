@@ -1,5 +1,5 @@
 {% extends 'base_gestao.html' %}
-{% block title %}Gestão do sistema – Financeiro CT{% endblock %}
+{% block title %}Visão geral – Gestão – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -23,8 +23,12 @@
 {% endblock %}
 
 {% block content %}
-<h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-speedometer2 me-2 text-primary"></i>Visão geral</h4>
-<p class="ges-kicker">Quem tem acesso ao sistema, com que perfil, e o que falta acertar no cadastro.</p>
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-speedometer2"></i>Visão geral</h1>
+    <p class="pg-sub">Quem tem acesso ao sistema, com que perfil, e o que falta acertar no cadastro.</p>
+  </div>
+</div>
 
 <div class="ges-grade">
   <div class="stat"><a href="{% url 'gestao_usuario_list' %}"><div class="v">{{ ativas }}</div><div class="l">Contas ativas</div></a></div>

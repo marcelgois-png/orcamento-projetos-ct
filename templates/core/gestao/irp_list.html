@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
 {% load core_tags %}
-{% block title %}Gerenciar IRPs – IRP CT/UFPB{% endblock %}
+{% block title %}Gerenciar IRPs – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
-  .prazo-linha { font-size: .78rem; color: #6c757d; white-space: nowrap; }
-  .prazo-ativo { color: #0a3622; font-weight: 600; }
+  .prazo-linha { font-size: .78rem; color: var(--texto-3); white-space: nowrap; }
+  .prazo-ativo { color: #17552b; font-weight: 600; }
   /* Tooltip vermelho */
   .tooltip-danger .tooltip-inner { background-color: #7A2632; font-size: .8rem; max-width: 260px; }
   .tooltip-danger.bs-tooltip-top    .tooltip-arrow::before { border-top-color:    #7A2632; }
@@ -27,19 +27,19 @@
     transition: background .15s, border-color .15s, color .15s;
     flex-shrink: 0;
   }
-  .irp-acao-disabled  { color: #adb5bd; border-color: #dee2e6; background: #f8f9fa; cursor: not-allowed; opacity: .55; }
+  .irp-acao-disabled  { color: var(--cinza); border-color: var(--borda); background: var(--fundo); cursor: not-allowed; opacity: .55; }
   .irp-acao-edit      { color: #283E4C; border-color: #cfd9e1; background: #EEF2F5; }
   .irp-acao-edit:hover{ background: #dce8ff; border-color: #9bbcfb; color: #1f3240; }
   .irp-acao-itens     { color: #7A2632; border-color: #e4c3c9; background: #F7ECEE; }
   .irp-acao-itens:hover{ background: #e8dcff; border-color: #b89fea; color: #59359a; }
   .irp-acao-result    { color: #283E4C; border-color: #cfd9e1; background: #EEF2F5; }
   .irp-acao-result:hover{ background: #dce8ff; border-color: #9bbcfb; color: #1f3240; }
-  .irp-acao-export    { color: #1E6B37; border-color: #b6dcc8; background: #e8f5ee; }
+  .irp-acao-export    { color: #1E6B37; border-color: #b6dcc8; background: var(--pastel-vd); }
   .irp-acao-export:hover{ background: #d1ece0; border-color: #86c5a5; color: #135f3c; }
-  .irp-acao-liberar   { color: #1E6B37; border-color: #b6dcc8; background: #e8f5ee; }
+  .irp-acao-liberar   { color: #1E6B37; border-color: #b6dcc8; background: var(--pastel-vd); }
   .irp-acao-liberar:hover{ background: #d1ece0; border-color: #86c5a5; color: #135f3c; }
-  .irp-acao-pausar    { color: #6c757d; border-color: #ced4da; background: #f8f9fa; }
-  .irp-acao-pausar:hover{ background: #e9ecef; border-color: #adb5bd; color: #495057; }
+  .irp-acao-pausar    { color: var(--texto-3); border-color: #ced4da; background: var(--fundo); }
+  .irp-acao-pausar:hover{ background: var(--linha); border-color: var(--cinza); color: var(--texto-2); }
   .irp-acao-del       { color: #7A2632; border-color: #f5c2c7; background: #fff0f1; }
   .irp-acao-del:hover { background: #ffd9dc; border-color: #f09fa7; color: #a71d2a; }
 </style>
@@ -48,18 +48,20 @@
 {% block content %}
 
 <!-- Cabeçalho -->
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h4 class="fw-bold mb-0 titulo-pagina">
-    <i class="bi bi-file-earmark-text me-2 text-primary"></i>Gerenciar IRPs
-  </h4>
-  <a href="{% url 'gestao_irp_create' %}" class="btn btn-primary btn-sm fw-semibold">
-    <i class="bi bi-plus-lg me-1"></i> Nova IRP
-  </a>
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-file-earmark-text"></i>Gerenciar IRPs</h1>
+    <p class="pg-sub">Crie as IRPs, cadastre os itens, libere para resposta e acompanhe cada fase.</p>
+  </div>
+  <div class="pg-acoes">
+    <a href="{% url 'gestao_irp_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Nova IRP</a>
+  </div>
 </div>
 
 <!-- Filtros -->
-<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-  <div class="input-group input-group-sm" style="max-width:340px">
+<div class="filtros-ct" data-filtros>
+<div class="filtros-corpo d-flex flex-wrap gap-2 align-items-center">
+  <div class="input-group input-group-sm" data-filtros-fixo style="max-width:340px">
     <span class="input-group-text bg-white border-end-0">
       <i class="bi bi-search text-muted"></i>
     </span>
@@ -68,19 +70,20 @@
            placeholder="Filtrar por título...">
   </div>
 
-  <select id="filtro-fase" class="ts-filtro" multiple placeholder="Todas as fases">
+  <select id="filtro-fase" data-rotulo="Fase" class="ts-filtro" multiple placeholder="Todas as fases">
     <option value="em_cadastro">Em cadastro</option>
     <option value="respostas">Coletando respostas</option>
     <option value="homologacao">Em homologação</option>
     <option value="encerrada">Encerrada</option>
   </select>
 
-  <button type="button" id="btn-limpar-filtros"
+  <button type="button" id="btn-limpar-filtros" data-filtros-limpar
           class="btn btn-sm btn-outline-secondary d-none"
-          style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"
+         
           onclick="limparFiltros()">
     <i class="bi bi-x-lg me-1"></i> Limpar
   </button>
+</div>
 </div>
 
 <!-- Tabela -->
@@ -251,7 +254,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="6" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+          <td colspan="6" class="text-center text-muted py-5">
             <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
             Nenhuma IRP cadastrada.
             <a href="{% url 'gestao_irp_create' %}">Criar agora</a>

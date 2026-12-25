@@ -1,18 +1,18 @@
 {% extends 'base.html' %}
 {% load core_tags %}
 
-{% block title %}{{ irp.titulo }} – IRP CT/UFPB{% endblock %}
+{% block title %}{{ irp.titulo }} – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
-  .tabela-irp { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
+  .tabela-irp { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
   .tabela-irp thead th {
-    background-color: #f8f9fa !important;
-    border-bottom: 2px solid #dee2e6 !important;
+    background-color: var(--fundo) !important;
+    border-bottom: 2px solid var(--borda) !important;
     font-size: 0.6rem !important;
     letter-spacing: .02em;
     text-transform: uppercase;
-    color: #495057;
+    color: var(--texto-2);
     padding: .75rem .4rem;
     vertical-align: middle !important;
     text-align: center;
@@ -29,14 +29,14 @@
   .input-qtd  { width: 72px; text-align: center; font-size: 0.75rem !important; }
   .input-just { min-width: 140px; font-size: 0.75rem !important; }
 
-  .setor-info-card { background: #f8f9fa; border-radius: 8px; padding: .75rem 1rem; border: 1px solid #eee; }
+  .setor-info-card { background: var(--fundo); border-radius: 8px; padding: .75rem 1rem; border: 1px solid #eee; }
   .setor-label { font-size: .65rem; font-weight: 700; text-transform: uppercase;
-                 letter-spacing: .05em; color: #6c757d; margin-bottom: 2px; }
-  .setor-valor { font-size: .85rem; font-weight: 600; color: #212529; }
-  .setor-sub   { font-size: .75rem; color: #6c757d; }
+                 letter-spacing: .05em; color: var(--texto-3); margin-bottom: 2px; }
+  .setor-valor { font-size: .85rem; font-weight: 600; color: var(--texto); }
+  .setor-sub   { font-size: .75rem; color: var(--texto-3); }
 
   #totais-bar { position: sticky; bottom: 0; z-index: 20;
-                font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+                }
 
   .just-obrig { border-color: #7A2632 !important; }
   .just-aviso { font-size: .72rem; color: #7A2632; display: none; margin-top: 2px; }
@@ -51,19 +51,11 @@
 {% block content %}
 
 <!-- Breadcrumb + cabeçalho -->
-<nav aria-label="breadcrumb" class="mb-2">
-  <ol class="breadcrumb small">
-    <li class="breadcrumb-item"><a href="{% url 'irp_list' %}">Minhas IRPs</a></li>
-    <li class="breadcrumb-item active">{{ irp.titulo }}</li>
-  </ol>
-</nav>
-
-<div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="fw-bold mb-0">{{ irp.titulo }}</h4>
-    {% if irp.descricao %}
-    <p class="text-muted small mt-1 mb-0">{{ irp.descricao }}</p>
-    {% endif %}
+    <a class="pg-voltar" href="{% url 'irp_list' %}"><i class="bi bi-arrow-left"></i>Responder IRPs</a>
+    <h1 class="titulo-pagina"><i class="bi bi-pencil-square"></i>{{ irp.titulo }}</h1>
+    {% if irp.descricao %}<p class="pg-sub">{{ irp.descricao }}</p>{% endif %}
   </div>
   <div class="text-end">
     {% if pode_editar %}
@@ -121,7 +113,7 @@
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-body py-3">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <span class="fw-semibold d-flex align-items-center gap-2" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+      <span class="fw-semibold d-flex align-items-center gap-2">
         {% if resposta.usuario.perfil.foto %}
           <img src="{{ resposta.usuario.perfil.foto.url }}" alt=""
                style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
@@ -287,13 +279,13 @@
 <!-- Observações adicionais -->
 {% if pode_editar or resposta.observacao_geral %}
 <div class="card border-0 shadow-sm mb-3">
-  <div class="card-header bg-white fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
+  <div class="card-header bg-white fw-semibold" style="font-size:.875rem">
     <i class="bi bi-chat-left-text me-1 text-muted"></i>Observações Adicionais
     <span class="text-muted fw-normal">(opcional)</span>
   </div>
   <div class="card-body py-3">
     <textarea name="observacao_geral" rows="3" class="form-control"
-              style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem"
+              style="font-size:.875rem"
               {% if not pode_editar %}disabled{% endif %}
               placeholder="Informe aqui observações gerais sobre sua resposta, restrições de fornecimento, pedidos especiais etc.">{{ resposta.observacao_geral }}</textarea>
   </div>
@@ -344,7 +336,7 @@
 <!-- Modal de confirmação -->
 <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="modalConfirmarLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+    <div class="modal-content">
       <div class="modal-header border-0 pb-0">
         <h5 class="modal-title fw-bold" id="modalConfirmarLabel">
           <i class="bi bi-send-check me-2 text-primary"></i>Confirmar envio

@@ -1,6 +1,6 @@
 {% extends 'base_orcamento.html' %}
 
-{% block title %}{% if object %}Editar Despesa{% else %}Nova Despesa{% endif %} — Execução Orçamentária{% endblock %}
+{% block title %}{% if object %}Editar Despesa{% else %}Nova Despesa{% endif %} – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -21,7 +21,7 @@
   align-items: center;
   gap: 10px;
   padding: .65rem .9rem;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--linha);
   background: #fff;
 }
 .panel-title {
@@ -67,7 +67,7 @@
   display: block;
   font-size: .72rem;
   font-weight: 700;
-  color: #6c757d;
+  color: var(--texto-3);
   text-transform: uppercase;
   letter-spacing: .02em;
   margin-bottom: .2rem;
@@ -82,22 +82,16 @@
   align-items: center;
   min-height: var(--desp-field-height);
   padding: .3rem .55rem;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--borda);
   border-radius: .375rem;
   background: #fff;
   font-size: .82rem;
   font-weight: 700;
-  color: #212529;
+  color: var(--texto);
 }
 .res-saldo.is-negative { color: #7A2632; }
 .res-saldo.is-positive { color: #1E6B37; }
-
-.desp-page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
+
 .despesa-form-page {
   width: 100%;
   max-width: none;
@@ -156,9 +150,9 @@
 }
 .licitacao-table thead th,
 .itens-despesa-table thead th {
-  background-color: #f8f9fa !important;
-  border-bottom: 2px solid #dee2e6 !important;
-  color: #495057;
+  background-color: var(--fundo) !important;
+  border-bottom: 2px solid var(--borda) !important;
+  color: var(--texto-2);
   font-size: .6rem !important;
   font-weight: 700;
   letter-spacing: .02em;
@@ -176,7 +170,7 @@
   overflow: hidden;
 }
 .despesa-total-box {
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--borda);
   border-radius: .375rem;
   padding: .45rem .75rem;
   background: #fff;
@@ -188,7 +182,7 @@
   color: #17212f;
 }
 .linha-vazia {
-  color: #6c757d;
+  color: var(--texto-3);
   padding: 18px;
   text-align: center;
 }
@@ -215,19 +209,17 @@
 
 {% block content %}
 <div class="despesa-form-page">
-<div class="desp-page-header mb-3">
-  <div class="d-flex align-items-center gap-2">
-    <a href="{% url 'despesa_list' %}" class="btn btn-sm btn-light"><i class="bi bi-arrow-left"></i></a>
-    <div>
-      <h5 class="mb-0 fw-bold">{% if object %}Editar Despesa{% else %}Nova Despesa{% endif %}</h5>
-      <small class="text-muted">Execução Orçamentária</small>
-    </div>
+<div class="pg-cab desp-page-header">
+  <div>
+    <a class="pg-voltar" href="{% url 'despesa_list' %}"><i class="bi bi-arrow-left"></i>Despesas</a>
+    <h1 class="titulo-pagina"><i class="bi bi-cart4"></i>{% if object %}Editar despesa{% else %}Nova despesa{% endif %}</h1>
+    <p class="pg-sub">Escolha o recurso, descreva o que foi adquirido e vincule ao PDI do exercício.</p>
   </div>
-  <div class="d-flex align-items-center gap-2">
+  <div class="pg-acoes">
     <button type="submit" form="despesa-form" class="btn btn-primary btn-sm px-4">
       <i class="bi bi-check-lg me-1"></i>{% if object %}Salvar alterações{% else %}Registrar despesa{% endif %}
     </button>
-    <a href="{% url 'despesa_list' %}" class="btn btn-light btn-sm px-4">Cancelar</a>
+    <a href="{% url 'despesa_list' %}" class="btn btn-outline-secondary btn-sm px-4">Cancelar</a>
   </div>
 </div>
 
@@ -313,7 +305,7 @@
   <div class="panel-card mb-3">
     <div class="panel-header">
       <div class="panel-title">
-        <span class="icon" style="background:#fff1f0;color:#c6543c"><i class="bi bi-receipt"></i></span>
+        <span class="icon" style="background:var(--pastel-vi);color:#c6543c"><i class="bi bi-receipt"></i></span>
         <div>
           <h6 class="mb-0 fw-bold" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.05em">Despesa</h6>
           <small class="text-muted" style="font-size:.72rem;">Dados do comprometimento orçamentário</small>

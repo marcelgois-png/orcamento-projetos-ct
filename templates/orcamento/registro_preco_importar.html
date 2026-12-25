@@ -1,19 +1,17 @@
 {% extends 'base_orcamento.html' %}
 
-{% block title %}Importar Registro de Preço SIPAC — Execução Orçamentária{% endblock %}
+{% block title %}Importar Registro de Preço SIPAC – Orçamento – Financeiro CT{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between gap-3 mb-3">
-  <div class="d-flex align-items-center gap-2">
-    <a href="{% url 'registro_preco_list' %}" class="btn btn-sm btn-light"><i class="bi bi-arrow-left"></i></a>
-    <div>
-      <h4 class="mb-0 fw-bold">Importar Registro de Preço SIPAC</h4>
-      <small class="text-muted">Use a planilha padrão para trazer licitações anteriores ao sistema.</small>
-    </div>
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% url 'registro_preco_list' %}"><i class="bi bi-arrow-left"></i>Licitações</a>
+    <h1 class="titulo-pagina"><i class="bi bi-upload"></i>Importar registro de preço do SIPAC</h1>
+    <p class="pg-sub">Use a planilha padrão para trazer licitações anteriores ao sistema.</p>
   </div>
-  <a href="{% url 'registro_preco_template_xlsx' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Baixar planilha modelo
-  </a>
+  <div class="pg-acoes">
+    <a href="{% url 'registro_preco_template_xlsx' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Planilha modelo</a>
+  </div>
 </div>
 
 <div class="row g-3">

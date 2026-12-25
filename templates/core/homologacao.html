@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load core_tags %}
-{% block title %}Homologar – {{ irp.titulo }}{% endblock %}
+{% block title %}Homologar – {{ irp.titulo }} – IRP – Financeiro CT{% endblock %}
 {% block extra_head %}
 <style>
   .table-scroll-container {
@@ -9,7 +9,7 @@
     border-radius: 8px 8px 0 0;
   }
   .table-scroll-container::-webkit-scrollbar { width: 6px; height: 6px; }
-  .table-scroll-container::-webkit-scrollbar-thumb { background: #dee2e6; border-radius: 3px; }
+  .table-scroll-container::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 3px; }
 
   .tabela-hom {
     table-layout: fixed;
@@ -30,12 +30,12 @@
     position: sticky !important;
     background-color: #fff !important;
     z-index: 1010;
-    border-right: 1px solid #dee2e6;
+    border-right: 1px solid var(--borda);
   }
   thead th {
     z-index: 1500;
-    background-color: #f8f9fa !important;
-    border-bottom: 2px solid #dee2e6 !important;
+    background-color: var(--fundo) !important;
+    border-bottom: 2px solid var(--borda) !important;
     font-size: 0.6rem !important;
     white-space: normal !important;
     vertical-align: middle !important;
@@ -47,14 +47,14 @@
   }
   thead th.sticky-col { 
     z-index: 1520; 
-    box-shadow: inset 0 -1px 0 #dee2e6;
+    box-shadow: inset 0 -1px 0 var(--borda);
   }
   tfoot td {
     position: sticky !important;
     bottom: 0;
     z-index: 1500;
-    background-color: #f8f9fa !important;
-    border-top: 2px solid #dee2e6 !important;
+    background-color: var(--fundo) !important;
+    border-top: 2px solid var(--borda) !important;
   }
   tfoot td.sticky-col {
     z-index: 1520 !important;
@@ -65,7 +65,7 @@
   }
   
   .last-sticky { 
-    border-right: 2px solid #dee2e6 !important;
+    border-right: 2px solid var(--borda) !important;
     box-shadow: 4px 0 8px rgba(0,0,0,0.05);
   }
 
@@ -98,29 +98,29 @@
     overflow-y: hidden;
     height: 14px;
     background: #f1f3f5;
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--borda);
     border-top: none;
     border-radius: 0 0 8px 8px;
   }
   #partial-scrollbar-dummy { height: 1px; }
 
   .col-sep-ajuste {
-    border-right: 2px solid #dee2e6 !important;
+    border-right: 2px solid var(--borda) !important;
     box-shadow: 4px 0 8px rgba(0,0,0,0.05);
   }
-  .col-ajuste { background: #fffbe6; }
+  .col-ajuste { background: var(--pastel-am); }
   .input-qtd { width: 72px; text-align: center; }
   .fase-badge {
     display: inline-flex; align-items: center; gap: 4px;
     font-size: .72rem; font-weight: 600; border-radius: 20px;
     padding: 2px 10px;
   }
-  .fase-pendente   { background:#fff3cd; color:#664d03; }
-  .fase-homologada { background:#d1e7dd; color:#0a3622; }
-  .fase-rejeitada  { background:#f8d7da; color:#58151c; }
+  .fase-pendente   { background:var(--pastel-am); color:#5e4209; }
+  .fase-homologada { background:var(--pastel-vd); color:#17552b; }
+  .fase-rejeitada  { background:var(--pastel-vi); color:var(--vinho); }
   
   th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
-  th.sortable:hover { background-color: #e9ecef; }
+  th.sortable:hover { background-color: var(--linha); }
   th.sortable .sort-icon { font-size: .6rem; opacity: .35; margin-left: 3px; }
   th.sortable.asc  .sort-icon::after { content: '▲'; opacity: 1; color: #283E4C; }
   th.sortable.desc .sort-icon::after { content: '▼'; opacity: 1; color: #283E4C; }
@@ -131,25 +131,15 @@
 </style>
 {% endblock %}
 {% block content %}
-<div class="mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; display: flex; align-items: center; gap: 8px;">
-    <i class="bi bi-check2-circle text-primary"></i>Homologações
-  </h4>
-</div>
-
-<div class="mb-4">
-  <div style="display:inline-flex; align-items:center; gap:12px; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; border-radius:8px; padding:8px 18px; background:var(--ct-primary); color:#fff; box-shadow:0 2px 4px rgba(0,0,0,.1)">
-    <span class="text-uppercase fw-bold" style="font-size:.72rem; letter-spacing:.12em">IRP</span>
-    <span class="fw-bold" style="font-size:1.1rem; line-height:1">{{ irp.titulo }}</span>
-    {% if irp.descricao %}
-    <span class="fw-semibold" style="font-size:.85rem; letter-spacing:.02em; border-left:1px solid rgba(255,255,255,.3); padding-left:12px">
-      {{ irp.descricao }}
-    </span>
-    {% endif %}
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% url 'homologacao_list' %}"><i class="bi bi-arrow-left"></i>Homologações</a>
+    <h1 class="titulo-pagina"><i class="bi bi-check2-circle"></i>{{ irp.titulo }}</h1>
+    {% if irp.descricao %}<p class="pg-sub">{{ irp.descricao }}</p>{% endif %}
   </div>
 </div>
 
-<div class="mb-4 d-flex flex-column gap-3" style="font-size:.875rem; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif; color:#495057">
+<div class="mb-4 d-flex flex-column gap-3" style="font-size:.875rem; color:var(--texto-2)">
   <div class="d-flex flex-wrap align-items-center" style="gap: 2rem 4rem;">
     <div class="d-flex align-items-center gap-2" style="min-width: 440px;">
       <span class="fw-bold text-dark">Prazos:</span>
@@ -196,12 +186,12 @@
 
   <div class="card border-0 shadow-sm mb-4" id="card-tabela-hom">
     <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 sticky-top" style="top: var(--tb-h); z-index: 1999; box-shadow: 0 2px 4px rgba(0,0,0,.05);">
-      <span class="fw-semibold" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:.875rem">
+      <span class="fw-semibold" style="font-size:.875rem">
         <i class="bi bi-table me-1 text-muted"></i>Intenções de compra — {{ respostas.count }} respondente(s) no grupo
       </span>
       {% if not readonly %}
-      <span class="text-muted small fw-normal" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-        Coluna <span class="badge" style="background:#fffbe6;color:#664d03;border:1px solid #ffc107;font-size:.7rem">Qtd. Homologada</span> é editável
+      <span class="text-muted small fw-normal">
+        Coluna <span class="badge" style="background:var(--pastel-am);color:#5e4209;border:1px solid var(--ambar);font-size:.7rem">Qtd. Homologada</span> é editável
       </span>
       {% else %}
       <span class="badge bg-secondary-subtle text-secondary border" style="font-size:.72rem">
@@ -309,14 +299,14 @@
       </div>
 
       <!-- Rodapé informativo -->
-      <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:#6c757d">
+      <div class="px-3 py-2 bg-white border-top" style="font-size:.68rem;color:var(--texto-3)">
         <i class="bi bi-info-circle me-1"></i>
         Passe o cursor sobre a <strong>descrição</strong> de um item para ver o texto completo, ou sobre as <strong>quantidades intencionadas</strong> para ver as justificativas dos respondentes.
       </div>
     </div>
   </div>
 
-  <div class="card border-0 shadow-sm mt-3" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+  <div class="card border-0 shadow-sm mt-3">
     <div class="card-header bg-white border-bottom py-2 px-3">
       <span class="fw-semibold" style="font-size:.875rem">
         {% if readonly %}
@@ -329,7 +319,7 @@
     <div class="card-body p-3">
 
       {% if homologacao.homologado_em %}
-      <div class="d-flex align-items-center gap-2 p-2 mb-3 rounded border bg-light" style="font-size:.8rem;color:#6c757d">
+      <div class="d-flex align-items-center gap-2 p-2 mb-3 rounded border bg-light" style="font-size:.8rem;color:var(--texto-3)">
         <i class="bi bi-clock-history text-muted flex-shrink-0"></i>
         <span>Última atualização por
           <strong class="text-dark">{% if homologacao.homologado_por.perfil %}{{ homologacao.homologado_por.perfil.nome_completo }}{% else %}{{ homologacao.homologado_por }}{% endif %}</strong>
@@ -347,7 +337,7 @@
       {% endif %}
 
       <div class="mb-3">
-        <label class="form-label fw-semibold mb-1" style="font-size:.82rem;color:#495057">
+        <label class="form-label fw-semibold mb-1" style="font-size:.82rem;color:var(--texto-2)">
           <i class="bi bi-chat-left-text me-1 text-muted"></i>Observação geral
           <span class="fw-normal text-muted">(opcional)</span>
         </label>

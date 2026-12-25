@@ -1,22 +1,22 @@
 {% extends 'base.html' %}
-{% block title %}Importar Itens – IRP CT/UFPB{% endblock %}
+{% block title %}Importar Itens – IRP – Financeiro CT{% endblock %}
 {% block content %}
 <div class="row">
   <div class="col-12">
-    <nav aria-label="breadcrumb" class="mb-2">
-      <ol class="breadcrumb small">
-        <li class="breadcrumb-item"><a href="{% url 'gestao_irp_list' %}">IRPs</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'gestao_item_list' irp.pk %}">{{ irp.titulo }}</a></li>
-        <li class="breadcrumb-item active">Importar Itens</li>
-      </ol>
-    </nav>
+    <div class="pg-cab">
+      <div>
+        <a class="pg-voltar" href="{% url 'gestao_item_list' irp.pk %}"><i class="bi bi-arrow-left"></i>Itens da {{ irp.titulo }}</a>
+        <h1 class="titulo-pagina"><i class="bi bi-upload"></i>Importar itens</h1>
+        <p class="pg-sub">Cadastre de uma vez os itens da {{ irp.titulo }} a partir de uma planilha.</p>
+      </div>
+    </div>
 
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
         <span><i class="bi bi-upload me-1"></i> Importar Itens via Planilha</span>
         <a href="{% url 'gestao_item_template_xlsx' irp.pk %}"
            class="btn btn-sm btn-success fw-semibold"
-           style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+          >
           <i class="bi bi-file-earmark-excel me-1"></i> Baixar Planilha Modelo
         </a>
       </div>

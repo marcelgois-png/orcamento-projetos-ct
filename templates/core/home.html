@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load core_tags %}
-{% block title %}Visão geral – IRP CT/UFPB{% endblock %}
+{% block title %}Visão geral – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -17,7 +17,7 @@
   .metric-total      { border-left-color: var(--petroleo); }
 
   .irp-item {
-    border: 1px solid #f0f0f0;
+    border: 1px solid var(--linha);
     padding: .75rem 1rem;
     border-radius: 8px;
     background: #fff;
@@ -31,10 +31,10 @@
     background: #fff;
   }
   .irp-item .irp-titulo { font-weight: 600; font-size: .9rem; }
-  .irp-item .irp-meta   { font-size: .78rem; color: #6c757d; margin-top: .2rem; }
+  .irp-item .irp-meta   { font-size: .78rem; color: var(--texto-3); margin-top: .2rem; }
 
-  .badge-respondida { background:#d1e7dd; color:#0a3622; font-weight:600; font-size:.72rem; border-radius:20px; padding:2px 9px; }
-  .badge-pendente   { background:#fff3cd; color:#664d03; font-weight:600; font-size:.72rem; border-radius:20px; padding:2px 9px; }
+  .badge-respondida { background:var(--pastel-vd); color:#17552b; font-weight:600; font-size:.72rem; border-radius:20px; padding:2px 9px; }
+  .badge-pendente   { background:var(--pastel-am); color:#5e4209; font-weight:600; font-size:.72rem; border-radius:20px; padding:2px 9px; }
   .fase-badge {
     display: inline-flex; align-items: center; gap: 4px;
     font-size: .72rem; font-weight: 600; border-radius: 20px;
@@ -43,14 +43,14 @@
 
   .resumo-item  { text-align: center; padding: .5rem; }
   .resumo-num   { font-size: 1.8rem; font-weight: 700; color: var(--ct-primary, #283E4C); line-height: 1; }
-  .resumo-label { font-size: .73rem; color: #6c757d; text-transform: uppercase;
+  .resumo-label { font-size: .73rem; color: var(--texto-3); text-transform: uppercase;
                   letter-spacing: .04em; margin-top: .15rem; }
 
-  .enc-item { padding: .5rem 0; border-bottom: 1px solid #f0f0f0; font-size: .85rem; }
+  .enc-item { padding: .5rem 0; border-bottom: 1px solid var(--linha); font-size: .85rem; }
   .enc-item:last-child { border-bottom: none; }
 
   .step-card {
-    border: none; border-radius: 12px; background: #f8f9fa;
+    border: none; border-radius: 12px; background: var(--fundo);
     padding: 1.25rem; height: 100%;
   }
   .step-number {
@@ -60,16 +60,16 @@
     display: flex; align-items: center; justify-content: center;
     margin-bottom: .75rem; flex-shrink: 0;
   }
-  .step-title { font-weight: 700; font-size: .9rem; margin-bottom: .4rem; color: #344759; }
-  .step-desc  { font-size: .8rem; color: #6c757d; line-height: 1.55; }
+  .step-title { font-weight: 700; font-size: .9rem; margin-bottom: .4rem; color: var(--petroleo-escuro); }
+  .step-desc  { font-size: .8rem; color: var(--texto-3); line-height: 1.55; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="vg-cab">
+<div class="pg-cab">
   <div>
-    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-speedometer2 me-2 text-primary"></i>Visão geral</h4>
-    <p class="vg-kicker">As IRPs do CT: o que está aberto, o que espera por você e em que fase está cada processo.</p>
+    <h1 class="titulo-pagina"><i class="bi bi-speedometer2"></i>Visão geral</h1>
+    <p class="pg-sub">As IRPs do CT: o que está aberto, o que espera por você e em que fase está cada processo.</p>
   </div>
   {% if gestor %}
   <a href="{% url 'gestao_irp_create' %}" class="btn btn-primary btn-sm flex-shrink-0"><i class="bi bi-plus-lg me-1"></i>Nova IRP</a>
@@ -138,11 +138,11 @@
                 {{ irp.titulo }}
               </span>
               {% if not irp.itens_ativos %}
-                <span class="fase-badge" style="background:#e9ecef;color:#6c757d;flex-shrink:0">
+                <span class="fase-badge" style="background:var(--linha);color:var(--texto-3);flex-shrink:0">
                   <i class="bi bi-hourglass"></i>Aguardando itens
                 </span>
               {% elif sit.respondidas %}
-                <span class="fase-badge" style="background:#d1e7dd;color:#0a3622;flex-shrink:0">
+                <span class="fase-badge" style="background:var(--pastel-vd);color:#17552b;flex-shrink:0">
                   <i class="bi bi-check2-circle-fill"></i>Respondida{% if sit.linhas|length > 1 %} ({{ sit.respondidas }} de {{ sit.linhas|length }}){% endif %}
                 </span>
               {% endif %}

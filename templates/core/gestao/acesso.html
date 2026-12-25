@@ -21,10 +21,14 @@
 {% endblock %}
 
 {% block content %}
-<h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-key me-2 text-primary"></i>Senhas e acesso</h4>
-<p class="ges-kicker">Ninguém digita a senha de outra pessoa. Contas importadas do inventário entram com o SIAPE e a
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-key"></i>Senhas e acesso</h1>
+    <p class="pg-sub">Ninguém digita a senha de outra pessoa. Contas importadas do inventário entram com o SIAPE e a
   senha inicial (SIAPE + primeiro nome) e criam a própria senha no primeiro acesso. Para quem tem e-mail cadastrado,
   o sistema também envia um link, válido por 24 horas, para ativar a conta ou criar uma senha nova.</p>
+  </div>
+</div>
 
 <div class="filtro-sit" role="group" aria-label="Filtrar por situação">
   <button type="button" data-sit="" aria-pressed="true">Todas ({{ linhas|length }})</button>

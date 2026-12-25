@@ -1,23 +1,23 @@
 {% extends 'base_gestao.html' %}
-{% block title %}Usuários – IRP CT/UFPB{% endblock %}
+{% block title %}Usuários – Gestão – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
   .table tbody td { font-size: .82rem; }
   .col-nome  { font-weight: 400; }
-  .col-nome.inativo { color: #adb5bd; text-decoration: line-through; }
-  .col-login { font-size: .82rem; color: #6c757d; font-family: 'SFMono-Regular', Consolas, monospace; }
-  .col-setor { font-size: .82rem; color: #495057; }
+  .col-nome.inativo { color: var(--cinza); text-decoration: line-through; }
+  .col-login { font-size: .82rem; color: var(--texto-3); font-family: 'SFMono-Regular', Consolas, monospace; }
+  .col-setor { font-size: .82rem; color: var(--texto-2); }
   .avatar-thumb {
     width: 34px; height: 34px; border-radius: 50%;
-    object-fit: cover; border: 1.5px solid #dee2e6;
+    object-fit: cover; border: 1.5px solid var(--borda);
   }
   .avatar-placeholder {
     width: 34px; height: 34px; border-radius: 50%;
-    background: #e9ecef; display: inline-flex;
+    background: var(--linha); display: inline-flex;
     align-items: center; justify-content: center;
-    color: #adb5bd; font-size: 1.1rem; flex-shrink: 0;
-    border: 1.5px solid #dee2e6;
+    color: var(--cinza); font-size: 1.1rem; flex-shrink: 0;
+    border: 1.5px solid var(--borda);
   }
 </style>
 {% endblock %}
@@ -31,16 +31,17 @@
 </form>
 
 <!-- Cabeçalho -->
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h4 class="fw-bold mb-0 titulo-pagina">
-    <i class="bi bi-people me-2 text-primary"></i>Usuários
-  </h4>
-  <div class="d-flex gap-2 flex-wrap align-items-center">
-    <a href="{% url 'gestao_usuario_create' %}" class="btn btn-primary btn-sm fw-semibold">
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-people"></i>Usuários</h1>
+    <p class="pg-sub">Os servidores com acesso ao sistema, o setor de cada um e o perfil.</p>
+  </div>
+  <div class="pg-acoes">
+    <a href="{% url 'gestao_usuario_create' %}" class="btn btn-primary btn-sm">
       <i class="bi bi-person-plus me-1"></i> Novo Usuário
     </a>
     <button type="button" id="btn-apagar-lote"
-            class="btn btn-danger btn-sm fw-semibold" disabled
+            class="btn btn-outline-danger btn-sm" disabled
             onclick="submeterLote()">
       <i class="bi bi-trash3 me-1"></i> Apagar Selecionados
     </button>
@@ -48,8 +49,9 @@
 </div>
 
 <!-- Filtros -->
-<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-  <div class="input-group input-group-sm" style="max-width:340px">
+<div class="filtros-ct" data-filtros>
+<div class="filtros-corpo d-flex flex-wrap gap-2 align-items-center">
+  <div class="input-group input-group-sm" data-filtros-fixo style="max-width:340px">
     <span class="input-group-text bg-white border-end-0">
       <i class="bi bi-search text-muted"></i>
     </span>
@@ -58,12 +60,12 @@
            placeholder="Filtrar por nome ou login...">
   </div>
 
-  <select id="filtro-situacao" class="ts-filtro" multiple placeholder="Todas as situações">
+  <select id="filtro-situacao" data-rotulo="Situação" class="ts-filtro" multiple placeholder="Todas as situações">
     <option value="ativo">Ativo</option>
     <option value="inativo">Inativo</option>
   </select>
 
-  <select id="filtro-perfil" class="ts-filtro" multiple placeholder="Todos os perfis">
+  <select id="filtro-perfil" data-rotulo="Perfil" class="ts-filtro" multiple placeholder="Todos os perfis">
     <option value="admin">Administrador</option>
     <option value="gestor_irp">Assessor de Planejamento</option>
     <option value="diretor_centro">Diretor de Centro</option>
@@ -71,12 +73,13 @@
     <option value="respondente">Respondente</option>
   </select>
 
-  <button type="button" id="btn-limpar-filtros"
+  <button type="button" id="btn-limpar-filtros" data-filtros-limpar
           class="btn btn-sm btn-outline-secondary d-none"
-          style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"
+         
           onclick="limparFiltros()">
     <i class="bi bi-x-lg me-1"></i> Limpar
   </button>
+</div>
 </div>
 
 <!-- Tabela -->
@@ -240,7 +243,7 @@
         {% endwith %}
         {% empty %}
         <tr id="linha-vazia">
-          <td colspan="8" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+          <td colspan="8" class="text-center text-muted py-5">
             <i class="bi bi-people fs-2 d-block mb-2 opacity-25"></i>
             Nenhum usuário cadastrado.
             <a href="{% url 'gestao_usuario_create' %}">Adicionar</a>.

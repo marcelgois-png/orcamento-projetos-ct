@@ -1,9 +1,15 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Excluir Recurso{% endblock %}
+{% block title %}Excluir Recurso – Orçamento – Financeiro CT{% endblock %}
 
 {% block content %}
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% url 'recurso_list' %}"><i class="bi bi-arrow-left"></i>Recursos</a>
+    <h1 class="titulo-pagina"><i class="bi bi-trash"></i>Excluir recurso</h1>
+  </div>
+</div>
 <div class="row justify-content-center">
   <div class="col-lg-5">
     <div class="card border-0 shadow-sm border-danger border-top border-3">
@@ -21,7 +27,7 @@
           <button type="submit" class="btn btn-danger">
             <i class="bi bi-trash me-1"></i>Sim, excluir
           </button>
-          <a href="{% url 'recurso_list' %}" class="btn btn-light">Cancelar</a>
+          <a href="{% url 'recurso_list' %}" class="btn btn-outline-secondary">Cancelar</a>
         </form>
       </div>
     </div>

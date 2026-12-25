@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import HomologacaoSetorItem, Pregao, PregaoItem, Setor
+from core.paginacao import paginar
 from core.rubricas import rubrica_normalizada
 from core.views import gestor_financeiro_pleno_required, gestor_financeiro_required
 
@@ -297,17 +298,13 @@ def orcamento_dashboard(request):
     pdi_perspectiva_map = {}
     sem_vinculo_pdi = Decimal('0')
 
-    # pdi_vinculos column may not exist yet (pending migration); load it safely
-    pdi_vinculos_map = {}
-    try:
-        for row in despesas_qs.values('id', 'pdi_vinculos'):
-            pdi_vinculos_map[row['id']] = row['pdi_vinculos'] or []
-    except Exception:
-        pass
-
-    for despesa in despesas_qs.defer('pdi_vinculos').select_related('perspectiva_pdi', 'objetivo_pdi'):
-        valor = despesa.valor_comprometido or Decimal('0')
-        vinculos = pdi_vinculos_map.get(despesa.id) or []
+    # Uma leitura leve (só os campos usados), sem montar cada despesa com setor e recurso
+    linhas_pdi = despesas_qs.order_by().values(
+        'valor_comprometido', 'pdi_vinculos', 'perspectiva_pdi_id', 'perspectiva_pdi__nome',
+        'objetivo_pdi_id', 'objetivo_pdi__nome')
+    for despesa in linhas_pdi:
+        valor = despesa['valor_comprometido'] or Decimal('0')
+        vinculos = despesa['pdi_vinculos'] or []
 
         if vinculos:
             share = valor / Decimal(len(vinculos))
@@ -327,17 +324,18 @@ def orcamento_dashboard(request):
                         obj_map[o_id]['total'] += share
                 else:
                     sem_vinculo_pdi += share
-        elif despesa.perspectiva_pdi_id:
-            p = despesa.perspectiva_pdi
-            if p.pk not in pdi_perspectiva_map:
-                pdi_perspectiva_map[p.pk] = {'nome': p.nome, 'total': Decimal('0'), 'objetivos': {}}
-            pdi_perspectiva_map[p.pk]['total'] += valor
-            if despesa.objetivo_pdi_id:
-                o = despesa.objetivo_pdi
-                obj_map = pdi_perspectiva_map[p.pk]['objetivos']
-                if o.pk not in obj_map:
-                    obj_map[o.pk] = {'nome': o.nome, 'total': Decimal('0')}
-                obj_map[o.pk]['total'] += valor
+        elif despesa['perspectiva_pdi_id']:
+            p_id = despesa['perspectiva_pdi_id']
+            if p_id not in pdi_perspectiva_map:
+                pdi_perspectiva_map[p_id] = {'nome': despesa['perspectiva_pdi__nome'],
+                                             'total': Decimal('0'), 'objetivos': {}}
+            pdi_perspectiva_map[p_id]['total'] += valor
+            o_id = despesa['objetivo_pdi_id']
+            if o_id:
+                obj_map = pdi_perspectiva_map[p_id]['objetivos']
+                if o_id not in obj_map:
+                    obj_map[o_id] = {'nome': despesa['objetivo_pdi__nome'], 'total': Decimal('0')}
+                obj_map[o_id]['total'] += valor
         else:
             sem_vinculo_pdi += valor
 
@@ -613,7 +611,7 @@ def recurso_list(request):
         qs = qs.order_by('-ano_fiscal', 'setor__sigla')
 
     total_orcado_bruto = qs.aggregate(t=Sum('valor_orcamentario'))['t'] or 0
-    recursos = list(qs)
+    recursos = RecursoOrcamentario.precarregar_saldos(qs)
     total_saldo = sum(r.saldo_atual for r in recursos)
     # Ajuste por transferências (entradas - saídas) dentro do conjunto filtrado
     _rec_ids = [r.pk for r in recursos]
@@ -681,9 +679,12 @@ def recurso_list(request):
         rubrica_map.setdefault(nat, []).append(rb_str)
         natureza_de_rubrica[rb_str] = nat
 
+    # Recursos e, depois deles, as linhas de transferência, divididos em páginas
+    pagina = paginar(request, recursos + linhas_transf)
     ctx = {
-        'recursos':               recursos,
-        'linhas_transf':          linhas_transf,
+        'recursos':               [r for r in pagina if not getattr(r, 'is_transferencia', False)],
+        'linhas_transf':          [r for r in pagina if getattr(r, 'is_transferencia', False)],
+        'page_obj':               pagina,
         'all_records_json':       all_records_json,
         'rubrica_map_json':       json.dumps(rubrica_map),
         'natureza_de_rubrica_json': json.dumps(natureza_de_rubrica),
@@ -1261,8 +1262,10 @@ def transferencia_list(request):
     ordem_db = ORDEM_MAP.get(ordem_param, '-criada_em')
     qs = qs.order_by(ordem_db)
 
+    pagina = paginar(request, qs)
     return render(request, 'orcamento/transferencia_list.html', {
-        'transferencias': qs,
+        'transferencias': pagina,
+        'page_obj': pagina,
         'ordem': ordem_param,
     })
 
@@ -1345,7 +1348,7 @@ def _contexto_transferencia(ano_atual):
             'rubrica': r.rubrica,
             'saldo_atual': float(r.saldo_atual),
         }
-        for r in recursos
+        for r in RecursoOrcamentario.precarregar_saldos(recursos)
     ])
 
     # Todos os setores activos → DESTINO pode receber em qualquer setor
@@ -1494,8 +1497,10 @@ def despesa_list(request):
         situacao__in=SituacaoDespesa.chaves_sem_impacto()
     ).aggregate(t=Sum('valor_comprometido'))['t'] or 0
 
+    pagina = paginar(request, qs)
     ctx = {
-        'despesas':          qs,
+        'despesas':          pagina,
+        'page_obj':          pagina,
         'total_comprometido': total_comprometido,
         'situacoes':         SituacaoDespesa.objects.all(),
         # .order_by() limpa o ordering padrão (-data_despesa) do Meta: sem isso o
@@ -1869,7 +1874,7 @@ def _contexto_despesa(ano_atual):
             'is_material': _is_rubrica_material(r.rubrica),
             'saldo_atual': float(r.saldo_atual),
         }
-        for r in recursos
+        for r in RecursoOrcamentario.precarregar_saldos(recursos)
     ])
     itens = (
         RegistroPrecoItem.objects
@@ -2575,9 +2580,8 @@ def orc_situacao_despesa_delete(request, pk):
 
 @gestor_financeiro_required
 def licitacao_list(request):
-    pregoes = Pregao.objects.select_related('irp').prefetch_related(
-        'itens_pregao__item'
-    ).order_by('-atualizado_em')
+    # A lista mostra só os dados do pregão e da IRP: não carrega os itens
+    pregoes = Pregao.objects.select_related('irp').order_by('-atualizado_em')
     return render(request, 'orcamento/licitacao_list.html', {'pregoes': pregoes})
 
 
@@ -2756,8 +2760,10 @@ def registro_preco_list(request):
         'pregoes_total': len(registros),
         'pregoes_vigentes': sum(1 for r in registros.values() if r.situacao_vigencia == 'vigente'),
     }
+    pagina = paginar(request, itens)
     ctx = {
-        'itens': itens,
+        'itens': pagina,
+        'page_obj': pagina,
         'stats': stats,
         'filtros': {'q': q, 'origem': origem, 'situacao': situacao},
         'situacao_label': _registro_situacao_label,

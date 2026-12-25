@@ -11,7 +11,21 @@ def _norm(value):
     return re.sub(r'[^a-z0-9]+', ' ', text).strip()
 
 
+# Catálogo lido uma vez por requisição (as telas normalizam a rubrica de cada linha).
+_cache_catalogo = {}
+
+
+def limpar_cache_rubricas(**kwargs):
+    _cache_catalogo.clear()
+
+
 def rubrica_catalog_labels():
+    if 'labels' not in _cache_catalogo:
+        _cache_catalogo['labels'] = _ler_catalogo()
+    return list(_cache_catalogo['labels'])
+
+
+def _ler_catalogo():
     try:
         from orcamento.models import Rubrica
         labels = [
@@ -44,6 +58,8 @@ def rubrica_curta(value):
 
 
 def _catalog_lookup():
+    if 'lookup' in _cache_catalogo:
+        return _cache_catalogo['lookup']
     lookup = {}
     for label in rubrica_catalog_labels():
         parts = label.split(' - ', 1)
@@ -53,6 +69,7 @@ def _catalog_lookup():
             key = _norm(alias)
             if key:
                 lookup[key] = label
+    _cache_catalogo['lookup'] = lookup
     return lookup
 
 

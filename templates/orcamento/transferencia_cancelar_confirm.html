@@ -1,20 +1,20 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Cancelar Transferência #{{ transferencia.pk }}{% endblock %}
+{% block title %}Cancelar Transferência #{{ transferencia.pk }} – Orçamento – Financeiro CT{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center gap-2 mb-4">
-  <a href="{% url 'transferencia_list' %}" class="btn btn-sm btn-light">
-    <i class="bi bi-arrow-left"></i>
-  </a>
-  <h5 class="mb-0 fw-bold">Cancelar Transferência #{{ transferencia.pk }}</h5>
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% url 'transferencia_list' %}"><i class="bi bi-arrow-left"></i>Transferências</a>
+    <h1 class="titulo-pagina"><i class="bi bi-arrow-left-right"></i>Cancelar transferência nº {{ transferencia.pk }}</h1>
+  </div>
 </div>
 
 <div class="card border-danger border-0 shadow-sm" style="max-width:560px">
   <div class="card-body p-4">
     <div class="d-flex align-items-center gap-3 mb-3">
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:#fff1f0;color:#c6543c;font-size:1.3rem">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:var(--pastel-vi);color:#c6543c;font-size:1.3rem">
         <i class="bi bi-exclamation-triangle-fill"></i>
       </span>
       <div>

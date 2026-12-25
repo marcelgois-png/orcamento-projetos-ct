@@ -1,6 +1,6 @@
 {% extends 'base_orcamento.html' %}
 
-{% block title %}Nova Transferência - Execução Orçamentária{% endblock %}
+{% block title %}Nova Transferência – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -20,7 +20,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--linha);
   background: #f8fafc;
   border-radius: 10px 10px 0 0;
 }
@@ -43,8 +43,8 @@
   width: 30px; height: 30px;
   border-radius: 7px;
 }
-.panel-origin .icon { background: #fff1f0; color: #c6543c; }
-.panel-destino .icon { background: #e8f5ee; color: #1E6B37; }
+.panel-origin .icon { background: var(--pastel-vi); color: #c6543c; }
+.panel-destino .icon { background: var(--pastel-vd); color: #1E6B37; }
 
 .panel-body { padding: 0 16px; }
 
@@ -62,7 +62,7 @@
 .tr-label {
   font-size: .75rem;
   font-weight: 700;
-  color: #6c757d;
+  color: var(--texto-3);
   text-transform: uppercase;
   letter-spacing: .03em;
   white-space: nowrap;
@@ -83,7 +83,7 @@
   gap: 0 12px;
   min-height: var(--transfer-row-height);
   padding: 4px 16px;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--linha);
   background: #f8fafc;
   border-radius: 10px 10px 0 0;
 }
@@ -102,8 +102,8 @@
   border-radius: 6px;
   flex-shrink: 0;
 }
-.icon-origem { background: #fff1f0; color: #c6543c; }
-.icon-destino { background: #e8f5ee; color: #1E6B37; }
+.icon-origem { background: var(--pastel-vi); color: #c6543c; }
+.icon-destino { background: var(--pastel-vd); color: #1E6B37; }
 
 /* Saldo */
 .tr-saldo {
@@ -112,12 +112,12 @@
   justify-content: flex-start;
   min-height: var(--transfer-field-height);
   padding: .375rem .75rem;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--borda);
   border-radius: .375rem;
   background: #fff;
   font-size: .9rem;
   font-weight: 700;
-  color: #212529;
+  color: var(--texto);
   text-align: left !important;
 }
 .tr-saldo.is-negative { color: #7A2632; }
@@ -139,7 +139,7 @@
 .op-value {
   font-size: .95rem;
   font-weight: 700;
-  color: #212529;
+  color: var(--texto);
 }
 .op-actions {
   padding-top: 10px;
@@ -155,7 +155,7 @@
 .op-field .op-label {
   font-size: .72rem;
   font-weight: 700;
-  color: #6c757d;
+  color: var(--texto-3);
   text-transform: uppercase;
   letter-spacing: .04em;
   margin-bottom: 6px;
@@ -189,12 +189,6 @@
   border: 1px solid #c6f6d5;
   border-radius: .375rem;
   background: #f0fff4;
-}
-.transfer-page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
 }
 .transfer-main-actions {
   display: flex;
@@ -243,7 +237,7 @@
 .rules-table tr:last-child td { border-bottom: 0; }
 .rules-table th {
   background: #f8fafc;
-  color: #6c757d;
+  color: var(--texto-3);
   font-size: .72rem;
   font-weight: 700;
   letter-spacing: .05em;
@@ -270,21 +264,17 @@
 {% endblock %}
 
 {% block content %}
-<div class="transfer-page-header mb-3">
-  <div class="d-flex align-items-center gap-2">
-    <a href="{% url 'transferencia_list' %}" class="btn btn-sm btn-light">
-      <i class="bi bi-arrow-left"></i>
-    </a>
-    <div>
-      <h5 class="mb-0 fw-bold">Nova Transferência</h5>
-      <small class="text-muted">Transferência entre recursos orçamentários.</small>
-    </div>
+<div class="pg-cab transfer-page-header">
+  <div>
+    <a class="pg-voltar" href="{% url 'transferencia_list' %}"><i class="bi bi-arrow-left"></i>Transferências</a>
+    <h1 class="titulo-pagina"><i class="bi bi-arrow-left-right"></i>Nova transferência</h1>
+    <p class="pg-sub">Mova saldo de um recurso orçamentário para outro.</p>
   </div>
-  <div class="transfer-main-actions">
+  <div class="pg-acoes transfer-main-actions">
     <button type="submit" form="transferencia-form" class="btn btn-primary btn-sm px-4">
       <i class="bi bi-check-lg me-1"></i>Registrar
     </button>
-    <a href="{% url 'transferencia_list' %}" class="btn btn-light btn-sm px-4 text-center">
+    <a href="{% url 'transferencia_list' %}" class="btn btn-outline-secondary btn-sm px-4 text-center">
       Cancelar
     </a>
   </div>
@@ -307,7 +297,7 @@
   <div class="row g-3 align-items-stretch">
 
     <!-- ① OPERAÇÃO -->
-    <div class="col-4">
+    <div class="col-12 col-lg-4">
       <div class="panel-card h-100 d-flex flex-column operation-card">
         <div class="panel-header">
           <div class="panel-title">
@@ -350,7 +340,7 @@
     </div>
 
     <!-- ② SETORES ENVOLVIDOS -->
-    <div class="col-8 d-flex flex-column gap-3">
+    <div class="col-12 col-lg-8 d-flex flex-column gap-3">
       <div class="panel-card">
 
         <!-- Título do painel -->

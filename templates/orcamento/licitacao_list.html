@@ -1,19 +1,21 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Licitações IRP — Referência{% endblock %}
+{% block title %}Licitações IRP – Orçamento – Financeiro CT{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-  <h4 class="mb-0 fw-bold">Licitações IRP — Pregões</h4>
-  <small class="text-muted">Pregões do módulo IRP disponíveis como referência para despesas</small>
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><span class="icon-auction-gavel" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M1 21h12v-2H1v2Zm4.25-12.93 2.83-2.83 14.14 14.15-2.83 2.82L5.25 8.07Zm7.07-7.07 5.66 5.66-2.83 2.83L9.49 3.83 12.32 1ZM3.83 9.49l5.66 5.65-2.83 2.83L1 12.31l2.83-2.82Z"/></svg></span>Pregões das IRPs</h1>
+    <p class="pg-sub">Pregões do módulo IRP disponíveis como referência para as despesas.</p>
+  </div>
 </div>
 
 <div class="card border-0 shadow-sm">
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-sm table-hover mb-0 small align-middle">
-        <thead class="table-dark">
+        <thead class="table-light">
           <tr>
             <th class="px-3">Nº Pregão</th>
             <th>IRP</th>

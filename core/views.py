@@ -11,7 +11,8 @@ from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import DecimalField, F, Q, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -295,7 +296,7 @@ def home(request):
 
     # ── Fases das IRPs liberadas ──
     fases = {'respostas': 0, 'homologacao': 0, 'encerrada': 0}
-    for irp in IRP.objects.filter(liberada=True).prefetch_related('respostas'):
+    for irp in IRP.precarregar_fases(IRP.objects.filter(liberada=True)):
         f = irp.fase_atual
         if f in fases:
             fases[f] += 1
@@ -350,7 +351,7 @@ def _homologacoes_pendentes(perfil):
         itens__respostas_item__resposta__respondida_em__isnull=False,
         itens__respostas_item__resposta__setor__in=grupo,
     ).exclude(pk__in=decididas).distinct().order_by('prazo_homologacao', 'prazo'))
-    return [irp for irp in candidatas if irp.fase_atual == 'homologacao']
+    return [irp for irp in IRP.precarregar_fases(candidatas) if irp.fase_atual == 'homologacao']
 
 
 @login_required
@@ -614,6 +615,7 @@ def dashboard(request):
     if all_irp_pks:
         irps_para_dados = [i for i in irps_para_dados if str(i.pk) in all_irp_pks]
     if fase_ids_param:
+        IRP.precarregar_fases(irps_para_dados)
         irps_para_dados = [i for i in irps_para_dados if i.fase_atual in fase_ids_param]
 
     # Setor filter — expand parent setores to include children
@@ -662,162 +664,13 @@ def dashboard(request):
                     .select_related('perfil')
                     .order_by('perfil__nome_completo'))
 
-    dados = _calcular_dados(irps_para_dados, setor_ids_ok, solicitante_pks) if irps_para_dados else None
-
-    # Gráfico por setor (mesmo modelo de gestao_resultados, mas agrega todas as IRPs filtradas)
-    por_nivel_chart = []
-    if irps_para_dados:
-        qs_chart = (
-            Resposta.objects
-            .filter(irp__in=irps_para_dados)
-            .select_related('usuario__perfil__setor', 'setor')
-            .prefetch_related('itens_resposta__item')
-        )
-        if solicitante_pks:
-            qs_chart = qs_chart.filter(usuario__pk__in=solicitante_pks)
-        if setor_ids_ok is not None:
-            class _SeitorIter:
-                def __init__(self, qs, ids):
-                    self._qs, self._ids = qs, ids
-
-                def __iter__(self):
-                    for resp in self._qs:
-                        s = resp.setor
-                        if not s:
-                            try:
-                                s = resp.usuario.perfil.setor
-                            except Exception:
-                                s = None
-                        if s and s.pk in self._ids:
-                            yield resp
-
-            por_nivel_chart = _build_por_nivel_chart(_SeitorIter(qs_chart, setor_ids_ok))
-        else:
-            por_nivel_chart = _build_por_nivel_chart(qs_chart)
-
-    # ── Gráfico por solicitante ──────────────────────────────────────────────
-    por_solicitante_chart = []
-    if irps_para_dados:
-        sol_map = {}
-        qs_sol = (
-            Resposta.objects
-            .filter(irp__in=irps_para_dados)
-            .select_related('usuario__perfil')
-            .prefetch_related('itens_resposta__item')
-        )
-        if setor_ids_ok is not None:
-            filtered_resps = []
-            for resp in qs_sol:
-                s = resp.setor
-                if not s:
-                    try:
-                        s = resp.usuario.perfil.setor
-                    except Exception:
-                        s = None
-                if s and s.pk in setor_ids_ok:
-                    filtered_resps.append(resp)
-            qs_sol_iter = filtered_resps
-        else:
-            qs_sol_iter = list(qs_sol)
-        if solicitante_pks:
-            qs_sol_iter = [r for r in qs_sol_iter if r.usuario_id in solicitante_pks]
-        for resp in qs_sol_iter:
-            uid = resp.usuario_id
-            try:
-                nome = resp.usuario.perfil.nome_completo if resp.usuario.perfil.nome_completo else resp.usuario.username
-            except Exception:
-                nome = resp.usuario.username
-            if uid not in sol_map:
-                sol_map[uid] = {'nome': nome, 'valor': Decimal('0')}
-            for ri in resp.itens_resposta.all():
-                if ri.quantidade and ri.quantidade > 0:
-                    sol_map[uid]['valor'] += ri.quantidade * ri.item.preco_estimado
-        por_solicitante_chart = sorted(sol_map.values(), key=lambda x: x['valor'], reverse=True)
-
-    # ── Tabela por IRP ───────────────────────────────────────────────────────
-    por_irp_tabela = []
-    if irps_para_dados:
-        for irp in irps_para_dados:
-            fase = irp.fase_atual
-            hom_pendente = fase in ('respostas', 'homologacao')
-
-            # Intencionado: R$, Qtd e Respondentes por item
-            item_intenc_v   = {} # item_pk -> R$
-            item_intenc_q   = {} # item_pk -> Qtd
-            item_resp_users = {} # item_pk -> set(user_pks)
-            
-            respostas_itens_qs = (RespostaItem.objects
-                                  .filter(resposta__irp=irp, quantidade__gt=0, resposta__respondida_em__isnull=False)
-                                  .select_related('item', 'resposta'))
-            
-            for ri in respostas_itens_qs:
-                pk = ri.item_id
-                val = ri.quantidade * ri.item.preco_estimado
-                item_intenc_v[pk] = item_intenc_v.get(pk, Decimal('0')) + val
-                item_intenc_q[pk] = item_intenc_q.get(pk, Decimal('0')) + ri.quantidade
-                if pk not in item_resp_users:
-                    item_resp_users[pk] = set()
-                item_resp_users[pk].add(ri.resposta.usuario_id)
-
-            # Homologado: R$ e Qtd por item
-            item_hom_v = {}
-            item_hom_q = {}
-            for hi in (HomologacaoSetorItem.objects
-                       .filter(homologacao__irp=irp, homologacao__status='homologada', quantidade_aprovada__isnull=False)
-                       .select_related('item')):
-                qty = hi.quantidade_aprovada or Decimal('0')
-                pk = hi.item_id
-                item_hom_v[pk] = item_hom_v.get(pk, Decimal('0')) + qty * hi.item.preco_estimado
-                item_hom_q[pk] = item_hom_q.get(pk, Decimal('0')) + qty
-
-            # Licitado: R$ e Qtd por item (baseado na Qtd Homologada e Preço Licitado se houver)
-            item_lic_v = {}
-            item_lic_q = {}
-            p_itens_qs = (PregaoItem.objects
-                          .filter(pregao__irp=irp, situacao='licitado')
-                          .select_related('item'))
-            for pi in p_itens_qs:
-                pk = pi.item_id
-                q_hom = item_hom_q.get(pk, Decimal('0'))
-                if q_hom > 0:
-                    p_lic = pi.preco_licitado if pi.preco_licitado else pi.item.preco_estimado
-                    item_lic_v[pk] = q_hom * p_lic
-                    item_lic_q[pk] = q_hom
-
-            itens_rows = []
-            # Listar todos os itens da IRP que tiveram intenção
-            todos_itens_irp = irp.itens.all().order_by('numero')
-            for item_obj in todos_itens_irp:
-                pk = item_obj.pk
-                r_intenc = item_intenc_v.get(pk, Decimal('0'))
-                if r_intenc == 0 and pk not in item_hom_v:
-                    continue # Pula itens sem qualquer movimento
-                
-                itens_rows.append({
-                    'item': item_obj,
-                    'n_respondentes': len(item_resp_users.get(pk, [])),
-                    'r_intenc': r_intenc,
-                    'q_intenc': item_intenc_q.get(pk, Decimal('0')),
-                    'r_hom': item_hom_v.get(pk, Decimal('0')),
-                    'q_hom': item_hom_q.get(pk, Decimal('0')),
-                    'r_lic': item_lic_v.get(pk, Decimal('0')),
-                    'q_lic': item_lic_q.get(pk, Decimal('0')),
-                })
-
-            if itens_rows:
-                por_irp_tabela.append({
-                    'irp': irp,
-                    'n_respostas': Resposta.objects.filter(irp=irp, respondida_em__isnull=False).values('usuario').distinct().count(),
-                    'r_intenc': sum(r['r_intenc'] for r in itens_rows),
-                    'q_intenc': sum(r['q_intenc'] for r in itens_rows),
-                    'r_hom': sum(r['r_hom'] for r in itens_rows),
-                    'q_hom': sum(r['q_hom'] for r in itens_rows),
-                    'r_lic': sum(r['r_lic'] for r in itens_rows),
-                    'q_lic': sum(r['q_lic'] for r in itens_rows),
-                    'hom_pendente': hom_pendente,
-                    'itens': itens_rows,
-                })
-        por_irp_tabela.sort(key=lambda x: x['r_intenc'], reverse=True)
+    irp_ids = [i.pk for i in irps_para_dados]
+    dados = (_calcular_dados(irp_ids, setor_ids_ok, solicitante_pks) if irps_para_dados else None)
+    por_nivel_chart = (_por_nivel_chart_agregado(irp_ids, setor_ids_ok, solicitante_pks)
+                       if irps_para_dados else [])
+    por_solicitante_chart = (_por_solicitante_agregado(irp_ids, setor_ids_ok, solicitante_pks)
+                             if irps_para_dados else [])
+    por_irp_tabela = _tabela_por_irp(irps_para_dados) if irps_para_dados else []
 
     return render(request, 'core/dashboard.html', {
         'irps': irps,
@@ -840,146 +693,171 @@ def dashboard(request):
     })
 
 
-def _calcular_dados(irps, setor_ids_ok=None, solicitante_pks=None):
-    # Busca todas as respostas com fallback de setor via perfil
-    respostas_qs = (
-        Resposta.objects
-        .filter(irp__in=irps, respondida_em__isnull=False)
-        .select_related('usuario__perfil__setor', 'setor')
-        .prefetch_related('itens_resposta__item')
-    )
+# ── Agregações do painel de IRPs (feitas no banco, sem carregar cada resposta) ──
+
+_DEC = DecimalField(max_digits=24, decimal_places=5)
+
+
+def _valor_intencao(prefixo=''):
+    """quantidade × preço de referência do item, para somar no banco."""
+    return ExpressionWrapper(F(f'{prefixo}quantidade') * F(f'{prefixo}item__preco_estimado'), output_field=_DEC)
+
+
+def _setor_da_resposta(prefixo=''):
+    """Setor da resposta ou, sem ele, o setor do perfil de quem respondeu."""
+    return Coalesce(f'{prefixo}setor_id', f'{prefixo}usuario__perfil__setor_id')
+
+
+def _respostas_filtradas(irp_ids, setor_ids_ok=None, solicitante_pks=None, so_respondidas=True):
+    """Lista de dicts {pk, usuario_id, setor} das respostas que passam nos filtros."""
+    qs = Resposta.objects.filter(irp_id__in=irp_ids)
+    if so_respondidas:
+        qs = qs.filter(respondida_em__isnull=False)
     if solicitante_pks:
-        respostas_qs = respostas_qs.filter(usuario__pk__in=solicitante_pks)
+        qs = qs.filter(usuario_id__in=solicitante_pks)
+    linhas = list(qs.annotate(setor_res=_setor_da_resposta()).values('pk', 'usuario_id', 'setor_res'))
+    if setor_ids_ok is not None:
+        linhas = [r for r in linhas if r['setor_res'] in setor_ids_ok]
+    return linhas
 
-    # Agrega por setor resolvido (com fallback de perfil)
-    setor_data = {}   # setor_pk → {setor, respondentes, r_intenc, itens_set, hom_raiz}
-    total_r_intenc = Decimal('0')
-    total_respostas = 0      # Resposta objects (uma por IRP por usuário)
-    usuarios_set = set()     # usuários únicos (respondentes)
 
-    for resp in respostas_qs:
-        setor = resp.setor
-        if not setor:
-            try:
-                setor = resp.usuario.perfil.setor
-            except Exception:
-                setor = None
+def _intencoes_por(campo, irp_ids, setor_ids_ok=None, solicitante_pks=None, so_respondidas=True):
+    """Soma das intenções (R$) agrupada por `campo` ('setor_res' ou 'resposta__usuario_id')."""
+    qs = RespostaItem.objects.filter(resposta__irp_id__in=irp_ids, quantidade__gt=0)
+    if so_respondidas:
+        qs = qs.filter(resposta__respondida_em__isnull=False)
+    if solicitante_pks:
+        qs = qs.filter(resposta__usuario_id__in=solicitante_pks)
+    qs = qs.annotate(setor_res=_setor_da_resposta('resposta__'))
+    if setor_ids_ok is not None:
+        qs = qs.filter(setor_res__in=setor_ids_ok)
+    return {r[campo]: r['valor'] or Decimal('0')
+            for r in qs.order_by().values(campo).annotate(valor=Sum(_valor_intencao()))}
 
-        if setor_ids_ok is not None:
-            if setor is None or setor.pk not in setor_ids_ok:
-                continue
 
-        total_respostas += 1
-        usuarios_set.add(resp.usuario_id)
-        r_resp = Decimal('0')
-        itens_resp = set()
-        for ri in resp.itens_resposta.all():
-            if ri.quantidade and ri.quantidade > 0:
-                r_resp += ri.quantidade * ri.item.preco_estimado
-                itens_resp.add(ri.item_id)
+def _calcular_dados(irp_ids, setor_ids_ok=None, solicitante_pks=None):
+    """Totais do painel de IRPs (cartões do topo)."""
+    respostas = _respostas_filtradas(irp_ids, setor_ids_ok, solicitante_pks)
+    total_r_intenc = sum(_intencoes_por('setor_res', irp_ids, setor_ids_ok, solicitante_pks).values(),
+                         Decimal('0'))
 
-        total_r_intenc += r_resp
-
-        if setor:
-            hom_raiz = _get_hom_setor_raiz(setor)
-            if setor.pk not in setor_data:
-                setor_data[setor.pk] = {
-                    'setor': setor,
-                    'respondentes': 0,
-                    'r_intenc': Decimal('0'),
-                    'itens_set': set(),
-                    'hom_raiz': hom_raiz,
-                }
-            setor_data[setor.pk]['respondentes'] += 1
-            setor_data[setor.pk]['r_intenc'] += r_resp
-            setor_data[setor.pk]['itens_set'].update(itens_resp)
-
-    # Hom por hom_raiz único
-    hom_raiz_pks = {sp['hom_raiz'].pk for sp in setor_data.values() if sp['hom_raiz']}
-    raiz_hom_data = {}  # raiz_pk → {r_hom}
-    for raiz_pk in hom_raiz_pks:
-        r_hom = Decimal('0')
-        for hom in HomologacaoSetor.objects.filter(irp__in=irps, setor_raiz_id=raiz_pk, status='homologada'):
-            for hi in (HomologacaoSetorItem.objects
-                       .filter(homologacao=hom, quantidade_aprovada__isnull=False)
-                       .select_related('item')):
-                r_hom += (hi.quantidade_aprovada or 0) * hi.item.preco_estimado
-        raiz_hom_data[raiz_pk] = {'r_hom': r_hom}
-
-    # total_r_hom/total_r_lic: somas diretas dos itens homologados/licitados das IRPs
+    # Homologado e licitado (todas as IRPs filtradas)
+    lic_map = {}  # item_pk -> preço licitado (ou de referência)
+    for item_id, preco_lic, preco_ref in (PregaoItem.objects
+                                          .filter(pregao__irp_id__in=irp_ids, situacao='licitado')
+                                          .values_list('item_id', 'preco_licitado', 'item__preco_estimado')):
+        lic_map[item_id] = preco_lic if preco_lic else preco_ref
     total_r_hom = Decimal('0')
     total_r_lic = Decimal('0')
-    
-    # Cache licitado pks e preços
-    lic_map = {} # item_pk -> preco_licitado or preco_estimado
-    for pi in PregaoItem.objects.filter(pregao__irp__in=irps, situacao='licitado').select_related('item'):
-        lic_map[pi.item_id] = pi.preco_licitado if pi.preco_licitado else pi.item.preco_estimado
-
-    for hi in (HomologacaoSetorItem.objects
-               .filter(homologacao__irp__in=irps, homologacao__status='homologada',
-                       quantidade_aprovada__isnull=False)
-               .select_related('item')):
-        qty = hi.quantidade_aprovada or Decimal('0')
-        total_r_hom += qty * hi.item.preco_estimado
-        if hi.item_id in lic_map:
-            total_r_lic += qty * lic_map[hi.item_id]
-
-    # Agrupa por nível (Adm / Dept+Labs / Coord)
-    NIVEL_GRUPOS = [
-        ('Setores Administrativos', {'centro', 'direcao', 'administrativo', 'secretaria'}),
-        ('Departamentos e Laboratórios', {'departamento', 'laboratorio'}),
-        ('Coordenações', {'coordenacao_g', 'coordenacao_pg'}),
-    ]
-
-    por_setor = []
-
-    for grupo_nome, tipos in NIVEL_GRUPOS:
-        g_respondentes = 0
-        g_itens = 0
-        g_r_intenc = Decimal('0')
-        g_r_hom = Decimal('0')
-        por_sub = []
-        seen_raiz_pks = set()
-
-        for sp in sorted(setor_data.values(), key=lambda x: x['r_intenc'], reverse=True):
-            if sp['setor'].tipo not in tipos:
-                continue
-            g_respondentes += sp['respondentes']
-            g_itens += len(sp['itens_set'])
-            g_r_intenc += sp['r_intenc']
-            hr = sp['hom_raiz']
-            if hr and hr.pk not in seen_raiz_pks:
-                seen_raiz_pks.add(hr.pk)
-                hd = raiz_hom_data.get(hr.pk, {})
-                g_r_hom += hd.get('r_hom', Decimal('0'))
-            por_sub.append({
-                'setor': sp['setor'],
-                'respondentes': sp['respondentes'],
-                'itens': len(sp['itens_set']),
-                'r_intenc': sp['r_intenc'],
-            })
-
-        if por_sub:
-            por_setor.append({
-                'grupo_nome': grupo_nome,
-                'respondentes': g_respondentes,
-                'itens': g_itens,
-                'r_intenc': g_r_intenc,
-                'r_hom': g_r_hom,
-                'por_subsetor': por_sub,
-            })
-
-    por_setor.sort(key=lambda x: x['r_intenc'], reverse=True)
+    for r in (HomologacaoSetorItem.objects
+              .filter(homologacao__irp_id__in=irp_ids, homologacao__status='homologada',
+                      quantidade_aprovada__isnull=False)
+              .order_by().values('item_id', 'item__preco_estimado').annotate(q=Sum('quantidade_aprovada'))):
+        q = r['q'] or Decimal('0')
+        total_r_hom += q * r['item__preco_estimado']
+        if r['item_id'] in lic_map:
+            total_r_lic += q * lic_map[r['item_id']]
 
     return {
-        'total_respondentes': len(usuarios_set),
-        'total_respostas': total_respostas,
-        'total_itens_irp': sum(irp.itens.count() for irp in irps),
+        'total_respondentes': len({r['usuario_id'] for r in respostas}),
+        'total_respostas': len(respostas),
+        'total_itens_irp': Item.objects.filter(irp_id__in=irp_ids).count(),
         'total_r_intenc': total_r_intenc,
         'total_r_hom': total_r_hom,
         'total_r_lic': total_r_lic,
-        'por_setor': por_setor,
     }
+
+
+def _por_nivel_chart_agregado(irp_ids, setor_ids_ok=None, solicitante_pks=None):
+    """Gráfico por setor: {label, nome, nivel, cor, valor}, do maior para o menor."""
+    respostas = _respostas_filtradas(irp_ids, setor_ids_ok, solicitante_pks, so_respondidas=False)
+    valores = _intencoes_por('setor_res', irp_ids, setor_ids_ok, solicitante_pks, so_respondidas=False)
+    setor_ids = {r['setor_res'] for r in respostas if r['setor_res']}
+    linhas = []
+    for setor in Setor.objects.filter(pk__in=setor_ids):
+        nivel, cor = _NIVEL_SETOR.get(setor.tipo, ('Outros', '#adb5bd'))
+        linhas.append({'label': setor.sigla if setor.sigla else setor.nome, 'nome': setor.nome,
+                       'nivel': nivel, 'cor': cor, 'valor': valores.get(setor.pk, Decimal('0'))})
+    return sorted(linhas, key=lambda x: x['valor'], reverse=True)
+
+
+def _por_solicitante_agregado(irp_ids, setor_ids_ok=None, solicitante_pks=None):
+    """Gráfico por solicitante: {nome, valor}, do maior para o menor."""
+    respostas = _respostas_filtradas(irp_ids, setor_ids_ok, solicitante_pks, so_respondidas=False)
+    valores = _intencoes_por('resposta__usuario_id', irp_ids, setor_ids_ok, solicitante_pks,
+                             so_respondidas=False)
+    nomes = {u['pk']: u['perfil__nome_completo'] or u['username']
+             for u in User.objects.filter(pk__in={r['usuario_id'] for r in respostas})
+             .values('pk', 'username', 'perfil__nome_completo')}
+    linhas = [{'nome': nome, 'valor': valores.get(uid, Decimal('0'))} for uid, nome in nomes.items()]
+    return sorted(linhas, key=lambda x: x['valor'], reverse=True)
+
+
+def _tabela_por_irp(irps):
+    """Tabela do painel: por IRP e por item, intencionado, homologado e licitado."""
+    irp_ids = [i.pk for i in irps]
+    IRP.precarregar_fases(irps)
+    intenc = {r['item_id']: r for r in (
+        RespostaItem.objects
+        .filter(resposta__irp_id__in=irp_ids, quantidade__gt=0, resposta__respondida_em__isnull=False)
+        .order_by().values('item_id')
+        .annotate(v=Sum(_valor_intencao()), q=Sum('quantidade'),
+                  n=Count('resposta__usuario_id', distinct=True)))}
+    hom_q = {r['item_id']: r['q'] or Decimal('0') for r in (
+        HomologacaoSetorItem.objects
+        .filter(homologacao__irp_id__in=irp_ids, homologacao__status='homologada',
+                quantidade_aprovada__isnull=False)
+        .order_by().values('item_id').annotate(q=Sum('quantidade_aprovada')))}
+    lic_preco = {item_id: preco for item_id, preco in (
+        PregaoItem.objects.filter(pregao__irp_id__in=irp_ids, situacao='licitado')
+        .values_list('item_id', 'preco_licitado'))}
+    n_respostas = {r['irp_id']: r['n'] for r in (
+        Resposta.objects.filter(irp_id__in=irp_ids, respondida_em__isnull=False)
+        .order_by().values('irp_id').annotate(n=Count('usuario_id', distinct=True)))}
+    itens_por_irp = {}
+    for item in Item.objects.filter(irp_id__in=irp_ids).order_by('numero'):
+        itens_por_irp.setdefault(item.irp_id, []).append(item)
+
+    zero = Decimal('0')
+    tabela = []
+    for irp in irps:
+        itens_rows = []
+        for item_obj in itens_por_irp.get(irp.pk, []):
+            pk = item_obj.pk
+            i = intenc.get(pk, {})
+            r_intenc = i.get('v') or zero
+            if r_intenc == 0 and pk not in hom_q:
+                continue  # Pula itens sem qualquer movimento
+            q_hom = hom_q.get(pk, zero)
+            r_lic = q_lic = zero
+            if pk in lic_preco and q_hom > 0:
+                p_lic = lic_preco[pk] if lic_preco[pk] else item_obj.preco_estimado
+                r_lic, q_lic = q_hom * p_lic, q_hom
+            itens_rows.append({
+                'item': item_obj,
+                'n_respondentes': i.get('n', 0),
+                'r_intenc': r_intenc,
+                'q_intenc': i.get('q') or zero,
+                'r_hom': q_hom * item_obj.preco_estimado,
+                'q_hom': q_hom,
+                'r_lic': r_lic,
+                'q_lic': q_lic,
+            })
+        if itens_rows:
+            tabela.append({
+                'irp': irp,
+                'n_respostas': n_respostas.get(irp.pk, 0),
+                'r_intenc': sum((r['r_intenc'] for r in itens_rows), zero),
+                'q_intenc': sum((r['q_intenc'] for r in itens_rows), zero),
+                'r_hom': sum((r['r_hom'] for r in itens_rows), zero),
+                'q_hom': sum((r['q_hom'] for r in itens_rows), zero),
+                'r_lic': sum((r['r_lic'] for r in itens_rows), zero),
+                'q_lic': sum((r['q_lic'] for r in itens_rows), zero),
+                'hom_pendente': irp.fase_atual in ('respostas', 'homologacao'),
+                'itens': itens_rows,
+            })
+    tabela.sort(key=lambda x: x['r_intenc'], reverse=True)
+    return tabela
 
 
 # ---------------------------------------------------------------------------
@@ -1009,44 +887,62 @@ def homologacao_list(request):
         # Grupo homologado por este setor (ver core.models.raiz_homologacao)
         todos_setores = setores_do_grupo(setor_raiz)
 
-    # Buscar IRPs
-    filter_kwargs = {
-        'itens__respostas_item__quantidade__gt': 0,
-        'itens__respostas_item__resposta__respondida_em__isnull': False,
-    }
+    # Buscar IRPs com intenção enviada (do grupo, quando não é supervisor).
+    # Exists/Subquery evitam juntar todas as respostas e itens numa consulta só.
+    from django.db.models import Exists, IntegerField, OuterRef, Subquery
+    intencoes = RespostaItem.objects.filter(
+        item__irp=OuterRef('pk'), quantidade__gt=0, resposta__respondida_em__isnull=False)
+    # Itens ativos com intenção enviada (do grupo): é o número mostrado na coluna "Itens"
+    intencoes_do_item = RespostaItem.objects.filter(
+        item=OuterRef('pk'), quantidade__gt=0, resposta__respondida_em__isnull=False)
     if todos_setores:
-        filter_kwargs['itens__respostas_item__resposta__setor__in'] = todos_setores
+        intencoes = intencoes.filter(resposta__setor__in=todos_setores)
+        intencoes_do_item = intencoes_do_item.filter(resposta__setor__in=todos_setores)
+
+    def contagem(qs):
+        return Coalesce(Subquery(qs.order_by().values('irp').annotate(n=Count('pk')).values('n')[:1],
+                                 output_field=IntegerField()), 0)
 
     irps_com_intencao = (IRP.objects
-                         .filter(**filter_kwargs)
-                         .distinct()
+                         .filter(Exists(intencoes))
                          .annotate(
-                             itens_ativos=Count('itens', filter=Qf(itens__ativo=True), distinct=True),
-                             total_respostas=Count('respostas', filter=Qf(respostas__respondida_em__isnull=False), distinct=True),
+                             itens_ativos=contagem(Item.objects.filter(
+                                 irp=OuterRef('pk'), ativo=True).filter(Exists(intencoes_do_item))),
+                             total_respostas=contagem(Resposta.objects.filter(
+                                 irp=OuterRef('pk'), respondida_em__isnull=False)),
                          )
                          .order_by('-criada_em'))
+
+    irps_com_intencao = IRP.precarregar_fases(irps_com_intencao)
+    ids = [irp.pk for irp in irps_com_intencao]
+    # Homologações e pregões de todas as IRPs da lista, numa consulta cada
+    status_por_irp = {}
+    for irp_id, st in HomologacaoSetor.objects.filter(irp_id__in=ids).values_list('irp_id', 'status'):
+        status_por_irp.setdefault(irp_id, []).append(st)
+    homs_do_setor = ({h.irp_id: h for h in HomologacaoSetor.objects.filter(irp_id__in=ids, setor_raiz=setor_raiz)}
+                     if not is_supervisor else {})
+    com_pregao = set(Pregao.objects.filter(irp_id__in=ids).values_list('irp_id', flat=True))
 
     irps_com_status = []
     for irp in irps_com_intencao:
         # Se supervisor, o status de "homologação" é um resumo (homologada se todos os envolvidos homologaram)
         if is_supervisor:
             # Status real: verifica as HomologacaoSetor existentes
-            homs = HomologacaoSetor.objects.filter(irp=irp)
-            total_homs = homs.count()
-            if total_homs == 0:
+            sts = status_por_irp.get(irp.pk, [])
+            if not sts:
                 hstatus = 'pendente'
-            elif homs.filter(status='homologada').count() == total_homs:
+            elif all(st == 'homologada' for st in sts):
                 hstatus = 'homologada'
-            elif homs.filter(status='rejeitada').exists():
+            elif 'rejeitada' in sts:
                 hstatus = 'rejeitada'
             else:
                 hstatus = 'pendente'
 
             hom_fake = type('FakeHom', (), {'status': hstatus})()
         else:
-            hom_fake = HomologacaoSetor.objects.filter(irp=irp, setor_raiz=setor_raiz).first()
+            hom_fake = homs_do_setor.get(irp.pk)
 
-        has_pregao = Pregao.objects.filter(irp=irp).exists()
+        has_pregao = irp.pk in com_pregao
         irps_com_status.append({
             'irp': irp,
             'homologacao': hom_fake,
@@ -1331,17 +1227,37 @@ def licitacao_detalhe(request, irp_pk):
 
     raizes_decididas = set(HomologacaoSetor.objects.filter(
         irp=irp, status__in=['homologada', 'rejeitada']).values_list('setor_raiz_id', flat=True))
+    itens = list(itens)
+    # Itens do pregão: cria de uma vez os que faltam e lê todos numa consulta
+    existentes = set(PregaoItem.objects.filter(pregao=pregao).values_list('item_id', flat=True))
+    faltam = [PregaoItem(pregao=pregao, item=item) for item in itens if item.pk not in existentes]
+    if faltam:
+        PregaoItem.objects.bulk_create(faltam, ignore_conflicts=True)
+    pi_por_item = {pi.item_id: pi for pi in PregaoItem.objects.filter(pregao=pregao, item__in=itens)}
+
+    # Intenções enviadas, com a raiz de homologação de cada setor (calculada uma vez por setor)
+    intencoes = list(RespostaItem.objects
+                     .filter(item__in=itens, quantidade__gt=0, resposta__respondida_em__isnull=False)
+                     .values_list('item_id', 'quantidade', 'resposta__setor_id'))
+    setores = {st.pk: st for st in Setor.objects.filter(pk__in={sid for _, _, sid in intencoes if sid})
+               .select_related('pai__pai__pai__pai')}
+    direcao = Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+    raiz_de = {}
+    for sid, st in setores.items():
+        r = raiz_homologacao(st, direcao=direcao)
+        raiz_de[sid] = r.pk if r else None
+    pendente_por_item = {}
+    for item_id, qtd, sid in intencoes:
+        raiz = raiz_de.get(sid)
+        if raiz is None or raiz not in raizes_decididas:
+            pendente_por_item[item_id] = pendente_por_item.get(item_id, Decimal('0')) + qtd
+
     itens_data = []
     for item in itens:
-        pi, _ = PregaoItem.objects.get_or_create(pregao=pregao, item=item)
+        pi = pi_por_item[item.pk]
         # Quantidade homologada + intencionada dos grupos que ainda não decidiram.
         # Grupos que rejeitaram não entram (antes a intenção deles voltava pelo fallback).
-        qty_hom = qty_hom_map.get(item.pk) or Decimal('0')
-        for ri in item.respostas_item.filter(quantidade__gt=0, resposta__respondida_em__isnull=False) \
-                .select_related('resposta__setor__pai'):
-            raiz = raiz_homologacao(ri.resposta.setor)
-            if raiz is None or raiz.pk not in raizes_decididas:
-                qty_hom += ri.quantidade
+        qty_hom = (qty_hom_map.get(item.pk) or Decimal('0')) + pendente_por_item.get(item.pk, Decimal('0'))
         # Preço efetivo: licitado se disponível, senão estimado
         preco_ef = pi.preco_licitado if pi.preco_licitado else item.preco_estimado
         itens_data.append({
@@ -1598,14 +1514,8 @@ def licitacao_exportar_itens(request, pregao_pk):
 
 @gestor_required
 def gestao_home(request):
-    agora = timezone.now()
-    return render(request, 'core/gestao/home.html', {
-        'total_irps': IRP.objects.count(),
-        'irps_abertas': IRP.objects.filter(liberada=True, prazo__gt=agora).count(),
-        'total_usuarios': User.objects.count(),
-        'total_setores': Setor.objects.filter(ativo=True).count(),
-        'total_respostas': Resposta.objects.count(),
-    })
+    """Endereço antigo do "Painel de Gestão": os números estão na Visão geral do IRP."""
+    return redirect('home')
 
 
 @gestor_required
@@ -1617,7 +1527,7 @@ def gestao_irp_list(request):
                 total_respostas=Count('respostas', filter=Qf(respostas__respondida_em__isnull=False), distinct=True),
             )
             .order_by('-criada_em'))
-    return render(request, 'core/gestao/irp_list.html', {'irps': irps})
+    return render(request, 'core/gestao/irp_list.html', {'irps': IRP.precarregar_fases(irps)})
 
 
 @gestor_required
@@ -2526,7 +2436,7 @@ def gestao_resultados(request, irp_pk):
     respostas = (
         Resposta.objects
         .filter(irp=irp)
-        .select_related('usuario__perfil', 'setor')
+        .select_related('usuario__perfil__setor', 'setor')
         .prefetch_related('itens_resposta__item')
         .order_by('setor__nome', 'usuario__perfil__nome_completo')
     )
@@ -2546,7 +2456,7 @@ def gestao_resultados(request, irp_pk):
             'total_itens': total_i,
         })
 
-    dados = _calcular_dados([irp])
+    dados = {'total_itens_irp': irp.itens.count()}
 
     # Summary stats derived directly from respostas_dados for card accuracy
     total_respondentes = len(respostas_dados)

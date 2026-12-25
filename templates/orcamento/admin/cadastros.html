@@ -1,5 +1,5 @@
 {% extends 'base_orcamento.html' %}
-{% block title %}Cadastros de Listas — Execução Orçamentária{% endblock %}
+{% block title %}Cadastros de Listas – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -40,7 +40,7 @@
     font-weight: 500;
   }
   .lista-item .item-nome.inativo {
-    color: #adb5bd;
+    color: var(--cinza);
     text-decoration: line-through;
   }
   .lista-item .item-badge-inativo {
@@ -48,7 +48,7 @@
     padding: .15rem .45rem;
     border-radius: 4px;
     background: #f1f3f8;
-    color: #adb5bd;
+    color: var(--cinza);
     font-weight: 600;
     letter-spacing: .03em;
   }
@@ -74,7 +74,7 @@
     max-width: 320px;
     font-size: .875rem;
     border-radius: .35rem;
-    border: 1.5px solid #dee2e6;
+    border: 1.5px solid var(--borda);
     padding: .35rem .65rem;
     outline: none;
     transition: border-color .15s;
@@ -97,9 +97,9 @@
     font-size: .85rem;
     line-height: 1;
     transition: background .12s;
-    color: #adb5bd;
+    color: var(--cinza);
   }
-  .btn-item-acao:hover { color: #495057; background: #f1f3f8; }
+  .btn-item-acao:hover { color: var(--texto-2); background: #f1f3f8; }
   .btn-item-acao.del:hover { color: #7A2632; background: #fff3f3; }
   .btn-item-acao.off:hover { color: #C6543C; background: #fff8f0; }
   .btn-item-acao.on:hover  { color: #1E6B37; background: #f0fff4; }
@@ -108,11 +108,11 @@
 
 {% block content %}
 
-<div class="d-flex align-items-center gap-2 mb-4">
-  <h4 class="fw-bold mb-0">
-    <i class="bi bi-list-check me-2" style="color:var(--orc-primary)"></i>Cadastros de Listas
-  </h4>
-  <span class="text-muted small ms-1">Gerencie os valores de referência usados nos formulários</span>
+<div class="pg-cab">
+  <div>
+    <h1 class="titulo-pagina"><i class="bi bi-sliders"></i>Cadastros de listas</h1>
+    <p class="pg-sub">Os valores de referência usados nos formulários: naturezas, rubricas, origens e situações de despesa.</p>
+  </div>
 </div>
 
 <!-- ── Bloco: Natureza do Recurso ── -->
@@ -208,9 +208,9 @@
 
     <!-- Cabeçalho da tabela -->
     <div style="display:grid;grid-template-columns:2rem 1fr 1fr auto;gap:.5rem;
-                padding:.45rem 1.25rem;background:#f8f9fa;
+                padding:.45rem 1.25rem;background:var(--fundo);
                 border-bottom:1px solid #f0e8e5;font-size:.72rem;
-                font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6c757d">
+                font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--texto-3)">
       <span></span>
       <span>Rubrica</span>
       <span>Natureza do Recurso</span>
@@ -227,7 +227,7 @@
         {% if not r.ativo %}<span class="item-badge-inativo ms-1">Inativo</span>{% endif %}
       </span>
 
-      <span style="font-size:.82rem;color:#495057">
+      <span style="font-size:.82rem;color:var(--texto-2)">
         {% if r.natureza %}{{ r.natureza.nome }}{% else %}<span class="opacity-25">—</span>{% endif %}
       </span>
 
@@ -375,9 +375,9 @@
     </div>
 
     <div style="display:grid;grid-template-columns:2rem 1fr 9rem 7rem auto;gap:.5rem;
-                padding:.45rem 1.25rem;background:#f8f9fa;
+                padding:.45rem 1.25rem;background:var(--fundo);
                 border-bottom:1px solid #f0e8e5;font-size:.72rem;
-                font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6c757d">
+                font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--texto-3)">
       <span></span>
       <span>Categoria</span>
       <span>Saldo</span>
@@ -395,7 +395,7 @@
         {% if not s.ativo %}<span class="item-badge-inativo ms-1">Inativo</span>{% endif %}
       </span>
 
-      <span style="font-size:.78rem;color:#495057">
+      <span style="font-size:.78rem;color:var(--texto-2)">
         {% if s.impacta_saldo %}Deduz saldo{% else %}Não deduz{% endif %}
       </span>
 

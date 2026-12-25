@@ -1,3 +1,6 @@
+import time
+from decimal import Decimal
+from django.core.signals import request_started
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models import Sum, Q
@@ -96,6 +99,7 @@ class SituacaoDespesa(models.Model):
                 i += 1
             self.chave = chave
         super().save(*args, **kwargs)
+        SituacaoDespesa.limpar_cache()
 
     @classmethod
     def chaves_sem_impacto(cls):
@@ -107,17 +111,37 @@ class SituacaoDespesa(models.Model):
         chaves = list(cls.objects.filter(ativo=True).values_list('chave', flat=True))
         return chaves or ['empenhada', 'liquidada', 'paga', 'cancelada']
 
+    # Nome e cor de cada situação, lidos uma vez e guardados por alguns segundos:
+    # as listas mostram a situação de cada despesa e não devem consultar o banco por linha.
+    _mapa_cache = None
+    _MAPA_TTL = 15
+
+    @classmethod
+    def _mapa(cls):
+        agora = time.monotonic()
+        if cls._mapa_cache is None or agora - cls._mapa_cache[0] > cls._MAPA_TTL:
+            cls._mapa_cache = (agora, {c: (n, b) for c, n, b in cls.objects.values_list('chave', 'nome', 'badge')})
+        return cls._mapa_cache[1]
+
+    @classmethod
+    def limpar_cache(cls):
+        cls._mapa_cache = None
+
+    def delete(self, *args, **kwargs):
+        SituacaoDespesa.limpar_cache()
+        return super().delete(*args, **kwargs)
+
     @classmethod
     def label_for(cls, chave):
         if not chave:
             return ''
-        obj = cls.objects.filter(chave=chave).only('nome').first()
-        return obj.nome if obj else str(chave).replace('_', ' ').replace('-', ' ').title()
+        par = cls._mapa().get(chave)
+        return par[0] if par else str(chave).replace('_', ' ').replace('-', ' ').title()
 
     @classmethod
     def badge_for(cls, chave):
-        obj = cls.objects.filter(chave=chave).only('badge').first()
-        return obj.badge if obj and obj.badge else 'bg-secondary'
+        par = cls._mapa().get(chave)
+        return par[1] if par and par[1] else 'bg-secondary'
 
 
 class Pdi(models.Model):
@@ -267,6 +291,11 @@ class RecursoOrcamentario(models.Model):
 
     @property
     def saldo_atual(self):
+        # Listas e formulários pré-carregam o saldo de muitos recursos de uma vez
+        # (precarregar_saldos); sem isso, calcula só o deste recurso.
+        pre = self.__dict__.get('_saldo_pre')
+        if pre is not None:
+            return pre
         entradas = self.transferencias_entrada.filter(
             status='realizada').aggregate(t=Sum('valor'))['t'] or 0
         saidas = self.transferencias_saida.filter(
@@ -274,6 +303,28 @@ class RecursoOrcamentario(models.Model):
         despesas = self.despesas.exclude(
             situacao__in=SituacaoDespesa.chaves_sem_impacto()).aggregate(t=Sum('valor_comprometido'))['t'] or 0
         return self.valor_orcamentario + entradas - saidas - despesas
+
+    @classmethod
+    def precarregar_saldos(cls, recursos):
+        """Calcula saldo_atual de vários recursos com três consultas (para listas e formulários)."""
+        recursos = list(recursos)
+        ids = [r.pk for r in recursos]
+        if not ids:
+            return recursos
+        zero = Decimal('0')
+
+        def somas(qs, campo_grupo, campo_valor):
+            return {row[campo_grupo]: row['t'] or zero
+                    for row in qs.order_by().values(campo_grupo).annotate(t=Sum(campo_valor))}
+
+        entradas = somas(Transferencia.objects.filter(status='realizada', destino_id__in=ids), 'destino_id', 'valor')
+        saidas = somas(Transferencia.objects.filter(status='realizada', origem_id__in=ids), 'origem_id', 'valor')
+        despesas = somas(Despesa.objects.exclude(situacao__in=SituacaoDespesa.chaves_sem_impacto())
+                         .filter(recurso_id__in=ids), 'recurso_id', 'valor_comprometido')
+        for r in recursos:
+            r.__dict__['_saldo_pre'] = ((r.valor_orcamentario or zero) + entradas.get(r.pk, zero)
+                                        - saidas.get(r.pk, zero) - despesas.get(r.pk, zero))
+        return recursos
 
 
 # ── Transferência ─────────────────────────────────────────────────────────────
@@ -519,3 +570,23 @@ class Despesa(models.Model):
     @property
     def situacao_badge_class(self):
         return SituacaoDespesa.badge_for(self.situacao)
+
+
+def _limpar_situacoes(**kwargs):
+    SituacaoDespesa.limpar_cache()
+    from core.rubricas import limpar_cache_rubricas
+    limpar_cache_rubricas()
+
+
+def _rubricas_mudaram(**kwargs):
+    from core.rubricas import limpar_cache_rubricas
+    limpar_cache_rubricas()
+
+
+models.signals.post_save.connect(_rubricas_mudaram, sender=Rubrica, dispatch_uid='orcamento_rubrica_salva')
+models.signals.post_delete.connect(_rubricas_mudaram, sender=Rubrica, dispatch_uid='orcamento_rubrica_apagada')
+models.signals.post_save.connect(_rubricas_mudaram, sender=NaturezaRecurso, dispatch_uid='orcamento_natureza_salva')
+
+
+# O mapa de situações vale para uma requisição: cada página começa lendo do banco.
+request_started.connect(_limpar_situacoes, dispatch_uid='orcamento_limpar_situacoes')

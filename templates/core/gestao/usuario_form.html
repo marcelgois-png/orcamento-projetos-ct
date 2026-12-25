@@ -1,34 +1,32 @@
 {% extends base_tpl|default:'base_gestao.html' %}
-{% block title %}{{ titulo_pagina }} – IRP CT/UFPB{% endblock %}
+{% block title %}{{ titulo_pagina }} – Gestão – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
   .secao-titulo {
     font-size: .72rem; font-weight: 700; letter-spacing: .05em;
-    text-transform: uppercase; color: #6c757d;
-    padding-bottom: .4rem; border-bottom: 1px solid #dee2e6;
-    margin-bottom: 1rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
-  }
-  .form-label { font-size: .875rem; font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+    text-transform: uppercase; color: var(--texto-3);
+    padding-bottom: .4rem; border-bottom: 1px solid var(--borda);
+    margin-bottom: 1rem; }
+  .form-label { font-size: .875rem; }
   .form-control, .form-select, .form-text {
-    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; font-size: .875rem;
+    font-size: .875rem;
   }
-  .text-danger.small { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+  .text-danger.small { }
 
   /* ── Perfil radio cards ──────────────────────────────────────── */
   .perfil-cards { display: flex; flex-direction: column; gap: .5rem; }
 
   .perfil-card {
     display: flex; align-items: flex-start; gap: .75rem;
-    border: 1.5px solid #dee2e6; border-radius: .5rem;
+    border: 1.5px solid var(--borda); border-radius: .5rem;
     padding: .65rem .9rem; cursor: pointer;
     transition: border-color .15s, background .15s;
-    font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
-  }
+    }
   .perfil-card:hover:not(.perfil-disabled) { border-color: #6ea8fe; background: #f8faff; }
   .perfil-card.perfil-selected { border-color: #283E4C; background: #EEF2F5; }
   .perfil-card.perfil-disabled {
-    opacity: .38; cursor: not-allowed; background: #f8f9fa;
+    opacity: .38; cursor: not-allowed; background: var(--fundo);
     border-color: #e2e6ea;
   }
   .perfil-card input[type=radio] { margin-top: .15rem; flex-shrink: 0; accent-color: #283E4C; }
@@ -36,12 +34,12 @@
     font-size: 1.1rem; flex-shrink: 0; width: 1.4rem; text-align: center;
   }
   .perfil-card .perfil-nome {
-    font-size: .875rem; font-weight: 600; color: #212529; line-height: 1.3;
+    font-size: .875rem; font-weight: 600; color: var(--texto); line-height: 1.3;
   }
   .perfil-card .perfil-desc {
-    font-size: .775rem; color: #6c757d; margin-top: .1rem;
+    font-size: .775rem; color: var(--texto-3); margin-top: .1rem;
   }
-  .perfil-card.perfil-disabled .perfil-nome { color: #adb5bd; }
+  .perfil-card.perfil-disabled .perfil-nome { color: var(--cinza); }
 
   .setor-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem;
                 background: #EEF2F5; color: #1f3240; border-radius: 20px; padding: 3px 6px 3px 12px; }
@@ -50,21 +48,11 @@
 {% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    {% if modo_perfil %}
-      <li class="breadcrumb-item"><a href="{% url 'irp_list' %}">Início</a></li>
-    {% else %}
-      <li class="breadcrumb-item"><a href="{% url 'gestao_usuario_list' %}">Usuários</a></li>
-    {% endif %}
-    <li class="breadcrumb-item active">{{ titulo_pagina }}</li>
-  </ol>
-</nav>
-
-<div class="d-flex align-items-center mb-3">
-  <h4 class="fw-bold mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    <i class="bi bi-person-gear me-2 text-primary"></i>{{ titulo_pagina }}
-  </h4>
+<div class="pg-cab">
+  <div>
+    {% if modo_perfil %}<a class="pg-voltar" href="{% url 'selecionar_modulo' %}"><i class="bi bi-arrow-left"></i>Menu de módulos</a>{% else %}<a class="pg-voltar" href="{% url 'gestao_usuario_list' %}"><i class="bi bi-arrow-left"></i>Usuários</a>{% endif %}
+    <h1 class="titulo-pagina"><i class="bi bi-person-gear"></i>{{ titulo_pagina }}</h1>
+  </div>
 </div>
 
 <div class="row">
@@ -260,8 +248,8 @@
             <div class="col-auto">
               <div id="foto-preview-wrap"
                    style="width:88px;height:88px;border-radius:50%;overflow:hidden;
-                          background:#e9ecef;display:flex;align-items:center;justify-content:center;
-                          border:2px solid #dee2e6;">
+                          background:var(--linha);display:flex;align-items:center;justify-content:center;
+                          border:2px solid var(--borda);">
                 {% if perfil.foto %}
                   <img id="foto-preview" src="{{ perfil.foto.url }}"
                        style="width:100%;height:100%;object-fit:cover;">
@@ -269,7 +257,7 @@
                   <img id="foto-preview" src=""
                        style="width:100%;height:100%;object-fit:cover;display:none;">
                   <i class="bi bi-person-fill" id="foto-icon"
-                     style="font-size:2.8rem;color:#adb5bd;"></i>
+                     style="font-size:2.8rem;color:var(--cinza);"></i>
                 {% endif %}
               </div>
             </div>
@@ -379,19 +367,19 @@
       <!-- Ações -->
       <div class="d-flex gap-2 align-items-center pb-2">
         <button type="submit" class="btn btn-primary fw-semibold"
-                style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+               >
           <i class="bi bi-save me-1"></i>Salvar
         </button>
         {% if modo_perfil %}
           <a href="{% url 'irp_list' %}" class="btn btn-outline-secondary"
-             style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
+            >Cancelar</a>
           <a href="{% url 'password_change' %}" class="btn btn-link btn-sm text-muted ms-2"
-             style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+            >
             <i class="bi bi-key me-1"></i>Alterar senha
           </a>
         {% else %}
           <a href="{% url 'gestao_usuario_list' %}" class="btn btn-outline-secondary"
-             style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">Cancelar</a>
+            >Cancelar</a>
         {% endif %}
       </div>
     </form>

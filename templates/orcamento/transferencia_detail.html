@@ -1,31 +1,26 @@
 {% extends 'base_orcamento.html' %}
 {% load humanize %}
 
-{% block title %}Transferência #{{ transferencia.pk }} — Execução Orçamentária{% endblock %}
+{% block title %}Transferência #{{ transferencia.pk }} – Orçamento – Financeiro CT{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center gap-2 mb-4">
-  <a href="{% url 'transferencia_list' %}" class="btn btn-sm btn-light">
-    <i class="bi bi-arrow-left"></i>
-  </a>
+<div class="pg-cab">
   <div>
-    <h5 class="mb-0 fw-bold">Transferência #{{ transferencia.pk }}</h5>
-    <small class="text-muted">Registrada em {{ transferencia.criada_em|date:"d/m/Y \à\s H:i" }}
+    <a class="pg-voltar" href="{% url 'transferencia_list' %}"><i class="bi bi-arrow-left"></i>Transferências</a>
+    <h1 class="titulo-pagina"><i class="bi bi-arrow-left-right"></i>Transferência nº {{ transferencia.pk }}</h1>
+    <p class="pg-sub">Registrada em {{ transferencia.criada_em|date:"d/m/Y \à\s H:i" }}
       {% if transferencia.criada_por %}por {{ transferencia.criada_por.get_full_name|default:transferencia.criada_por }}{% endif %}
-    </small>
+    </p>
   </div>
-  <span class="ms-auto badge rounded-pill fs-6
-    {% if transferencia.status == 'realizada' %}bg-success
-    {% elif transferencia.status == 'cancelada' %}bg-secondary
-    {% else %}bg-warning text-dark{% endif %}">
-    {{ transferencia.get_status_display }}
-  </span>
+  <div class="pg-acoes">
+    <span class="pill {% if transferencia.status == 'realizada' %}p-az{% elif transferencia.status == 'cancelada' %}p-vi{% else %}p-tc{% endif %}">{{ transferencia.get_status_display }}</span>
+  </div>
 </div>
 
 <div class="row g-3">
 
   <!-- Operação -->
-  <div class="col-4">
+  <div class="col-12 col-md-4">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white border-bottom fw-bold small text-uppercase text-muted py-2">
         <i class="bi bi-arrow-left-right me-1 text-primary"></i>Operação
@@ -64,9 +59,9 @@
   </div>
 
   <!-- Origem -->
-  <div class="col-4">
+  <div class="col-12 col-md-4">
     <div class="card border-0 shadow-sm h-100" style="border-left: 3px solid #c6543c !important;">
-      <div class="card-header border-bottom py-2" style="background:#fff1f0;">
+      <div class="card-header border-bottom py-2" style="background:var(--pastel-vi);">
         <span class="fw-bold small text-uppercase" style="color:#c6543c;">
           <i class="bi bi-box-arrow-up-right me-1"></i>Origem
         </span>
@@ -102,9 +97,9 @@
   </div>
 
   <!-- Destino -->
-  <div class="col-4">
+  <div class="col-12 col-md-4">
     <div class="card border-0 shadow-sm h-100" style="border-left: 3px solid #1E6B37 !important;">
-      <div class="card-header border-bottom py-2" style="background:#e8f5ee;">
+      <div class="card-header border-bottom py-2" style="background:var(--pastel-vd);">
         <span class="fw-bold small text-uppercase text-success">
           <i class="bi bi-box-arrow-in-down-left me-1"></i>Destino
         </span>

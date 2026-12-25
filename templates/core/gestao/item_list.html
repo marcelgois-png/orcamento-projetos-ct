@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
 {% load core_tags %}
-{% block title %}Itens – {{ irp.titulo }}{% endblock %}
+{% block title %}Itens – {{ irp.titulo }} – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
-  .tabela-itens { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
+  .tabela-itens { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
   .tabela-itens thead th {
-    background-color: #f8f9fa !important;
-    border-bottom: 2px solid #dee2e6 !important;
+    background-color: var(--fundo) !important;
+    border-bottom: 2px solid var(--borda) !important;
     font-size: 0.6rem !important;
     letter-spacing: .02em;
     text-transform: uppercase;
-    color: #495057;
+    color: var(--texto-2);
     padding: .75rem .4rem;
     vertical-align: middle !important;
     text-align: center;
@@ -25,9 +25,9 @@
   }
   .tabela-itens tbody tr:hover { background-color: #fcfdfe; }
 
-  .col-codigo { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+  .col-codigo { }
   .col-descricao { font-weight: 500; font-size: 0.675rem !important; }
-  .col-valor { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; }
+  .col-valor { }
   
   .item-inativo td { opacity: .55; }
   .item-inativo .col-descricao { text-decoration: line-through; }
@@ -36,19 +36,19 @@
     font-size: 0.6rem; font-weight: 700; text-transform: uppercase;
     padding: 2px 8px; border-radius: 4px;
   }
-  .badge-ativo { background: #d1e7dd; color: #0a3622; }
-  .badge-inativo { background: #f8d7da; color: #58151c; }
+  .badge-ativo { background: var(--pastel-vd); color: #17552b; }
+  .badge-inativo { background: var(--pastel-vi); color: var(--vinho); }
 
   .acao-btn {
     width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 4px; border: 1px solid #eee; background: #fff; color: #6c757d;
+    border-radius: 4px; border: 1px solid #eee; background: #fff; color: var(--texto-3);
     transition: all .2s; cursor: pointer; text-decoration: none; padding: 0;
   }
-  .acao-btn:hover { background: #f8f9fa; color: #212529; border-color: #dee2e6; }
+  .acao-btn:hover { background: var(--fundo); color: var(--texto); border-color: var(--borda); }
   .acao-btn-edit:hover { background: #EEF2F5; color: #283E4C; border-color: #E3EAEF; }
-  .acao-btn-on:hover   { background: #d1e7dd; color: #1E6B37; border-color: #badbcc; }
-  .acao-btn-off:hover  { background: #fff3cd; color: #856404; border-color: #ffeeba; }
-  .acao-btn-del:hover  { background: #f8d7da; color: #7A2632; border-color: #f5c2c7; }
+  .acao-btn-on:hover   { background: var(--pastel-vd); color: #1E6B37; border-color: #badbcc; }
+  .acao-btn-off:hover  { background: var(--pastel-am); color: #856404; border-color: #ffeeba; }
+  .acao-btn-del:hover  { background: var(--pastel-vi); color: #7A2632; border-color: #f5c2c7; }
   .acao-btn i { font-size: 0.8rem; }
 </style>
 {% endblock %}
@@ -65,7 +65,7 @@
 <div class="modal fade" id="modalRubrica" tabindex="-1" aria-labelledby="modalRubricaLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content" id="form-rubrica" method="post"
-          action="{% url 'gestao_item_rubrica_lote' irp.pk %}" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+          action="{% url 'gestao_item_rubrica_lote' irp.pk %}">
       {% csrf_token %}
       <div id="rubrica-inputs"></div>
       <div class="modal-header border-0 pb-0">
@@ -92,61 +92,43 @@
   </div>
 </div>
 
-<!-- Breadcrumb mínimo -->
-<nav aria-label="breadcrumb" class="mb-2">
-  <ol class="breadcrumb small mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-    <li class="breadcrumb-item"><a href="{% url 'gestao_irp_list' %}">IRPs</a></li>
-    <li class="breadcrumb-item active">{{ irp.titulo }}</li>
-  </ol>
-</nav>
-
-<!-- Cabeçalho -->
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="fw-bold mb-0 titulo-pagina">
-      <i class="bi bi-list-ul me-2 text-primary"></i>{{ irp.titulo }}
-    </h4>
-    {% if irp.descricao %}
-    <p class="text-muted small mb-0 mt-1" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-      <i class="bi bi-tag me-1"></i>{{ irp.descricao }}
-    </p>
-    {% endif %}
-    <p class="text-muted small mb-0" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
-      Prazo: {{ irp.prazo|date:"d/m/Y" }} &nbsp;·&nbsp;
-      {% if irp.esta_aberta %}<span class="text-success fw-semibold">Aberta</span>
-      {% else %}<span class="text-secondary">Encerrada</span>{% endif %}
-    </p>
+    <a class="pg-voltar" href="{% url 'gestao_irp_list' %}"><i class="bi bi-arrow-left"></i>Gerenciar IRPs</a>
+    <h1 class="titulo-pagina"><i class="bi bi-file-earmark-text"></i>Itens da {{ irp.titulo }}</h1>
+    <p class="pg-sub">{% if irp.descricao %}{{ irp.descricao }} · {% endif %}Prazo {{ irp.prazo|date:"d/m/Y" }} ·
+      {% if irp.esta_aberta %}<span class="text-success fw-semibold">aberta</span>{% else %}encerrada{% endif %}</p>
   </div>
-  <div class="d-flex gap-2 flex-wrap align-items-center">
+  <div class="pg-acoes">
     {% if not somente_rubrica %}
-    <a href="{% url 'gestao_item_create' irp.pk %}" class="btn btn-primary btn-sm fw-semibold">
+    <a href="{% url 'gestao_item_create' irp.pk %}" class="btn btn-primary btn-sm">
       <i class="bi bi-plus-lg me-1"></i> Adicionar Item
     </a>
     <button type="button" id="btn-apagar-lote"
-            class="btn btn-danger btn-sm fw-semibold" disabled
+            class="btn btn-outline-danger btn-sm" disabled
             onclick="submeterLote()">
       <i class="bi bi-trash3 me-1"></i> Apagar Selecionados
     </button>
-    <a href="{% url 'gestao_item_importar' irp.pk %}" class="btn btn-secondary btn-sm fw-semibold">
+    <a href="{% url 'gestao_item_importar' irp.pk %}" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-upload me-1"></i> Importar
     </a>
     {% endif %}
     <button type="button" id="btn-rubrica-lote"
-            class="btn btn-outline-primary btn-sm fw-semibold" disabled
+            class="btn btn-outline-secondary btn-sm" disabled
             onclick="abrirModalRubrica()">
       <i class="bi bi-tags me-1"></i> Definir Rubrica
     </button>
-    <a href="{% url 'gestao_resultados' irp.pk %}" class="btn btn-success btn-sm fw-semibold">
-      <i class="bi bi-bar-chart-fill me-1"></i> Resultados
+    <a href="{% url 'gestao_resultados' irp.pk %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-bar-chart-line me-1"></i> Resultados
     </a>
-    <a href="{% url 'gestao_exportar' irp.pk %}" class="btn btn-info btn-sm fw-semibold text-white">
+    <a href="{% url 'gestao_exportar' irp.pk %}" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-download me-1"></i> Exportar
     </a>
   </div>
 </div>
 
 {% if somente_rubrica %}
-<div class="alert alert-info border-0 py-2 small mb-3" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+<div class="alert alert-info border-0 py-2 small mb-3">
   <i class="bi bi-info-circle me-1"></i>
   A IRP está em fluxo: os itens não podem ser alterados, exceto a <strong>rubrica</strong>.
   Para editar, adicionar ou excluir itens, interrompa a IRP.
@@ -154,8 +136,9 @@
 {% endif %}
 
 <!-- Filtros -->
-<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-  <div class="input-group input-group-sm" style="max-width:360px">
+<div class="filtros-ct" data-filtros>
+<div class="filtros-corpo d-flex flex-wrap gap-2 align-items-center">
+  <div class="input-group input-group-sm" data-filtros-fixo style="max-width:360px">
     <span class="input-group-text bg-white border-end-0">
       <i class="bi bi-search text-muted"></i>
     </span>
@@ -163,18 +146,19 @@
            class="form-control border-start-0 ps-0"
            placeholder="Filtrar por descrição ou unidade...">
   </div>
-  <select id="filtro-rubrica" class="form-select form-select-sm" style="max-width:220px">
+  <select id="filtro-rubrica" data-rotulo="Rubrica" class="form-select form-select-sm" style="max-width:220px">
     <option value="">Todas as rubricas</option>
     <option value="-">Sem rubrica ({{ total_sem_rubrica }})</option>
     {% regroup itens|dictsort:"rubrica" by rubrica as grupos_rubrica %}
     {% for g in grupos_rubrica %}{% if g.grouper %}<option value="{{ g.grouper }}">{{ g.grouper }}</option>{% endif %}{% endfor %}
   </select>
-  <button type="button" id="btn-limpar-filtros"
+  <button type="button" id="btn-limpar-filtros" data-filtros-limpar
           class="btn btn-sm btn-outline-secondary d-none"
-          style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif"
+         
           onclick="limparFiltros()">
     <i class="bi bi-x-lg me-1"></i> Limpar
   </button>
+</div>
 </div>
 
 <!-- Tabela -->
@@ -282,7 +266,7 @@
         </tr>
         {% empty %}
         <tr id="linha-vazia">
-          <td colspan="8" class="text-center text-muted py-5" style="font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+          <td colspan="8" class="text-center text-muted py-5">
             <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
             Nenhum item cadastrado ainda.
             {% if not somente_rubrica %}
@@ -291,7 +275,7 @@
               <i class="bi bi-plus-lg me-1"></i> Adicionar Item
             </a>
             &nbsp;
-            <a href="{% url 'gestao_item_importar' irp.pk %}" class="btn btn-secondary btn-sm mt-3">
+            <a href="{% url 'gestao_item_importar' irp.pk %}" class="btn btn-outline-secondary btn-sm mt-3">
               <i class="bi bi-upload me-1"></i> Importar Planilha
             </a>
             {% endif %}
@@ -302,7 +286,7 @@
     </table>
   </div>
 
-  <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-2" style="font-size: 0.75rem; font-family:'Source Sans 3','Segoe UI',Arial,sans-serif">
+  <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-2" style="font-size: 0.75rem;">
     <span>
       <span id="contador-rodape">Total: <strong>{{ itens.count }}</strong> item(ns)</span>
       {% if total_sem_rubrica %}

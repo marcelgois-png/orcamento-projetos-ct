@@ -260,6 +260,7 @@ def pdi_importar(request, pk):
 
     ci_p, ci_o, ci_i = col('perspectiva'), col('objetivo'), col('indicador')
     ci_meta = col('meta para', 'meta do período', 'meta')
+    ci_area, ci_desc = col('área do objetivo', 'area do objetivo'), col('descrição do objetivo', 'descricao do objetivo')
     anos = {i: int(h) for i, h in enumerate(cab) if h.isdigit() and pdi.ano_inicio <= int(h) <= pdi.ano_fim}
     if ci_p is None:
         messages.error(request, 'Coluna "Perspectiva" não encontrada na planilha.')
@@ -285,7 +286,8 @@ def pdi_importar(request, pk):
             continue
         if o_txt not in p['_o']:
             cod, nome = _codigo_e_nome(o_txt)
-            p['_o'][o_txt] = {'codigo': cod, 'nome': nome, 'indicadores': []}
+            p['_o'][o_txt] = {'codigo': cod, 'nome': nome, 'indicadores': [],
+                              'area': val(row, ci_area), 'descricao': val(row, ci_desc)}
             p['objetivos'].append(p['_o'][o_txt])
         i_txt = val(row, ci_i)
         if i_txt:
@@ -302,44 +304,86 @@ def pdi_importar(request, pk):
 
 @gestao_required
 def pdi_planilha(request, pk):
-    """Planilha do PDI no formato da importação, já preenchida (serve de modelo e de exportação)."""
+    """Exporta os itens cadastrados do PDI em Excel. A aba "Itens" tem o formato da
+    importação, então a mesma planilha serve de modelo para cadastrar em lote."""
     import openpyxl
     from django.http import HttpResponse
+    from django.utils import timezone
     from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
 
     pdi = get_object_or_404(Pdi, pk=pk)
+    anos = pdi.exercicios
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = 'PDI'
-    cab = ['Perspectiva', 'Objetivo Estratégico', 'Indicador', 'Meta para o período'] + [str(a) for a in pdi.exercicios]
+    ws.title = 'Itens'
+    cab = (['Perspectiva', 'Objetivo Estratégico', 'Indicador', 'Meta para o período']
+           + [str(a) for a in anos] + ['Área do objetivo', 'Descrição do objetivo'])
     ws.append(cab)
+    cabeca = Font(bold=True, color='FFFFFF')
+    fundo = PatternFill('solid', fgColor='283E4C')
     for c in ws[1]:
-        c.font = Font(bold=True, color='FFFFFF')
-        c.fill = PatternFill('solid', fgColor='283E4C')
+        c.font, c.fill = cabeca, fundo
         c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-    for letra, larg in zip('ABCD', (30, 60, 60, 36)):
-        ws.column_dimensions[letra].width = larg
-    ws.freeze_panes = 'A2'
+    larguras = [28, 50, 55, 40] + [16] * len(anos) + [26, 50]
+    for n, larg in enumerate(larguras, start=1):
+        ws.column_dimensions[get_column_letter(n)].width = larg
+    ws.freeze_panes = 'D2'
 
     def rot(x):
         return f'{x.codigo} - {x.nome}' if x.codigo else x.nome
 
-    for p in pdi.perspectivas.prefetch_related('objetivos__indicadores__metas'):
-        for o in p.objetivos.all():
+    n_ind = 0
+    perspectivas = list(pdi.perspectivas.prefetch_related('objetivos__indicadores__metas'))
+    for p in perspectivas:
+        objetivos = list(p.objetivos.all())
+        if not objetivos:
+            ws.append([rot(p)])
+        for o in objetivos:
+            extra = [o.area, o.descricao]
             inds = list(o.indicadores.all())
             if not inds:
-                ws.append([rot(p), rot(o)])
+                ws.append([rot(p), rot(o), '', ''] + [''] * len(anos) + extra)
             for i in inds:
+                n_ind += 1
                 metas = {m.ano: m.descricao for m in i.metas.all()}
-                ws.append([rot(p), rot(o), rot(i), i.meta] + [metas.get(a, '') for a in pdi.exercicios])
-        if not p.objetivos.exists():
-            ws.append([rot(p)])
-    if ws.max_row == 1:
+                ws.append([rot(p), rot(o), rot(i), i.meta] + [metas.get(a, '') for a in anos] + extra)
+    vazio = ws.max_row == 1
+    if vazio:
         ws.append(['Eficiência Orçamentária',
                    'OE.01 - Assegurar uma gestão orçamentária e financeira eficiente',
                    'OE.01.I1 - Taxa de execução orçamentária (TEO)', 'Atingir uma TEO de 100%.']
-                  + ['100%' for _ in pdi.exercicios])
+                  + ['100%' for _ in anos] + ['Orçamento', ''])
+    for linha in ws.iter_rows(min_row=2):
+        for c in linha:
+            c.alignment = Alignment(vertical='top', wrap_text=True)
+    ws.auto_filter.ref = ws.dimensions
+
+    sobre = wb.create_sheet('Sobre')
+    n_obj = sum(len(p.objetivos.all()) for p in perspectivas)
+    for rotulo, valor in [
+        ('PDI', pdi.nome),
+        ('Exercícios', f'{pdi.ano_inicio} a {pdi.ano_fim}'),
+        ('Documento', pdi.documento or '—'),
+        ('Observações', pdi.observacoes or '—'),
+        ('Perspectivas', len(perspectivas)),
+        ('Objetivos estratégicos', n_obj),
+        ('Indicadores', n_ind),
+        ('Exportado em', timezone.localtime().strftime('%d/%m/%Y %H:%M')),
+        ('Como usar', 'A aba Itens tem o formato da importação: edite ou acrescente linhas e importe-a '
+                      'em Gestão › PDI › este PDI › Importar. Itens já cadastrados são mantidos.'
+                      + (' A linha da aba Itens é só um exemplo: este PDI ainda não tem itens.' if vazio else '')),
+    ]:
+        sobre.append([rotulo, valor])
+    for c in sobre['A']:
+        c.font = Font(bold=True, color='283E4C')
+        c.alignment = Alignment(vertical='top')
+    for c in sobre['B']:
+        c.alignment = Alignment(vertical='top', wrap_text=True)
+    sobre.column_dimensions['A'].width = 24
+    sobre.column_dimensions['B'].width = 90
+
     resp = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    resp['Content-Disposition'] = f'attachment; filename="pdi_{pdi.ano_inicio}_{pdi.ano_fim}.xlsx"'
+    resp['Content-Disposition'] = f'attachment; filename="PDI_{pdi.ano_inicio}-{pdi.ano_fim}_itens.xlsx"'
     wb.save(resp)
     return resp

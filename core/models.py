@@ -50,7 +50,10 @@ PERFIL_POR_TIPO_COMPLETO = {
 TIPOS_SETOR_SEM_RESPOSTA = ('centro',)
 
 
-def raiz_homologacao(setor):
+_SEM_DIRECAO = object()
+
+
+def raiz_homologacao(setor, direcao=_SEM_DIRECAO):
     """Setor que homologa as intenções de `setor` (chave de HomologacaoSetor).
 
     - departamento: ele mesmo;
@@ -71,7 +74,21 @@ def raiz_homologacao(setor):
             atual = atual.pai
     if setor.tipo == 'direcao':
         return setor
+    if direcao is not _SEM_DIRECAO:
+        return direcao
     return Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+
+
+def _raizes_de(setores):
+    """Conjunto de pks das raízes de homologação dos setores (busca a Direção uma vez só)."""
+    raizes, direcao = set(), _SEM_DIRECAO
+    for s in setores:
+        if direcao is _SEM_DIRECAO and s.tipo not in ('departamento', 'direcao'):
+            direcao = Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+        r = raiz_homologacao(s, direcao=direcao)
+        if r is not None:
+            raizes.add(r.pk)
+    return raizes
 
 
 def setores_do_grupo(raiz):
@@ -307,44 +324,83 @@ class IRP(models.Model):
     def fase_atual(self):
         """Retorna a fase atual da IRP.
         Fluxo: em_cadastro → respostas → homologacao → encerrada.
+
+        O resultado fica guardado no objeto enquanto liberada e prazos não mudam,
+        porque as páginas consultam a fase várias vezes por IRP.
         """
+        chave = (self.liberada, self.prazo, self.prazo_homologacao)
+        memo = self.__dict__.get('_fase_memo')
+        if memo and memo[0] == chave and (memo[1] != 'respostas' or self.prazo > timezone.now()):
+            return memo[1]
+        fase = self._calcular_fase()
+        self.__dict__['_fase_memo'] = (chave, fase)
+        return fase
+
+    def _calcular_fase(self):
         if not self.liberada:
             return 'em_cadastro'
-        agora = timezone.now()
-        if self.prazo > agora:
+        if self.prazo > timezone.now():
             return 'respostas'
+        setores = (Setor.objects
+                   .filter(respostas_setor__irp=self, respostas_setor__respondida_em__isnull=False)
+                   .distinct().select_related('pai__pai__pai__pai'))
+        raizes = _raizes_de(setores)
+        salvas = set(self.homologacoes.filter(
+            setor_raiz_id__in=raizes, status__in=['homologada', 'rejeitada']
+        ).values_list('setor_raiz_id', flat=True)) if raizes else set()
+        return self._fase_por_homologacao(raizes, salvas)
 
-
-        respostas = self.respostas.filter(respondida_em__isnull=False).select_related('setor', 'setor__pai')
-
-        setores_raiz_exigidos = set()
-        for r in respostas:
-            raiz = raiz_homologacao(r.setor)
-            if raiz is not None:
-                setores_raiz_exigidos.add(raiz.pk)
-
+    def _fase_por_homologacao(self, setores_raiz_exigidos, homologacoes_salvas):
+        agora = timezone.now()
         # Se não há respostas que exijam homologação:
         if not setores_raiz_exigidos:
             # Se ainda estamos no prazo de homologação (mesmo sem respostas), mantemos em 'homologacao'
             if self.prazo_homologacao and self.prazo_homologacao > agora:
                 return 'homologacao'
             return 'encerrada'
-
-        # Busca homologações já salvas (homologada ou rejeitada)
-        homologacoes_salvas = self.homologacoes.filter(
-            setor_raiz_id__in=setores_raiz_exigidos,
-            status__in=['homologada', 'rejeitada']
-        ).values_list('setor_raiz_id', flat=True)
-
-        # Se todos os setores exigidos já homologaram
-        if set(homologacoes_salvas) == setores_raiz_exigidos:
+        # Se todos os setores exigidos já homologaram (ou rejeitaram)
+        if set(homologacoes_salvas) >= set(setores_raiz_exigidos):
             return 'encerrada'
-
         # Se o prazo de homologação venceu, também consideramos encerrada (mesmo se pendente)
         if self.prazo_homologacao and agora > self.prazo_homologacao:
-             return 'encerrada'
-
+            return 'encerrada'
         return 'homologacao'
+
+    @classmethod
+    def precarregar_fases(cls, irps):
+        """Calcula a fase de várias IRPs com poucas consultas (para listas)."""
+        irps = list(irps)
+        agora = timezone.now()
+        pendentes = [i for i in irps if i.liberada and i.prazo <= agora]
+        for i in irps:
+            if i not in pendentes:
+                i.fase_atual  # noqa: B018  (em cadastro ou em respostas: sem consulta)
+        if not pendentes:
+            return irps
+        ids = [i.pk for i in pendentes]
+        pares = set(Resposta.objects.filter(irp_id__in=ids, respondida_em__isnull=False, setor__isnull=False)
+                    .values_list('irp_id', 'setor_id').distinct())
+        setores = {s.pk: s for s in Setor.objects.filter(pk__in={sid for _, sid in pares})
+                   .select_related('pai__pai__pai__pai')}
+        direcao = Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
+        raiz_por_setor = {}
+        for sid, st in setores.items():
+            r = raiz_homologacao(st, direcao=direcao)
+            raiz_por_setor[sid] = r.pk if r else None
+        exigidas = {}
+        for irp_id, sid in pares:
+            r = raiz_por_setor.get(sid)
+            if r is not None:
+                exigidas.setdefault(irp_id, set()).add(r)
+        salvas = {}
+        for irp_id, raiz in HomologacaoSetor.objects.filter(
+                irp_id__in=ids, status__in=['homologada', 'rejeitada']).values_list('irp_id', 'setor_raiz_id'):
+            salvas.setdefault(irp_id, set()).add(raiz)
+        for i in pendentes:
+            raizes = exigidas.get(i.pk, set())
+            fase = i._fase_por_homologacao(raizes, salvas.get(i.pk, set()) & raizes)
+            i.__dict__['_fase_memo'] = ((i.liberada, i.prazo, i.prazo_homologacao), fase)
+        return irps
 
     @property
     def total_itens(self):

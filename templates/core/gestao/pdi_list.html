@@ -27,12 +27,12 @@
 {% endblock %}
 
 {% block content %}
-<div class="vg-cab">
+<div class="pg-cab">
   <div>
-    <h4 class="fw-bold mb-1 titulo-pagina"><i class="bi bi-bullseye me-2 text-primary"></i>PDI</h4>
-    <p class="vg-kicker">Planos de Desenvolvimento Institucional da UFPB e os exercícios em que cada um vale. As despesas de um exercício se vinculam às perspectivas, objetivos e indicadores do PDI daquele ano.</p>
+    <h1 class="titulo-pagina"><i class="bi bi-bullseye"></i>PDI</h1>
+    <p class="pg-sub">Planos de Desenvolvimento Institucional da UFPB e os exercícios em que cada um vale. As despesas de um exercício se vinculam às perspectivas, objetivos e indicadores do PDI daquele ano.</p>
   </div>
-  <a href="{% url 'gestao_pdi_create' %}" class="btn btn-primary btn-sm flex-shrink-0"><i class="bi bi-plus-lg me-1"></i>Novo PDI</a>
+  <a href="{% url 'gestao_pdi_create' %}" class="btn btn-primary btn-sm pg-acoes"><i class="bi bi-plus-lg me-1"></i>Novo PDI</a>
 </div>
 
 <div class="vg-cartao">

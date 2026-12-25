@@ -1,20 +1,20 @@
 {% extends 'base.html' %}
 {% load core_tags l10n %}
 
-{% block title %}Resultados – {{ irp.titulo }}{% endblock %}
+{% block title %}Resultados – {{ irp.titulo }} – IRP – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
-  .tabela-res { font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif; table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
+  .tabela-res { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
   .tabela-res thead th {
-    background-color: #f8f9fa !important;
-    border-bottom: 2px solid #dee2e6 !important;
+    background-color: var(--fundo) !important;
+    border-bottom: 2px solid var(--borda) !important;
     font-size: 0.6rem !important;
     letter-spacing: .02em;
     text-transform: uppercase;
-    color: #495057;
+    color: var(--texto-2);
     padding: .65rem .4rem;
     vertical-align: middle !important;
     text-align: center;
@@ -37,23 +37,17 @@
     cursor: help;
   }
 
-  .resp-nome { color: #212529; font-weight: 700; }
-  .resp-setor { color: #6c757d; font-weight: 500; }
+  .resp-nome { color: var(--texto); font-weight: 700; }
+  .resp-setor { color: var(--texto-3); font-weight: 500; }
 </style>
 {% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb" class="mb-2">
-  <ol class="breadcrumb small">
-    <li class="breadcrumb-item"><a href="{% url 'gestao_irp_list' %}">IRPs</a></li>
-    <li class="breadcrumb-item active">Resultados</li>
-  </ol>
-</nav>
-
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="pg-cab">
   <div>
-    <h4 class="fw-bold mb-0">{{ irp.titulo }}</h4>
-    <div class="text-muted small">
+    <a class="pg-voltar" href="{% url 'gestao_irp_list' %}"><i class="bi bi-arrow-left"></i>Gerenciar IRPs</a>
+    <h1 class="titulo-pagina"><i class="bi bi-bar-chart-line"></i>Resultados da {{ irp.titulo }}</h1>
+    <div class="pg-sub">
       Prazo: {{ irp.prazo|date:"d/m/Y" }} &nbsp;·&nbsp;
       {% if irp.esta_aberta %}
         <span class="text-success fw-semibold">Aberta</span>
@@ -62,9 +56,9 @@
       {% endif %}
     </div>
   </div>
-  <div class="d-flex gap-2">
+  <div class="pg-acoes">
     {% if irp.fase_atual == 'encerrada' %}
-    <a href="{% url 'gestao_exportar' irp.pk %}" class="btn btn-success btn-sm">
+    <a href="{% url 'gestao_exportar' irp.pk %}" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
     </a>
     {% endif %}
