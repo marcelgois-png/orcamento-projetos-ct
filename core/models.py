@@ -12,6 +12,7 @@ TIPO_SETOR_CHOICES = [
     ('coordenacao_pg', 'Pós-Graduação'),
     ('laboratorio',    'Laboratório'),
     ('secretaria',     'Secretaria de Departamento'),
+    ('externo',        'Projeto ou unidade externa'),
 ]
 
 TIPO_SETOR_BADGE = {
@@ -23,6 +24,7 @@ TIPO_SETOR_BADGE = {
     'coordenacao_pg': ('warning',   'PPG'),
     'laboratorio':    ('danger',    'LAB'),
     'secretaria':     ('secondary', 'SEC'),
+    'externo':        ('light text-dark border', 'EXT'),
 }
 
 # Perfis compatíveis por tipo de setor
@@ -36,6 +38,8 @@ PERFIL_POR_TIPO_SETOR = {
     'administrativo': ['admin', 'gestor_irp', 'aprovador_setor', 'respondente'],
     'laboratorio':    ['admin', 'gestor_irp', 'respondente'],
     'secretaria':     ['admin', 'gestor_irp', 'respondente'],
+    # Só destino de recursos do orçamento (projetos de extensão, SINFRA...): sem usuários nem IRP.
+    'externo':        [],
 }
 
 # Os perfis financeiros podem ser atribuídos a servidores de qualquer tipo de setor.
@@ -47,7 +51,7 @@ PERFIL_POR_TIPO_COMPLETO = {
 # Tipos de setor que não preenchem intenções diretamente (apenas homologam)
 # Desde dez/2026 cada servidor responde pelo setor onde está localizado; quem fica no
 # próprio departamento ou na Direção responde por eles. Só o Centro não responde.
-TIPOS_SETOR_SEM_RESPOSTA = ('centro',)
+TIPOS_SETOR_SEM_RESPOSTA = ('centro', 'externo')
 
 
 _SEM_DIRECAO = object()
@@ -95,7 +99,7 @@ def setores_do_grupo(raiz):
     """Setores ativos cujas intenções são homologadas por `raiz`."""
     if raiz is None:
         return []
-    setores = list(Setor.objects.filter(ativo=True).select_related('pai__pai__pai'))
+    setores = list(Setor.objects.filter(ativo=True).exclude(tipo='externo').select_related('pai__pai__pai'))
     direcao = Setor.objects.filter(tipo='direcao', ativo=True).order_by('pk').first()
     grupo = []
     for s in setores:

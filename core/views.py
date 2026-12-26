@@ -2268,7 +2268,7 @@ def gestao_usuario_list(request):
 
 @gestao_required
 def gestao_usuario_create(request):
-    todos_setores = Setor.objects.filter(ativo=True).order_by('nome')
+    todos_setores = Setor.objects.filter(ativo=True).exclude(tipo='externo').order_by('nome')
     if request.method == 'POST':
         form = UsuarioForm(request.POST, request.FILES, com_setores_adicionais=True, ator=request.user)
         if form.is_valid():
@@ -2326,7 +2326,7 @@ def gestao_usuario_edit(request, pk):
     except PerfilUsuario.DoesNotExist:
         perfil = None
 
-    todos_setores = Setor.objects.filter(ativo=True).order_by('nome')
+    todos_setores = Setor.objects.filter(ativo=True).exclude(tipo='externo').order_by('nome')
 
     if request.method == 'POST':
         form = UsuarioForm(request.POST, request.FILES, instance=usuario, perfil=perfil,

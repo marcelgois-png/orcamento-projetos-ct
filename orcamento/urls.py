@@ -1,6 +1,6 @@
 from django.urls import path
 from django.views.generic import RedirectView
-from . import views
+from . import importacao, views
 
 urlpatterns = [
     # O cadastro do PDI fica no módulo de Gestão
@@ -18,7 +18,7 @@ urlpatterns = [
     # Recursos orçamentários
     path('recursos/', views.recurso_list, name='recurso_list'),
     path('recursos/criar/', views.recurso_create, name='recurso_create'),
-    path('recursos/importar/', views.recurso_importar, name='recurso_importar'),
+    path('recursos/importar/', importacao.recurso_importar, name='recurso_importar'),
     path('recursos/planilha-modelo/', views.recurso_template_xlsx, name='recurso_template_xlsx'),
     path('recursos/excluir-lote/', views.recurso_excluir_lote, name='recurso_excluir_lote'),
     path('recursos/<int:pk>/editar/', views.recurso_edit, name='recurso_edit'),
@@ -40,9 +40,10 @@ urlpatterns = [
     path('registros-preco/planilha-modelo/', views.registro_preco_template_xlsx, name='registro_preco_template_xlsx'),
 
     # Despesas
+    path('importar/conferir/', importacao.importar_conferir, name='orcamento_importar_conferir'),
     path('despesas/', views.despesa_list, name='despesa_list'),
     path('despesas/criar/', views.despesa_create, name='despesa_create'),
-    path('despesas/importar/', views.despesa_importar, name='despesa_importar'),
+    path('despesas/importar/', importacao.despesa_importar, name='despesa_importar'),
     path('despesas/planilha-modelo/', views.despesa_template_xlsx, name='despesa_template_xlsx'),
     path('despesas/excluir-lote/', views.despesa_excluir_lote, name='despesa_excluir_lote'),
     path('despesas/<int:pk>/editar/', views.despesa_edit, name='despesa_edit'),

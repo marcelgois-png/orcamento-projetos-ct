@@ -63,6 +63,17 @@
   padding-bottom: 0;
 }
 .res-field { min-width: 0; }
+.res-busca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px 170px;
+  gap: .75rem;
+  align-items: end;
+}
+.res-etapas { margin-top: .6rem; font-size: .8rem; }
+.res-etapas > summary { color: var(--texto-3); cursor: pointer; width: fit-content; }
+.res-etapas[open] > summary { margin-bottom: .6rem; }
+.licitacao-rolagem { max-height: 420px; overflow: auto; }
+.licitacao-rolagem thead th { position: sticky; top: 0; z-index: 2; }
 .res-label {
   display: block;
   font-size: .72rem;
@@ -91,7 +102,7 @@
 }
 .res-saldo.is-negative { color: #7A2632; }
 .res-saldo.is-positive { color: #1E6B37; }
-
+
 .despesa-form-page {
   width: 100%;
   max-width: none;
@@ -190,6 +201,7 @@
   .despesa-grid-geral,
   .pdi-grid,
   .licitacao-toolbar,
+  .res-busca,
   .res-line {
     grid-template-columns: 1fr;
   }
@@ -219,6 +231,12 @@
     <button type="submit" form="despesa-form" class="btn btn-primary btn-sm px-4">
       <i class="bi bi-check-lg me-1"></i>{% if object %}Salvar alterações{% else %}Registrar despesa{% endif %}
     </button>
+    {% if not object %}
+    <button type="submit" form="despesa-form" name="continuar" value="1" class="btn btn-outline-primary btn-sm px-3"
+            title="Registra e abre outra despesa com o mesmo recurso, data, situação e empenho">
+      <i class="bi bi-plus-lg me-1"></i>Salvar e lançar outra
+    </button>
+    {% endif %}
     <a href="{% url 'despesa_list' %}" class="btn btn-outline-secondary btn-sm px-4">Cancelar</a>
   </div>
 </div>
@@ -226,6 +244,16 @@
 <form id="despesa-form" method="post" novalidate>
   {% csrf_token %}
   <input type="hidden" name="despesa_itens_json" id="despesa-itens-json" value="{{ request.POST.despesa_itens_json|default:''|escape }}">
+
+  {% if form.errors %}
+  <div class="alert alert-danger small mb-3" role="alert">
+    <strong>A despesa não foi salva.</strong>
+    <ul class="mb-0 ps-3">
+      {% for campo in form %}{% for erro in campo.errors %}<li>{{ campo.label }}: {{ erro }}</li>{% endfor %}{% endfor %}
+      {% for erro in form.non_field_errors %}<li>{{ erro }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
 
   <!-- Campo oculto: recurso selecionado -->
   <div class="d-none">{{ form.recurso }}</div>
@@ -249,6 +277,22 @@
       </div>
     </div>
     <div class="panel-body">
+      <div class="res-busca">
+        <div class="res-field">
+          <label class="res-label" for="busca-recurso">Buscar recurso</label>
+          <select id="busca-recurso" placeholder="Digite ano, setor, origem ou rubrica. Ex.: 2023 DEQ consumo"></select>
+        </div>
+        <div class="res-field">
+          <label class="res-label">Saldo Atual</label>
+          <span class="res-saldo" id="res-saldo-atual">—</span>
+        </div>
+        <div class="res-field">
+          <label class="res-label">Saldo Após</label>
+          <span class="res-saldo" id="res-saldo-apos">—</span>
+        </div>
+      </div>
+      <details class="res-etapas">
+        <summary>Escolher por etapas (ano, setor, origem, natureza e rubrica)</summary>
       <div class="res-rows">
         <div class="res-line">
           <div class="res-field">
@@ -279,18 +323,8 @@
             <select class="form-select form-select-sm recurso-choice" data-field="rubrica"></select>
           </div>
         </div>
-
-        <div class="res-line">
-          <div class="res-field">
-            <label class="res-label">Saldo Atual</label>
-            <span class="res-saldo" id="res-saldo-atual">—</span>
-          </div>
-          <div class="res-field">
-            <label class="res-label">Saldo Após</label>
-            <span class="res-saldo" id="res-saldo-apos">—</span>
-          </div>
-        </div>
       </div>
+      </details>
 
       {% if form.recurso.errors %}
       <div class="text-danger small py-2">{{ form.recurso.errors.0 }}</div>
@@ -387,58 +421,17 @@
             </div>
           </div>
 
-          <!-- ── MODO MATERIAL: licitações compatíveis ── -->
-          <div id="secao-licitacoes">
-            <div class="mb-2">
-              <div class="fw-bold small text-uppercase" style="letter-spacing:.04em">Licitações compatíveis</div>
-              <small class="text-muted">A lista abaixo é filtrada pela natureza e rubrica do recurso utilizado.</small>
+          <!-- ── Como informar os itens (só em rubrica de material) ── -->
+          <div id="modo-itens" class="mb-3 d-none">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Como informar os itens">
+              <button type="button" class="btn btn-outline-primary" data-modo="livre"><i class="bi bi-pencil me-1"></i>Descrever o item</button>
+              <button type="button" class="btn btn-outline-primary" data-modo="licitacao"><i class="bi bi-list-check me-1"></i>Escolher de licitação cadastrada</button>
             </div>
-
-            <div class="licitacao-toolbar mb-2">
-              <div>
-                <label class="form-label small fw-semibold">Filtrar itens</label>
-                <input type="search" id="licitacao-busca" class="form-control form-control-sm" placeholder="Pregão, item, material ou rubrica">
-              </div>
-              <div>
-                <label class="form-label small fw-semibold">Situação</label>
-                <select id="licitacao-situacao" class="form-select form-select-sm">
-                  <option value="">Vigentes e a vencer</option>
-                  <option value="vigente">Somente vigentes</option>
-                  <option value="a_vencer">A vencer</option>
-                  <option value="vencido">Vencidas</option>
-                  <option value="sem_validade">Sem validade</option>
-                  <option value="todos">Todas, exceto incompatíveis</option>
-                </select>
-              </div>
-              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-atualizar-licitacoes">
-                <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
-              </button>
-            </div>
-
-            <div class="border rounded mb-3">
-              <table class="table table-hover mb-0 orc-list-table licitacao-table">
-                <thead class="table-light">
-                  <tr>
-                    <th style="width:10%">Pregão</th>
-                    <th style="width:5%">Item</th>
-                    <th style="width:18%">Descr. Licitada</th>
-                    <th style="width:22%">Descrição do Bem ou Serviço</th>
-                    <th style="width:14%">Rubrica</th>
-                    <th style="width:6%" class="text-center">Unid.</th>
-                    <th style="width:10%" class="text-end">Saldo disp.</th>
-                    <th style="width:11%" class="text-end">Valor Unit.</th>
-                    <th style="width:4%" class="text-center"></th>
-                  </tr>
-                </thead>
-                <tbody id="licitacao-tbody">
-                  <tr><td colspan="9" class="linha-vazia">Selecione o recurso utilizado para listar as licitações compatíveis.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div><!-- /secao-licitacoes -->
+            <span class="text-muted small ms-2" id="modo-itens-dica"></span>
+          </div>
 
           <!-- ── MODO MATERIAL: itens adicionados da licitação ── -->
-          <div id="secao-itens-material">
+          <div id="secao-itens-material" class="mb-3">
             <div class="fw-bold small text-uppercase mb-2" style="letter-spacing:.04em">Itens adicionados à despesa</div>
             <div class="border rounded">
               <table class="table table-hover mb-0 orc-list-table itens-despesa-table">
@@ -462,23 +455,75 @@
             </div>
           </div><!-- /secao-itens-material -->
 
+          <!-- ── MODO MATERIAL: licitações compatíveis ── -->
+          <div id="secao-licitacoes">
+            <div class="mb-2">
+              <div class="fw-bold small text-uppercase" style="letter-spacing:.04em">Licitações compatíveis</div>
+              <small class="text-muted">A lista abaixo é filtrada pela natureza e rubrica do recurso utilizado.</small>
+            </div>
+
+            <div class="licitacao-toolbar mb-2">
+              <div>
+                <label class="form-label small fw-semibold">Filtrar itens</label>
+                <input type="search" id="licitacao-busca" class="form-control form-control-sm" placeholder="Pregão, item, material ou rubrica">
+              </div>
+              <div>
+                <label class="form-label small fw-semibold">Situação</label>
+                <select id="licitacao-situacao" class="form-select form-select-sm">
+                  <option value="">Vigentes e a vencer</option>
+                  <option value="vigente">Somente vigentes</option>
+                  <option value="a_vencer">A vencer</option>
+                  <option value="vencido">Vencidas</option>
+                  <option value="sem_validade">Sem validade</option>
+                  <option value="todos">Todas, inclusive canceladas</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-atualizar-licitacoes">
+                <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+              </button>
+            </div>
+
+            <div class="border rounded mb-3 licitacao-rolagem">
+              <table class="table table-hover mb-0 orc-list-table licitacao-table">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width:10%">Pregão</th>
+                    <th style="width:5%">Item</th>
+                    <th style="width:18%">Descr. Licitada</th>
+                    <th style="width:22%">Descrição do Bem ou Serviço</th>
+                    <th style="width:14%">Rubrica</th>
+                    <th style="width:6%" class="text-center">Unid.</th>
+                    <th style="width:10%" class="text-end">Saldo disp.</th>
+                    <th style="width:11%" class="text-end">Valor Unit.</th>
+                    <th style="width:4%" class="text-center"></th>
+                  </tr>
+                </thead>
+                <tbody id="licitacao-tbody">
+                  <tr><td colspan="9" class="linha-vazia">Selecione o recurso utilizado para listar as licitações compatíveis.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div><!-- /secao-licitacoes -->
+
           <!-- ── MODO LIVRE: bens e serviços de entrada livre ── -->
           <div id="secao-itens-livres" style="display:none">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <div>
                 <div class="fw-bold small text-uppercase" style="letter-spacing:.04em">Itens da Despesa</div>
-                <small class="text-muted">Descreva os bens ou serviços contratados.</small>
+                <small class="text-muted">Descreva os bens ou serviços contratados. O pregão é opcional. Enter no valor adiciona outra linha.</small>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarItemLivre()">
-                <i class="bi bi-plus-lg me-1"></i>Adicionar item
-              </button>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="adicionarItemLivre()">
+                  <i class="bi bi-plus-lg me-1"></i>Adicionar item
+                </button>
+              </div>
             </div>
             <div class="border rounded">
               <table class="table table-hover mb-0 orc-list-table" style="table-layout:fixed;width:100%">
                 <thead class="table-light">
                   <tr>
-                    <th style="width:38%">Descrição do Bem ou Serviço</th>
-                    <th style="width:18%">Rubrica</th>
+                    <th style="width:36%">Descrição do Bem ou Serviço</th>
+                    <th style="width:20%">Pregão (opcional)</th>
                     <th style="width:7%" class="text-end">Qtd.</th>
                     <th style="width:13%" class="text-end">Valor Unit.</th>
                     <th style="width:12%" class="text-end">Total</th>
@@ -486,7 +531,7 @@
                   </tr>
                 </thead>
                 <tbody id="livres-tbody">
-                  <tr><td colspan="6" class="linha-vazia">Selecione o recurso e clique em "+ Adicionar item".</td></tr>
+                  <tr><td colspan="6" class="linha-vazia">Escolha o recurso e clique em "Adicionar item".</td></tr>
                 </tbody>
               </table>
             </div>
@@ -497,10 +542,6 @@
       </div>
     </div>
   </div>
-
-  {% if form.non_field_errors %}
-  <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
-  {% endif %}
 
 </form>
 </div>
@@ -521,6 +562,11 @@ let itensLivres   = _itensIniciais.filter(r => !!r.is_livre);
 let _livreCounter = itensLivres.length ? 1 : 0;
 let pdiPanelAberto    = null;
 let modoLivre         = false;
+// Em rubrica de material, o item pode ser descrito livremente ou vir de uma licitação cadastrada.
+// Sem escolha explícita (''), exercícios anteriores abrem na descrição livre: aquelas licitações
+// já não estão no SIPAC.
+let escolhaModo       = '';
+const ANO_CORRENTE    = {% now "Y" %};
 
 function isRubricaMaterial(recurso) {
   if (!recurso) return true;
@@ -602,8 +648,31 @@ document.querySelectorAll('select.recurso-choice').forEach(el => {
   });
 });
 
+// ── Busca única do recurso ────────────────────────────────────────────────────
+const buscaRecurso = new TomSelect('#busca-recurso', {
+  valueField: 'id', labelField: 'texto', searchField: ['texto', 'extra'], maxOptions: 60, dropdownParent: 'body',
+  sortField: [{ field: '$score' }, { field: 'ordem' }],
+  options: despesaRecursos.map((r, i) => ({
+    id: String(r.id), ordem: i, saldo: r.saldo_atual, extra: `${r.setor_label} ${r.natureza}`,
+    texto: `${r.ano_fiscal} · ${String(r.setor_label || 'Sem setor').split(' — ')[0]} · ${r.origem_recurso} · ${r.rubrica || r.natureza}`,
+  })),
+  render: {
+    option: (d, esc) => `<div class="d-flex justify-content-between gap-3"><span>${esc(d.texto)}</span><span class="text-nowrap ${d.saldo < 0 ? 'text-danger' : 'text-muted'}">${moeda(d.saldo)}</span></div>`,
+    no_results: () => '<div class="no-results">Nenhum recurso encontrado. Cadastre ou importe o recurso antes.</div>',
+  },
+  onChange: id => {
+    if (atualizando) return;
+    const r = recursosPorId.get(String(id));
+    if (!r) { limparRecurso(); return; }
+    camposRecurso.forEach(c => { estado[c] = String(r[c] ?? ''); });
+    atualizarOpcoes();
+    sincronizarRecurso();
+    atualizarMesasDespesa();
+  },
+});
+
 // ── PDI selects ───────────────────────────────────────────────────────────────
-document.querySelectorAll('select:not(.recurso-choice)').forEach(el => {
+document.querySelectorAll('select:not(.recurso-choice):not(#busca-recurso)').forEach(el => {
   if (!el.classList.contains('ts-hidden-accessible')) {
     try { new TomSelect(el, { allowEmptyOption: true, dropdownParent: 'body' }); } catch(e) {}
   }
@@ -701,7 +770,7 @@ function itemCompativelComRecurso(item, recurso) {
 function filtroTextoItem(item) {
   return [
     item.pregao, item.item, item.material_licitado, item.material,
-    item.rubrica, item.origem, item.situacao_label
+    item.rubrica, item.origem, item.situacao_label, item.status_label, item.motivo_status
   ].join(' ').toLowerCase();
 }
 
@@ -714,6 +783,8 @@ function licitacoesFiltradas() {
     // Filtro por vigência. Padrão ('') esconde as vencidas; 'todos' mostra
     // todas as compatíveis (inclusive vencidas); os demais filtram exatamente
     // pela situação escolhida (vigente / a_vencer / vencido / sem_validade).
+    // Canceladas e não vigentes no SIPAC só aparecem em 'todos'.
+    if (item.encerrado && situacao !== 'todos') return false;
     if (situacao === '') {
       if (item.situacao === 'vencido') return false;
     } else if (situacao !== 'todos' && item.situacao !== situacao) {
@@ -721,7 +792,23 @@ function licitacoesFiltradas() {
     }
     if (!busca) return true;
     return filtroTextoItem(item).includes(busca);
-  }).slice(0, 80);
+  });
+}
+
+const MAX_LICITACOES = 80;
+
+// Marcação do item na ata do SIPAC (Restrito, Bloqueado, Cancelado, Não vigente)
+function badgeStatus(item) {
+  if (!item || !item.status || item.status === 'sem_restricao') return '';
+  const cor = { restrito: 'bg-warning-subtle text-warning-emphasis', bloqueado: 'bg-danger-subtle text-danger-emphasis' }[item.status]
+    || 'bg-secondary-subtle text-secondary-emphasis';
+  return `<div><span class="badge ${cor}" style="font-size:.62rem" title="${escapeHtml(item.motivo_status || item.status_label)}">${escapeHtml(item.status_label)}</span></div>`;
+}
+
+// Saldo vem como texto ("12", "2,5" ou vazio). Vazio = não informado; zero é um saldo de verdade.
+function saldoInformado(item) {
+  const texto = String(item?.saldo_unidade ?? '').trim();
+  return texto === '' ? null : texto;
 }
 
 function renderizarLicitacoes() {
@@ -729,23 +816,23 @@ function renderizarLicitacoes() {
   if (!tbody) return;
   const recurso = recursoSelecionado();
   if (!recurso) {
-    tbody.innerHTML = '<tr><td colspan="8" class="linha-vazia">Selecione o recurso utilizado para listar as licitações compatíveis.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="linha-vazia">Selecione o recurso utilizado para listar as licitações compatíveis.</td></tr>';
     return;
   }
-  const rows = licitacoesFiltradas();
+  const compativeis = licitacoesFiltradas();
+  const rows = compativeis.slice(0, MAX_LICITACOES);
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="linha-vazia">Nenhum item compatível com a rubrica do recurso selecionado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="linha-vazia">Nenhum item compatível com a rubrica do recurso selecionado.</td></tr>';
     return;
   }
   const selecionados = new Set(itensDespesa.map(row => String(row.registro_preco_item)));
   tbody.innerHTML = rows.map(item => {
     const jaSelecionado = selecionados.has(String(item.id));
-    const saldo = item.saldo_unidade != null
-      ? `${escapeHtml(String(item.saldo_unidade))} ${escapeHtml(item.unidade || '')}`
-      : '—';
+    const saldoTxt = saldoInformado(item);
+    const saldo = saldoTxt !== null ? `${escapeHtml(saldoTxt)} ${escapeHtml(item.unidade || '')}` : '—';
     return `
       <tr>
-        <td><strong>${escapeHtml(item.pregao)}</strong><div class="text-muted" style="font-size:.68rem">${escapeHtml(item.origem)}</div></td>
+        <td><strong>${escapeHtml(item.pregao)}</strong><div class="text-muted" style="font-size:.68rem">${escapeHtml(item.origem)}</div>${badgeStatus(item)}</td>
         <td class="text-center">${escapeHtml(item.item)}</td>
         <td><div class="licitacao-material" title="${escapeHtml(item.material_licitado)}">${escapeHtml(item.material_licitado || '-')}</div></td>
         <td><div class="licitacao-material" title="${escapeHtml(item.material)}">${escapeHtml(item.material)}</div></td>
@@ -759,7 +846,9 @@ function renderizarLicitacoes() {
           </button>
         </td>
       </tr>`;
-  }).join('');
+  }).join('') + (compativeis.length > rows.length
+    ? `<tr><td colspan="9" class="linha-vazia">Mostrando ${rows.length} de ${compativeis.length} itens compatíveis. Use o filtro acima para achar os demais.</td></tr>`
+    : '');
 }
 
 function adicionarItemDespesa(id) {
@@ -769,6 +858,11 @@ function adicionarItemDespesa(id) {
   if (itensDespesa.some(row => String(row.registro_preco_item) === String(id))) return;
   if (item.situacao === 'vencido' &&
       !confirm('Este pregão está vencido — confirma?\n\nSugestão: verificar se a data da despesa é anterior ao vencimento do pregão.')) {
+    return;
+  }
+  if (['bloqueado', 'cancelado', 'nao_vigente'].includes(item.status) &&
+      !confirm(`No SIPAC, este item está com o status "${item.status_label}".` +
+               (item.motivo_status ? `\n\nMotivo: ${item.motivo_status}` : '') + '\n\nAdicionar mesmo assim?')) {
     return;
   }
   itensDespesa.push({
@@ -798,6 +892,13 @@ function atualizarLinhaDespesa(id, field, value) {
   document.querySelectorAll('[data-total-for]').forEach(cell => {
     if (String(cell.dataset.totalFor) === String(id)) cell.textContent = moeda(totalItem(row));
   });
+  const saldoTxt = saldoInformado(licitacaoPorId.get(String(id)));
+  const saldoEl = document.querySelector(`[data-saldo-de="${id}"]`);
+  if (saldoEl && saldoTxt !== null) {
+    const acima = numeroPt(row.quantidade) > numeroPt(saldoTxt);
+    saldoEl.classList.toggle('text-danger', acima);
+    saldoEl.classList.toggle('fw-bold', acima);
+  }
   const totalBox = document.getElementById('despesa-total');
   if (totalBox) totalBox.textContent = moeda(valorComprometido());
   preencherCamposLegado();
@@ -823,24 +924,24 @@ function renderizarItensDespesa() {
   itensDespesa.forEach(row => {
     const item     = licitacaoPorId.get(String(row.registro_preco_item));
     const total    = totalItem(row);
-    const saldo    = row.saldo_unidade != null
-      ? `<span class="${numeroPt(row.quantidade) > row.saldo_unidade ? 'text-danger fw-bold' : ''}">${escapeHtml(String(row.saldo_unidade))} ${escapeHtml(row.unidade || '')}</span>`
+    const saldoTxt = saldoInformado(item);
+    const saldo    = saldoTxt !== null
+      ? `<span data-saldo-de="${row.registro_preco_item}" class="${numeroPt(row.quantidade) > numeroPt(saldoTxt) ? 'text-danger fw-bold' : ''}" title="Em vermelho: quantidade acima do saldo">${escapeHtml(saldoTxt)} ${escapeHtml(item?.unidade || '')}</span>`
       : '—';
-    const maxAttr  = row.saldo_unidade != null ? `max="${row.saldo_unidade}"` : '';
     const temPdi   = (row.pdi_links || []).length > 0;
     const aberto   = pdiPanelAberto === String(row.registro_preco_item);
     rows.push(`
       <tr>
-        <td><strong>${escapeHtml(item?.pregao || '-')}</strong></td>
+        <td><strong>${escapeHtml(item?.pregao || '-')}</strong>${badgeStatus(item)}</td>
         <td class="text-center">${escapeHtml(item?.item || '-')}</td>
         <td><div class="licitacao-material" title="${escapeHtml(item?.material || '')}">${escapeHtml(item?.material || '-')}</div></td>
         <td>${escapeHtml(item?.rubrica || '-')}</td>
         <td class="text-end">${saldo}</td>
-        <td><input type="number" min="1" step="1" ${maxAttr} class="form-control form-control-sm text-end" style="width:60px;margin-left:auto" value="${escapeHtml(row.quantidade)}" data-despesa-row="${row.registro_preco_item}" data-field="quantidade"></td>
+        <td><input type="number" min="0.001" step="any" class="form-control form-control-sm text-end" style="width:60px;margin-left:auto" value="${escapeHtml(row.quantidade)}" data-despesa-row="${row.registro_preco_item}" data-field="quantidade"></td>
         <td class="text-end val-readonly">${moeda(numeroPt(row.valor_unitario))}</td>
         <td class="text-end fw-semibold" data-total-for="${row.registro_preco_item}">${moeda(total)}</td>
         <td class="text-center text-nowrap">
-          <button type="button" class="btn btn-xs ${temPdi ? 'btn-success' : 'btn-outline-secondary'}" data-pdi-toggle="${row.registro_preco_item}" title="Vínculo PDI${temPdi ? ' (' + (row.pdi_links||[]).length + ')' : ''}"><i class="bi bi-chess"></i></button>
+          <button type="button" class="btn btn-xs ${temPdi ? 'btn-success' : 'btn-outline-secondary'}" data-pdi-toggle="${row.registro_preco_item}" title="Vínculo PDI${temPdi ? ' (' + (row.pdi_links||[]).length + ')' : ''}"><i class="bi bi-diagram-3"></i></button>
           <button type="button" class="btn btn-xs btn-outline-danger ms-1" data-remove-despesa="${row.registro_preco_item}"><i class="bi bi-trash"></i></button>
         </td>
       </tr>`);
@@ -853,38 +954,55 @@ function renderizarItensDespesa() {
 
 // ── Modo livre (rubricas não-material) ────────────────────────────────────────
 function atualizarModo() {
-  const recurso = recursoSelecionado();
-  const novoModoLivre = recurso ? !isRubricaMaterial(recurso) : false;
-  if (novoModoLivre !== modoLivre) {
-    modoLivre = novoModoLivre;
-    if (modoLivre) { itensDespesa = []; }
-    else           { itensLivres  = []; pdiPanelAberto = null; }
-  }
-  const showLivre = modoLivre;
-  document.getElementById('secao-licitacoes').style.display    = showLivre ? 'none' : '';
-  document.getElementById('secao-itens-material').style.display = showLivre ? 'none' : '';
-  document.getElementById('secao-itens-livres').style.display   = showLivre ? '' : 'none';
-  if (modoLivre) {
-    // Atualiza rubrica dos itens livres se o recurso mudou
-    const rb = recurso ? (recurso.rubrica || '') : '';
-    itensLivres.forEach(r => { r.rubrica = rb; });
+  const recurso  = recursoSelecionado();
+  const material = isRubricaMaterial(recurso);
+  if (!recurso) modoLivre = escolhaModo === 'livre';
+  else if (!material) modoLivre = true;
+  else modoLivre = escolhaModo ? escolhaModo === 'livre' : Number(recurso.ano_fiscal) < ANO_CORRENTE;
+
+  document.getElementById('secao-licitacoes').style.display     = modoLivre ? 'none' : '';
+  document.getElementById('secao-itens-material').style.display = modoLivre ? 'none' : '';
+  document.getElementById('secao-itens-livres').style.display   = modoLivre ? '' : 'none';
+  document.getElementById('modo-itens').classList.toggle('d-none', !(recurso && material));
+  document.querySelectorAll('#modo-itens [data-modo]').forEach(b => {
+    const ativo = (b.dataset.modo === 'livre') === modoLivre;
+    b.classList.toggle('active', ativo);
+    b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+  });
+  document.getElementById('modo-itens-dica').textContent = modoLivre
+    ? 'Para compras já executadas ou de licitações que não estão no sistema.'
+    : 'Itens das atas importadas do SIPAC.';
+  if (modoLivre && recurso) {
+    itensLivres.forEach(r => { r.rubrica = recurso.rubrica || ''; });
+    if (!itensLivres.length) novaLinhaLivre();  // já abre uma linha pronta para digitar
   }
 }
 
-function adicionarItemLivre() {
+function novaLinhaLivre() {
   const recurso = recursoSelecionado();
-  if (!recurso) return;
   _livreCounter++;
   itensLivres.push({
     id: 'livre_' + _livreCounter,
     discriminacao: '',
-    rubrica: recurso.rubrica || '',
+    pregao_ref: itensLivres.length ? itensLivres[itensLivres.length - 1].pregao_ref || '' : '',
+    rubrica: recurso ? recurso.rubrica || '' : '',
     quantidade: '1',
     valor_unitario: '',
     pdi_links: [],
     is_livre: true,
   });
+}
+
+function linhaLivreVazia(r) {
+  return !String(r.discriminacao || '').trim() && !numeroPt(r.valor_unitario);
+}
+
+function adicionarItemLivre() {
+  if (!recursoSelecionado()) { alert('Escolha primeiro o recurso.'); return; }
+  novaLinhaLivre();
   renderizarItensLivres();
+  const campos = document.querySelectorAll('#livres-tbody [data-field="discriminacao"]');
+  campos[campos.length - 1]?.focus();
 }
 
 function atualizarLinhaDespesaLivre(id, field, value) {
@@ -908,7 +1026,7 @@ function renderizarItensLivres() {
   const totalBox = document.getElementById('despesa-total');
   if (!tbody) return;
   if (!itensLivres.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="linha-vazia">Selecione o recurso e clique em "+ Adicionar item".</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="linha-vazia">Escolha o recurso e clique em "Adicionar item".</td></tr>';
     if (totalBox) totalBox.textContent = moeda(0);
     preencherCamposLegado();
     return;
@@ -921,12 +1039,12 @@ function renderizarItensLivres() {
     rows.push(`
       <tr>
         <td><input type="text" class="form-control form-control-sm" style="font-size:.78rem" value="${escapeHtml(row.discriminacao)}" data-livre-row="${escapeHtml(String(row.id))}" data-field="discriminacao" placeholder="Descrição do bem ou serviço"></td>
-        <td class="text-muted" style="font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(row.rubrica)}">${escapeHtml(row.rubrica || '—')}</td>
-        <td><input type="number" min="1" step="1" class="form-control form-control-sm text-end" style="width:60px;margin-left:auto" value="${escapeHtml(String(row.quantidade))}" data-livre-row="${escapeHtml(String(row.id))}" data-field="quantidade"></td>
+        <td><input type="text" maxlength="200" class="form-control form-control-sm" style="font-size:.78rem" value="${escapeHtml(row.pregao_ref || '')}" data-livre-row="${escapeHtml(String(row.id))}" data-field="pregao_ref" placeholder="Ex.: 30/2020" aria-label="Pregão"></td>
+        <td><input type="number" min="0.001" step="any" class="form-control form-control-sm text-end" style="width:60px;margin-left:auto" value="${escapeHtml(String(row.quantidade))}" data-livre-row="${escapeHtml(String(row.id))}" data-field="quantidade"></td>
         <td><input type="number" min="0" step="0.01" class="form-control form-control-sm text-end" value="${escapeHtml(String(row.valor_unitario))}" data-livre-row="${escapeHtml(String(row.id))}" data-field="valor_unitario" placeholder="0,00"></td>
         <td class="text-end fw-semibold" style="font-size:.78rem" data-livre-total="${escapeHtml(String(row.id))}">${moeda(total)}</td>
         <td class="text-center text-nowrap">
-          <button type="button" class="btn btn-xs ${temPdi ? 'btn-success' : 'btn-outline-secondary'}" data-pdi-toggle="${escapeHtml(String(row.id))}" title="Vínculo PDI${temPdi ? ' (' + (row.pdi_links||[]).length + ')' : ''}"><i class="bi bi-chess"></i></button>
+          <button type="button" class="btn btn-xs ${temPdi ? 'btn-success' : 'btn-outline-secondary'}" data-pdi-toggle="${escapeHtml(String(row.id))}" title="Vínculo PDI${temPdi ? ' (' + (row.pdi_links||[]).length + ')' : ''}"><i class="bi bi-diagram-3"></i></button>
           <button type="button" class="btn btn-xs btn-outline-danger ms-1" data-remove-livre="${escapeHtml(String(row.id))}"><i class="bi bi-trash"></i></button>
         </td>
       </tr>`);
@@ -1057,6 +1175,7 @@ function sincronizarRecurso() {
   const recurso    = recursoSelecionado();
   const hiddenSel  = document.getElementById('id_recurso');
   if (hiddenSel) hiddenSel.value = recurso ? String(recurso.id) : '';
+  buscaRecurso.setValue(recurso ? String(recurso.id) : '', true);
 
   const saldoAtual = document.getElementById('res-saldo-atual');
   const saldoApos  = document.getElementById('res-saldo-apos');
@@ -1081,10 +1200,13 @@ function sincronizarRecurso() {
 // ── Limpar recurso ────────────────────────────────────────────────────────────
 function atualizarMesasDespesa() {
   atualizarModo();
-  removerItensIncompativeis();
-  renderizarLicitacoes();
-  renderizarItensDespesa();
-  renderizarItensLivres();
+  if (!modoLivre) removerItensIncompativeis();
+  if (modoLivre) {
+    renderizarItensLivres();
+  } else {
+    renderizarLicitacoes();
+    renderizarItensDespesa();
+  }
 }
 
 function limparRecurso() {
@@ -1204,11 +1326,27 @@ document.getElementById('livres-tbody')?.addEventListener('input', event => {
   const input = event.target.closest('[data-livre-row]');
   if (input) atualizarLinhaDespesaLivre(input.dataset.livreRow, input.dataset.field, input.value);
 });
+document.getElementById('livres-tbody')?.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || !event.target.closest('[data-livre-row]')) return;
+  event.preventDefault();  // Enter não envia a despesa pela metade
+  if (event.target.dataset.field === 'valor_unitario') adicionarItemLivre();
+});
+document.querySelectorAll('#modo-itens [data-modo]').forEach(b => b.addEventListener('click', () => {
+  escolhaModo = b.dataset.modo;
+  atualizarMesasDespesa();
+  sincronizarRecurso();
+}));
 document.getElementById('despesa-itens-tbody')?.addEventListener('input', event => {
   const input = event.target.closest('[data-despesa-row]');
   if (input) atualizarLinhaDespesa(input.dataset.despesaRow, input.dataset.field, input.value);
 });
 document.getElementById('despesa-form')?.addEventListener('submit', event => {
+  if (!recursoSelecionado()) {
+    event.preventDefault();
+    alert('Escolha o recurso que será utilizado.');
+    return;
+  }
+  if (modoLivre && itensLivres.some(r => !linhaLivreVazia(r))) itensLivres = itensLivres.filter(r => !linhaLivreVazia(r));
   preencherCamposLegado();
   const items = modoLivre ? itensLivres : itensDespesa;
   if (!items.length) {
@@ -1217,7 +1355,8 @@ document.getElementById('despesa-form')?.addEventListener('submit', event => {
     return;
   }
   if (modoLivre) {
-    const invalid = itensLivres.find(r => !r.discriminacao.trim() || numeroPt(r.valor_unitario) <= 0);
+    // Na edição, uma despesa importada com valor zero (ex.: planejada) pode continuar assim.
+    const invalid = itensLivres.find(r => !r.discriminacao.trim() || (!despesaEditando && numeroPt(r.valor_unitario) <= 0));
     if (invalid) {
       event.preventDefault();
       alert('Preencha a descrição e o valor unitário de todos os itens.');
@@ -1250,6 +1389,8 @@ if (!estado['ano_fiscal'] && ANO_ATUAL) estado['ano_fiscal'] = String(ANO_ATUAL)
       }
     }
   } catch(e) {}
+  if (itensLivres.length) escolhaModo = 'livre';
+  else if (itensDespesa.length) escolhaModo = 'licitacao';
 })();
 atualizarOpcoes();
 

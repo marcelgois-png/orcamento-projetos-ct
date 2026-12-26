@@ -14,12 +14,12 @@ from .acesso import e_gestor_pleno, perfis_atribuiveis
 
 def _setor_qs():
     """Todos os setores ativos (pai + filhos) — usado para validação de FK."""
-    return Setor.objects.filter(ativo=True).order_by('nome')
+    return Setor.objects.filter(ativo=True).exclude(tipo='externo').order_by('nome')
 
 
 def _setor_pai_qs():
     """Apenas setores raiz (sem pai) — para o primeiro select da cascata."""
-    return Setor.objects.filter(ativo=True, pai=None).order_by('nome')
+    return Setor.objects.filter(ativo=True, pai=None).exclude(tipo='externo').order_by('nome')
 
 
 class IRPForm(forms.ModelForm):

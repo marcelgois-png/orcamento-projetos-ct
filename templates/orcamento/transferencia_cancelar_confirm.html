@@ -24,7 +24,7 @@
     </div>
 
     <table class="table table-sm small mb-3">
-      <tr><th class="text-muted fw-normal">Valor</th><td class="fw-bold">R$ {{ transferencia.valor|floatformat:2|intcomma }}</td></tr>
+      <tr><th class="text-muted fw-normal">Valor</th><td class="fw-bold">R$ {{ transferencia.valor|floatformat:"2g" }}</td></tr>
       <tr><th class="text-muted fw-normal">Data</th><td>{{ transferencia.data|date:"d/m/Y" }}</td></tr>
       <tr><th class="text-muted fw-normal">Origem</th>
           <td>{{ transferencia.origem.setor.sigla|default:"—" }} — {{ transferencia.origem.origem_recurso }}</td></tr>

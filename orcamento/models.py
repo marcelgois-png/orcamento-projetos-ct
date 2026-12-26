@@ -1,5 +1,5 @@
 import time
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from django.core.signals import request_started
 from django.db import models
 from django.contrib.auth.models import User
@@ -455,6 +455,18 @@ class RegistroPrecoVigente(models.Model):
 
 
 class RegistroPrecoItem(models.Model):
+    # Marcação do item na ata do SIPAC. Em branco = não informado (itens do módulo
+    # IRP e planilhas antigas). Do mais grave ao mais leve, na leitura da planilha.
+    STATUS_CHOICES = [
+        ('sem_restricao', 'Sem restrição'),
+        ('restrito', 'Restrito'),
+        ('bloqueado', 'Bloqueado'),
+        ('nao_vigente', 'Não vigente'),
+        ('cancelado', 'Cancelado'),
+    ]
+    # Itens que não podem mais ser requisitados, qualquer que seja a validade da ata.
+    STATUS_ENCERRADOS = ('cancelado', 'nao_vigente')
+
     registro = models.ForeignKey(
         RegistroPrecoVigente, on_delete=models.CASCADE,
         related_name='itens', verbose_name='Registro de Preço'
@@ -475,6 +487,8 @@ class RegistroPrecoItem(models.Model):
     saldo = models.DecimalField('Saldo UFPB', max_digits=12, decimal_places=3, null=True, blank=True)
     saldo_unidade = models.CharField('Saldo Unidade', max_length=60, blank=True)
     validade = models.DateField('Validade', null=True, blank=True)
+    status = models.CharField('Status', max_length=20, choices=STATUS_CHOICES, blank=True)
+    motivo_status = models.TextField('Motivo do Status', blank=True)
     criado_em = models.DateTimeField('Criado em', auto_now_add=True)
     atualizado_em = models.DateTimeField('Atualizado em', auto_now=True)
 
@@ -485,6 +499,10 @@ class RegistroPrecoItem(models.Model):
 
     def __str__(self):
         return f'{self.registro.numero_pregao} | Item {self.numero_item}'
+
+    @property
+    def encerrado(self):
+        return self.status in self.STATUS_ENCERRADOS
 
     @property
     def validade_efetiva(self):
@@ -508,7 +526,7 @@ class Despesa(models.Model):
     data_despesa      = models.DateField('Data da Despesa')
     requisicao        = models.CharField('Requisição', max_length=100, blank=True)
     nota_empenho      = models.CharField('Nota de Empenho', max_length=100, blank=True)
-    pregao_ref        = models.CharField('Pregão (externo)', max_length=100, blank=True)
+    pregao_ref        = models.CharField('Pregão (externo)', max_length=200, blank=True)
     pregao            = models.ForeignKey(
         Pregao, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='despesas_orcamento', verbose_name='Licitação (IRP)'
@@ -567,9 +585,40 @@ class Despesa(models.Model):
     def get_situacao_display(self):
         return SituacaoDespesa.label_for(self.situacao)
 
+    def ajuste_arredondamento(self, quantidade, valor_unitario):
+        """Diferença em centavos entre o valor gravado e unitário × quantidade, quando o item
+        não mudou: R$ 100,00 em 3 unidades aparece como 3 × 33,33, mas continua valendo R$ 100,00."""
+        if not self.quantidade or not self.valor_comprometido or quantidade != self.quantidade:
+            return Decimal('0')
+        centavo = Decimal('0.01')
+        if valor_unitario != (self.valor_comprometido / self.quantidade).quantize(centavo, rounding=ROUND_HALF_UP):
+            return Decimal('0')
+        return self.valor_comprometido - (quantidade * valor_unitario).quantize(centavo)
+
     @property
     def situacao_badge_class(self):
         return SituacaoDespesa.badge_for(self.situacao)
+
+
+# ── Importação por planilha ───────────────────────────────────────────────────
+
+class CorrespondenciaImportacao(models.Model):
+    """Como um texto da planilha de controle se traduz no cadastro (ex.: LAPQ → DEQ).
+    Gravada quando alguém corrige a sugestão na conferência; vale para as próximas importações."""
+    TIPO_CHOICES = [('setor', 'Setor'), ('situacao', 'Situação')]
+
+    tipo     = models.CharField('Tipo', max_length=10, choices=TIPO_CHOICES)
+    texto    = models.CharField('Texto na planilha', max_length=120)
+    setor    = models.ForeignKey(Setor, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    situacao = models.CharField('Situação', max_length=50, blank=True)
+
+    class Meta:
+        verbose_name = 'Correspondência de importação'
+        verbose_name_plural = 'Correspondências de importação'
+        unique_together = [('tipo', 'texto')]
+
+    def __str__(self):
+        return f'{self.texto} → {self.setor or self.situacao}'
 
 
 def _limpar_situacoes(**kwargs):

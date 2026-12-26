@@ -10,7 +10,7 @@
   <div>
     <a class="pg-voltar" href="{% url 'despesa_list' %}"><i class="bi bi-arrow-left"></i>Despesas</a>
     <h1 class="titulo-pagina"><i class="bi bi-upload"></i>Importar despesas</h1>
-    <p class="pg-sub">Cadastre várias despesas de uma vez a partir de uma planilha.</p>
+    <p class="pg-sub">Envie a planilha de controle da execução ou a planilha modelo. Você confere tudo antes de gravar.</p>
   </div>
 </div>
 
@@ -23,9 +23,28 @@
       </div>
       <div class="card-body p-4">
 
+        <!-- Formulário de upload -->
+        <form method="post" enctype="multipart/form-data" class="mb-4">
+          {% csrf_token %}
+          <label class="form-label fw-semibold" for="arquivo">Arquivo <span class="text-danger">*</span></label>
+          <div class="d-flex flex-wrap gap-2">
+            <input type="file" name="arquivo" id="arquivo" class="form-control" style="flex:1 1 320px" accept=".xlsx,.csv" required>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-clipboard-check me-1"></i>Enviar e conferir</button>
+            <a href="{% url 'despesa_list' %}" class="btn btn-light">Cancelar</a>
+          </div>
+          <div class="form-text">Planilha Excel (.xlsx) ou CSV separado por ponto-e-vírgula (;).</div>
+        </form>
+
+        <div class="alert alert-secondary border-0 mb-4 small">
+          <h6 class="fw-bold mb-2"><i class="bi bi-table me-1"></i>Planilha de controle da execução</h6>
+          <p class="mb-0">Pode ser enviada como está, sem conversão. As linhas com valor em <strong>ORÇAMENTO</strong> são somadas e viram os
+          recursos, já com o valor final e sem transferências; as linhas com valor em <strong>COMPROMETIDO</strong> viram despesas ligadas a eles.
+          Nenhuma despesa depende de pregão vigente. Reenviar a planilha atualizada não duplica o que já entrou.</p>
+        </div>
+
         <!-- Formato da planilha -->
-        <div class="alert alert-info mb-4">
-          <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-excel me-1"></i>Formato da planilha (.xlsx ou .csv)</h6>
+        <div class="alert alert-info mb-0">
+          <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-excel me-1"></i>Planilha modelo (.xlsx ou .csv)</h6>
           <p class="small mb-2">A primeira linha deve conter os cabeçalhos abaixo. Use a <strong>Planilha Modelo</strong> disponível acima — ela já inclui uma aba de referência com setores, rubricas e situações válidas.</p>
           <div class="table-responsive">
             <table class="table table-sm table-bordered mb-0 small bg-white">
@@ -64,30 +83,11 @@
             <li><strong>ORIGEM DO RECURSO</strong> pode ficar em branco se houver apenas um recurso para o ano/setor/rubrica; informe-a quando existir mais de uma origem.</li>
             <li><strong>QTDE</strong> vazio assume 1. O <strong>COMPROMETIDO</strong> é o valor total da linha.</li>
             <li><strong>SITUAÇÃO</strong> vazia assume <code>Empenhada</code>.</li>
+            <li>Colunas opcionais: <strong>ANO DO ORÇAMENTO</strong> (para restos a pagar: empenho de um exercício com data do seguinte),
+              <strong>PREGÃO</strong>, <strong>REQUISIÇÃO</strong>, <strong>VALOR UNITÁRIO</strong>, <strong>OBSERVAÇÃO</strong> e <strong>OBJETIVO PDI</strong>.</li>
+            <li>Sem a coluna ORÇAMENTO, cadastre antes o recurso de cada ano: linhas sem recurso correspondente aparecem como erro na conferência.</li>
           </ul>
         </div>
-
-        <div class="alert alert-secondary border-0 py-2 mb-4 small">
-          <i class="bi bi-info-circle me-1"></i>
-          Cada linha é <strong>vinculada ao recurso orçamentário correspondente e deduz do saldo</strong>.
-          Cadastre o <strong>orçamento (recurso)</strong> do ano <em>antes</em> de importar as despesas — linhas sem recurso correspondente são reportadas como erro.
-        </div>
-
-        <!-- Formulário de upload -->
-        <form method="post" enctype="multipart/form-data">
-          {% csrf_token %}
-          <div class="mb-4">
-            <label class="form-label fw-semibold">Arquivo <span class="text-danger">*</span></label>
-            <input type="file" name="arquivo" class="form-control" accept=".xlsx,.csv" required>
-            <div class="form-text">Planilha Excel (.xlsx) ou CSV separado por ponto-e-vírgula (;).</div>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
-              <i class="bi bi-upload me-1"></i>Importar
-            </button>
-            <a href="{% url 'despesa_list' %}" class="btn btn-light">Cancelar</a>
-          </div>
-        </form>
 
       </div>
     </div>

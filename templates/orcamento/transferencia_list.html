@@ -290,7 +290,7 @@ th.sortable.active .sort-icon { opacity: 1; color: #90cdf4; }
             </td>
 
             <!-- Valor -->
-            <td class="text-end fw-semibold text-nowrap">R$ {{ t.valor|floatformat:2|intcomma }}</td>
+            <td class="text-end fw-semibold text-nowrap">R$ {{ t.valor|floatformat:"2g" }}</td>
 
             <!-- Status -->
             <td>

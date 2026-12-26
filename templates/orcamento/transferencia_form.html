@@ -1,6 +1,6 @@
 {% extends 'base_orcamento.html' %}
 
-{% block title %}Nova Transferência – Orçamento – Financeiro CT{% endblock %}
+{% block title %}{% if object %}Editar{% else %}Nova{% endif %} Transferência – Orçamento – Financeiro CT{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -267,12 +267,12 @@
 <div class="pg-cab transfer-page-header">
   <div>
     <a class="pg-voltar" href="{% url 'transferencia_list' %}"><i class="bi bi-arrow-left"></i>Transferências</a>
-    <h1 class="titulo-pagina"><i class="bi bi-arrow-left-right"></i>Nova transferência</h1>
+    <h1 class="titulo-pagina"><i class="bi bi-arrow-left-right"></i>{% if object %}Editar transferência{% else %}Nova transferência{% endif %}</h1>
     <p class="pg-sub">Mova saldo de um recurso orçamentário para outro.</p>
   </div>
   <div class="pg-acoes transfer-main-actions">
     <button type="submit" form="transferencia-form" class="btn btn-primary btn-sm px-4">
-      <i class="bi bi-check-lg me-1"></i>Registrar
+      <i class="bi bi-check-lg me-1"></i>{% if object %}Salvar{% else %}Registrar{% endif %}
     </button>
     <a href="{% url 'transferencia_list' %}" class="btn btn-outline-secondary btn-sm px-4 text-center">
       Cancelar
@@ -287,10 +287,10 @@
     {{ form.origem }}
     {{ form.destino }}
     <!-- Campos individuais do DESTINO: a view usa get_or_create para resolver o recurso -->
-    <input type="hidden" name="destino_setor"           id="id_destino_setor_campo">
-    <input type="hidden" name="destino_origem_recurso"  id="id_destino_origem_recurso_campo">
-    <input type="hidden" name="destino_natureza"        id="id_destino_natureza_campo">
-    <input type="hidden" name="destino_rubrica"         id="id_destino_rubrica_campo">
+    <input type="hidden" name="destino_setor"           id="id_destino_setor_campo" value="{{ request.POST.destino_setor }}">
+    <input type="hidden" name="destino_origem_recurso"  id="id_destino_origem_recurso_campo" value="{{ request.POST.destino_origem_recurso }}">
+    <input type="hidden" name="destino_natureza"        id="id_destino_natureza_campo" value="{{ request.POST.destino_natureza }}">
+    <input type="hidden" name="destino_rubrica"         id="id_destino_rubrica_campo" value="{{ request.POST.destino_rubrica }}">
   </div>
 
   <!-- ── Linha 1: Operação | Setores Envolvidos ── -->
@@ -315,7 +315,7 @@
             <div>
               <input type="number" id="id_valor" name="valor" class="form-control"
                      step="0.01" min="0.01" placeholder="0,00"
-                     value="{{ form.valor.value|default:'' }}">
+                     value="{{ form.valor.value|default:''|stringformat:'s' }}">
               {% if form.valor.errors %}<div class="text-danger small mt-1">{{ form.valor.errors.0 }}</div>{% endif %}
             </div>
           </div>
@@ -323,7 +323,7 @@
             <span class="tr-label">Data <span class="text-danger">*</span></span>
             <div>
               <input type="date" id="id_data" name="data" class="form-control"
-                     value="{{ form.data.value|default:today_str }}">
+                     value="{% if object and not request.POST %}{{ object.data|date:'Y-m-d' }}{% else %}{{ form.data.value|default:today_str }}{% endif %}">
               {% if form.data.errors %}<div class="text-danger small mt-1">{{ form.data.errors.0 }}</div>{% endif %}
             </div>
           </div>
@@ -542,11 +542,13 @@
 
 {% block extra_scripts %}
 <script>
+const HOJE = '{{ today_str }}';  // data de Recife; toISOString() daria a data em UTC
 // ── Data mínima = hoje ───────────────────────────────────────────────────────
 (function() {
   const dataInput = document.getElementById('id_data');
   if (!dataInput) return;
-  const hoje = new Date().toISOString().split('T')[0];
+  if ({% if object %}true{% else %}false{% endif %}) return;  // na edição, vale a data já registrada
+  const hoje = HOJE;
   dataInput.min = hoje;
   if (!dataInput.value) dataInput.value = hoje;
   dataInput.addEventListener('change', function() { if (this.value < hoje) this.value = hoje; });
@@ -887,7 +889,7 @@ function limparTudo() {
   sincronizarCamposOcultos();
   if (valorInput) valorInput.value = '';
   const dataInput = document.getElementById('id_data');
-  if (dataInput) dataInput.value = new Date().toISOString().split('T')[0];
+  if (dataInput) dataInput.value = HOJE;
   const linkSipac = document.getElementById('id_link_sipac');
   if (linkSipac) linkSipac.value = '';
   const descricao = document.getElementById('id_descricao');
@@ -909,6 +911,12 @@ function carregarEstadoInicial(panel, hiddenSelect) {
 // ── Arranque ──────────────────────────────────────────────────────────────────
 carregarEstadoInicial('origem',  origemSelect);
 carregarEstadoInicial('destino', destinoSelect);
+// Volta de um erro de validação: recupera o destino digitado, que pode ainda não existir como recurso.
+if (!estado.destino.setor) {
+  camposRecurso.forEach(c => {
+    estado.destino[c] = document.getElementById('id_destino_' + c + '_campo')?.value || '';
+  });
+}
 atualizarOpcoesOrigem();
 aplicarRegrasCruzadas();
 sincronizarCamposOcultos();

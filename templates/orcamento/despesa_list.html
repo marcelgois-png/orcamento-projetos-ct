@@ -1,5 +1,5 @@
 {% extends 'base_orcamento.html' %}
-{% load humanize %}
+{% load core_tags %}
 
 {% block title %}Despesas – Orçamento – Financeiro CT{% endblock %}
 
@@ -61,8 +61,9 @@
         <label class="form-label">Natureza</label>
         <select name="natureza" class="form-select form-select-sm">
           <option value="">Todas</option>
-          <option value="custeio" {% if request.GET.natureza == 'custeio' %}selected{% endif %}>Custeio</option>
-          <option value="capital" {% if request.GET.natureza == 'capital' %}selected{% endif %}>Capital</option>
+          {% for n in naturezas %}
+          <option value="{{ n }}" {% if request.GET.natureza|lower == n|lower %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
         </select>
       </div>
       <div>
@@ -127,8 +128,8 @@
               <td class="text-center">{{ d.setor.sigla|default:"-" }}</td>
               <td class="text-nowrap">{{ d.rubrica|truncatechars:25 }}</td>
               <td class="text-center">{{ d.nota_empenho|default:"-" }}</td>
-              <td class="text-end">{{ d.quantidade|floatformat:0 }}</td>
-              <td class="text-end text-nowrap fw-semibold">R$ {{ d.valor_comprometido|floatformat:2|intcomma }}</td>
+              <td class="text-end">{{ d.quantidade|numero_br }}</td>
+              <td class="text-end text-nowrap fw-semibold">R$ {{ d.valor_comprometido|floatformat:"2g" }}</td>
               <td class="text-center">
                 <span class="badge rounded-pill {{ d.situacao_badge_class }}">
                   {{ d.get_situacao_display }}
@@ -151,7 +152,7 @@
           <tfoot class="table-light fw-semibold small">
             <tr>
               <td colspan="7" class="px-3 text-end">Total comprometido:</td>
-              <td class="text-end text-nowrap">R$ {{ total_comprometido|floatformat:2|intcomma }}</td>
+              <td class="text-end text-nowrap">R$ {{ total_comprometido|floatformat:"2g" }}</td>
               <td colspan="2"></td>
             </tr>
           </tfoot>

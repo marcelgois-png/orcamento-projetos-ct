@@ -1,0 +1,196 @@
+{% extends 'base_orcamento.html' %}
+
+{% block title %}Conferir importação – Orçamento – Financeiro CT{% endblock %}
+
+{% block extra_head %}
+<style>
+  .conf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .conf-bloco { background: #fff; border: 1px solid var(--borda); border-radius: .5rem; margin-bottom: 1rem; }
+  .conf-cab { padding: .7rem 1rem; border-bottom: 1px solid var(--linha); }
+  .conf-cab h2 { font-size: .95rem; font-weight: 600; margin: 0; }
+  .conf-cab p { font-size: .8rem; color: var(--texto-3); margin: .15rem 0 0; }
+  .conf-corpo { padding: .75rem 1rem; }
+  .conf-lista { max-height: 320px; overflow: auto; }
+  .conf-tab { font-size: .82rem; margin: 0; }
+  .conf-tab th { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-3); }
+  .conf-tab td, .conf-tab th { vertical-align: middle; }
+  .conf-tab td.n, .conf-tab th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .conf-grade { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: start; }
+  .conf-pendente td { background: var(--pastel-am); }
+  @media (max-width: 991.98px) { .conf-grade { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="form-conferir">
+{% csrf_token %}
+<input type="hidden" name="escolheu_anos" value="1">
+
+<div class="pg-cab">
+  <div>
+    <a class="pg-voltar" href="{% url voltar %}"><i class="bi bi-arrow-left"></i>Enviar outra planilha</a>
+    <h1 class="titulo-pagina"><i class="bi bi-clipboard-check"></i>Conferir importação</h1>
+    <p class="pg-sub">Nada foi gravado ainda. Confira o que será importado de <strong>{{ nome_arquivo }}</strong>{% if aba %}, aba <strong>{{ aba }}</strong>{% endif %}.</p>
+  </div>
+  <div class="pg-acoes">
+    <button type="submit" name="acao" value="confirmar" class="btn btn-primary btn-sm px-4" {% if not tem_o_que_gravar %}disabled{% endif %}>
+      <i class="bi bi-check-lg me-1"></i>{% if plano.erros %}Importar sem as {{ plano.erros|length }} linha(s) com erro{% else %}Confirmar importação{% endif %}
+    </button>
+    <button type="submit" name="acao" value="cancelar" class="btn btn-outline-secondary btn-sm px-4" formnovalidate>Cancelar</button>
+  </div>
+</div>
+
+<div class="conf-stats">
+  {% if plano.tem_orcamento %}
+  <div class="stat"><div class="v">{{ plano.n_recursos.criar }}</div><div class="l">Recursos novos{% if plano.n_recursos.atualizar %} · {{ plano.n_recursos.atualizar }} a atualizar{% endif %}{% if plano.n_recursos.igual %} · {{ plano.n_recursos.igual }} já iguais{% endif %}</div></div>
+  {% endif %}
+  {% if plano.tem_despesas %}
+  <div class="stat"><div class="v">{{ plano.n_despesas.criar }}</div><div class="l">Despesas novas{% if plano.n_despesas.atualizar %} · {{ plano.n_despesas.atualizar }} a atualizar{% endif %}{% if plano.n_despesas.igual %} · {{ plano.n_despesas.igual }} já iguais{% endif %}</div></div>
+  {% endif %}
+  <div class="stat {% if plano.erros %}r{% else %}g{% endif %}"><div class="v">{{ plano.erros|length }}</div><div class="l">Linhas com erro</div></div>
+  <div class="stat {% if plano.negativos %}r{% else %}g{% endif %}"><div class="v">{{ plano.negativos|length }}</div><div class="l">Recursos com saldo negativo</div></div>
+</div>
+
+{% if plano.erros %}
+<div class="conf-bloco">
+  <div class="conf-cab">
+    <h2>Linhas com erro</h2>
+    <p>Elas ficam de fora se você confirmar agora. Corrija na planilha e envie de novo{% if n_setores_pendentes or n_situacoes_pendentes %}, ou escolha abaixo o que corresponde a cada nome não reconhecido{% endif %}.</p>
+  </div>
+  <div class="conf-lista">
+    <table class="table table-sm conf-tab">
+      <thead><tr><th style="width:90px" class="ps-3">Linha</th><th>Problema</th></tr></thead>
+      <tbody>{% for linha, texto in plano.erros %}<tr><td class="ps-3">{{ linha }}</td><td>{{ texto }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if plano.avisos %}
+<div class="conf-bloco">
+  <div class="conf-cab"><h2>Avisos</h2><p>Não impedem a importação.</p></div>
+  <div class="conf-corpo"><ul class="small mb-0 ps-3">{% for aviso in plano.avisos %}<li class="mb-1">{{ aviso }}</li>{% endfor %}</ul></div>
+</div>
+{% endif %}
+
+<div class="conf-bloco">
+  <div class="conf-cab"><h2>Totais por exercício</h2><p>Compare com os totais da sua planilha.{% if plano.anos|length > 1 %} Desmarque os anos que não quer importar.{% endif %}</p></div>
+  <div class="table-responsive">
+    <table class="table table-sm conf-tab">
+      <thead><tr>
+        <th class="ps-3">Exercício</th>{% if plano.tem_despesas %}<th class="n">Despesas</th>{% endif %}
+        {% if plano.tem_orcamento %}<th class="n">Orçamento</th>{% endif %}
+        {% if plano.tem_despesas %}<th class="n">Comprometido</th><th class="n">Cancelado</th>{% endif %}
+        {% if plano.tem_orcamento and plano.tem_despesas %}<th class="n pe-3">Saldo</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for a in plano.por_ano %}
+        <tr>
+          <td class="ps-3"><label class="mb-0"><input type="checkbox" class="form-check-input me-2" name="ano" value="{{ a.ano }}" checked>{{ a.ano }}</label></td>
+          {% if plano.tem_despesas %}<td class="n">{{ a.n }}</td>{% endif %}
+          {% if plano.tem_orcamento %}<td class="n">{{ a.orcado|floatformat:"2g" }}</td>{% endif %}
+          {% if plano.tem_despesas %}<td class="n">{{ a.comprometido|floatformat:"2g" }}</td><td class="n">{{ a.cancelado|floatformat:"2g" }}</td>{% endif %}
+          {% if plano.tem_orcamento and plano.tem_despesas %}<td class="n pe-3">{{ a.saldo|floatformat:"2g" }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+        {% for ano in plano.anos %}{% if ano not in anos_marcados %}
+        <tr class="text-muted"><td class="ps-3" colspan="7"><label class="mb-0"><input type="checkbox" class="form-check-input me-2" name="ano" value="{{ ano }}">{{ ano }} (não será importado)</label></td></tr>
+        {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if plano.negativos %}
+<div class="conf-bloco">
+  <div class="conf-cab"><h2>Recursos com saldo negativo</h2><p>O comprometido passa do orçamento. Eles serão importados assim; confira se falta algum lançamento.</p></div>
+  <div class="conf-lista">
+    <table class="table table-sm conf-tab">
+      <thead><tr><th class="ps-3">Recurso</th><th class="n">Orçamento</th><th class="n">Comprometido</th><th class="n pe-3">Saldo</th></tr></thead>
+      <tbody>{% for n in plano.negativos %}<tr><td class="ps-3">{{ n.rotulo }}</td><td class="n">{{ n.orcado|floatformat:"2g" }}</td><td class="n">{{ n.gasto|floatformat:"2g" }}</td><td class="n pe-3 text-danger">{{ n.saldo|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="{% if plano.situacoes %}conf-grade{% endif %}">
+  <div class="conf-bloco">
+    <div class="conf-cab"><h2>Setores da planilha</h2><p>Confira para onde vai cada nome. Suas correções ficam guardadas para a próxima importação.</p></div>
+    <div class="conf-lista" style="max-height:460px">
+      <table class="table table-sm conf-tab">
+        <thead><tr><th class="ps-3">Na planilha</th><th class="n">Linhas</th><th class="pe-3" style="width:60%">No sistema</th></tr></thead>
+        <tbody>
+          {% for s in plano.setores %}
+          <tr class="{% if not s.valor %}conf-pendente{% endif %}">
+            <td class="ps-3 fw-semibold">{{ s.texto }}<input type="hidden" name="setor_texto" value="{{ s.texto }}"></td>
+            <td class="n">{{ s.n }}</td>
+            <td class="pe-3">
+              <select name="setor_valor" class="form-select form-select-sm" aria-label="Setor correspondente a {{ s.texto }}">
+                <option value="" {% if not s.valor %}selected{% endif %}>— Escolha —</option>
+                <option value="novo" {% if s.valor == 'novo' %}selected{% endif %}>Cadastrar “{{ s.texto }}” como projeto ou unidade externa</option>
+                <option value="pular" {% if s.valor == 'pular' %}selected{% endif %}>Não importar estas linhas</option>
+                {% for pk, rotulo in setores_opts %}<option value="{{ pk }}" {% if s.valor == pk %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if plano.situacoes %}
+  <div class="conf-bloco">
+    <div class="conf-cab"><h2>Situações da planilha</h2><p>O texto original fica anotado na observação da despesa.</p></div>
+    <div class="conf-lista" style="max-height:460px">
+      <table class="table table-sm conf-tab">
+        <thead><tr><th class="ps-3">Na planilha</th><th class="n">Linhas</th><th class="pe-3" style="width:42%">No sistema</th></tr></thead>
+        <tbody>
+          {% for s in plano.situacoes %}
+          <tr class="{% if not s.valor %}conf-pendente{% endif %}">
+            <td class="ps-3 fw-semibold">{{ s.texto|default:"(em branco)" }}<input type="hidden" name="situacao_texto" value="{{ s.texto }}"></td>
+            <td class="n">{{ s.n }}</td>
+            <td class="pe-3">
+              <select name="situacao_valor" class="form-select form-select-sm" aria-label="Situação correspondente a {{ s.texto|default:'em branco' }}">
+                <option value="" {% if not s.valor %}selected{% endif %}>— Escolha —</option>
+                {% for o in plano.cad.situacoes %}<option value="{{ o.chave }}" {% if s.valor == o.chave %}selected{% endif %}>{{ o.nome }}{% if not o.impacta_saldo %} (não desconta do saldo){% endif %}</option>{% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+  {% if abas|length > 1 %}
+  <div>
+    <label class="form-label small mb-1" for="sel-aba">Aba da planilha</label>
+    <select name="aba" id="sel-aba" class="form-select form-select-sm">{% for a in abas %}<option {% if a == aba %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+  </div>
+  {% else %}<input type="hidden" name="aba" value="{{ aba }}">{% endif %}
+  <button type="submit" name="acao" value="revisar" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-clockwise me-1"></i>Atualizar conferência</button>
+</div>
+
+{% if plano.puladas %}
+<details class="conf-bloco">
+  <summary class="conf-cab small">{{ plano.puladas|length }} linha(s) da planilha não têm o que importar</summary>
+  <div class="conf-lista">
+    <table class="table table-sm conf-tab"><tbody>{% for linha, texto in plano.puladas %}<tr><td class="ps-3" style="width:90px">{{ linha }}</td><td>{{ texto }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</details>
+{% endif %}
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('form-conferir').addEventListener('submit', e => {
+  // Evita gravar duas vezes com um clique duplo; o botão clicado já foi incluído no envio.
+  setTimeout(() => e.target.querySelectorAll('button').forEach(b => { b.disabled = true; }), 0);
+});
+</script>
+{% endblock %}

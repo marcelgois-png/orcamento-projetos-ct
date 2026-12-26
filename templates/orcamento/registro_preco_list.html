@@ -96,6 +96,11 @@
   .badge-vigente { background: var(--pastel-vd); color: #17552b; }
   .badge-a-vencer { background: var(--pastel-am); color: #5e4209; }
   .badge-vencido { background: var(--pastel-vi); color: var(--vinho); }
+  .badge-st-sem_restricao { background: var(--pastel-az); color: var(--petroleo); }
+  .badge-st-restrito { background: var(--pastel-am); color: #5e4209; }
+  .badge-st-bloqueado { background: var(--pastel-vi); color: var(--vinho); }
+  .badge-st-cancelado, .badge-st-nao_vigente { background: var(--linha); color: var(--texto-2); }
+  .motivo-status { font-size: .62rem; color: var(--texto-3); -webkit-line-clamp: 2; }
   .badge-sem-validade { background: var(--fundo); color: var(--texto-2); border: 1px solid var(--borda); }
   .registro-muted {
     color: var(--texto-3);
@@ -103,7 +108,7 @@
   }
   .registro-overview-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(170px, 260px));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
     align-items: stretch;
     margin-bottom: 1rem;
@@ -232,6 +237,8 @@
 <div class="registro-overview-grid">
   <div class="stat"><div class="v">{{ stats.pregoes_vigentes }} / {{ stats.pregoes_total }}</div><div class="l">Pregões vigentes</div></div>
   <div class="stat g"><div class="v">{{ stats.vigentes }} / {{ stats.total }}</div><div class="l">Itens vigentes</div></div>
+  <div class="stat r"><div class="v">{{ stats.bloqueados }}</div><div class="l">Itens bloqueados</div></div>
+  <div class="stat r"><div class="v">{{ stats.encerrados }}</div><div class="l">Cancelados ou não vigentes</div></div>
 </div>
 
 <div class="filtros-ct registro-filter-card" data-filtros>
@@ -239,7 +246,7 @@
       <form method="get" class="d-flex flex-wrap align-items-end gap-2 w-100">
         <div style="flex:1 1 0;min-width:0">
           <label class="form-label small fw-semibold">Busca</label>
-          <input type="text" name="q" class="form-control form-control-sm" value="{{ filtros.q }}" placeholder="Pregão, material licitado, item, material ou rubrica">
+          <input type="text" name="q" class="form-control form-control-sm" value="{{ filtros.q }}" placeholder="Pregão, item, material, marca, rubrica ou motivo">
         </div>
         <div style="flex:1 1 0;min-width:0">
           <label class="form-label small fw-semibold">Origem</label>
@@ -250,7 +257,17 @@
           </select>
         </div>
         <div style="flex:1 1 0;min-width:0">
-          <label class="form-label small fw-semibold">Situação</label>
+          <label class="form-label small fw-semibold">Status</label>
+          <select name="status" class="form-select form-select-sm">
+            <option value="">Todos</option>
+            {% for chave, nome in status_opcoes %}
+            <option value="{{ chave }}" {% if filtros.status == chave %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+            <option value="nao_informado" {% if filtros.status == 'nao_informado' %}selected{% endif %}>Não informado</option>
+          </select>
+        </div>
+        <div style="flex:1 1 0;min-width:0">
+          <label class="form-label small fw-semibold">Validade</label>
           <select name="situacao" class="form-select form-select-sm">
             <option value="">Todas</option>
             <option value="vigente" {% if filtros.situacao == 'vigente' %}selected{% endif %}>Vigente</option>
@@ -283,7 +300,8 @@
           <th class="sortable text-center" data-col="6" data-type="text" style="width:95px">Unidade <span class="sort-icon"></span></th>
           <th class="text-center sortable" data-col="7" data-type="number" style="width:105px">Valor <span class="sort-icon"></span></th>
           <th class="sortable text-center" data-col="8" data-type="number" style="width:115px">Saldo Unidade <span class="sort-icon"></span></th>
-          <th class="sortable text-center" data-col="9" data-type="date" style="width:118px">Validade <span class="sort-icon"></span></th>
+          <th class="sortable text-center" data-col="9" data-type="date" style="width:100px">Validade <span class="sort-icon"></span></th>
+          <th class="sortable text-center" data-col="10" data-type="text" style="width:130px">Status <span class="sort-icon"></span></th>
         </tr>
       </thead>
       <tbody id="tbody-registros-preco">
@@ -321,7 +339,7 @@
           </td>
           <td class="text-start col-numero" data-sort="{{ item.rubrica|default:'' }}">{{ item.rubrica|default:"—" }}</td>
           <td class="text-center col-numero" data-sort="{{ item.unidade|default:'' }}">{{ item.unidade|default:"—" }}</td>
-          <td class="text-center text-nowrap col-money" data-sort="{{ item.valor|default_if_none:'' }}">{% if item.valor %}R$ {{ item.valor|floatformat:2 }}{% else %}—{% endif %}</td>
+          <td class="text-center text-nowrap col-money" data-sort="{{ item.valor|default_if_none:'' }}">{% if item.valor %}R$ {{ item.valor|floatformat:"2g" }}{% else %}—{% endif %}</td>
           <td class="text-center col-numero" data-sort="{{ item.saldo_unidade|default:'' }}">{{ item.saldo_unidade|default:"—" }}</td>
           <td class="text-center" data-sort="{{ item.validade_efetiva|date:'Y-m-d' }}">
             <div class="col-numero">{{ item.validade_efetiva|date:"d/m/Y"|default:"—" }}</div>
@@ -335,10 +353,21 @@
             <span class="badge-situacao badge-sem-validade mt-1">Sem validade</span>
             {% endif %}
           </td>
+          <td class="text-center" data-sort="{{ item.get_status_display }}">
+            {% if item.status %}
+            <span class="badge-situacao badge-st-{{ item.status }}">{{ item.get_status_display }}</span>
+            {% if item.motivo_status %}
+            <div class="material-clamp motivo-status material-tooltip-trigger mt-1"
+                 data-bs-toggle="tooltip" data-bs-placement="left"
+                 data-bs-custom-class="material-full-tooltip"
+                 data-bs-title="{{ item.motivo_status }}">{{ item.motivo_status }}</div>
+            {% endif %}
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="10" class="text-center text-muted py-5">
+          <td colspan="11" class="text-center text-muted py-5">
             <i class="bi bi-inbox fs-3 d-block mb-2 opacity-25"></i>
             Nenhuma licitação encontrada.
           </td>

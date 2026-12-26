@@ -25,7 +25,7 @@ from .models import (
     RecursoOrcamentario, Transferencia, Despesa,
     Pdi, PdiPerspectiva, PdiObjetivoEstrategico, PdiIndicador,
     NaturezaRecurso, Rubrica, OrigemRecurso, SituacaoDespesa,
-    RegistroPrecoVigente, RegistroPrecoItem,
+    RegistroPrecoVigente, RegistroPrecoItem, formatar_brl,
 )
 from .forms import (
     RecursoOrcamentarioForm, TransferenciaForm, DespesaForm,
@@ -33,6 +33,21 @@ from .forms import (
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+def _json_js(dados, **kwargs):
+    """JSON para embutir num <script>: um "</script>" dentro de um texto não encerra o bloco."""
+    return json.dumps(dados, **kwargs).replace('<', '\\u003c')
+
+
+def _ordem_natural(texto):
+    """Chave de ordenação que trata os números como números: item 2 antes do item 10."""
+    return [(0, int(p), '') if p.isdigit() else (1, 0, p.lower())
+            for p in re.findall(r'[0-9]+|[^0-9]+', str(texto or ''))]
+
+
+def _ordenar_itens_registro(itens):
+    return sorted(itens, key=lambda i: (_ordem_natural(i.registro.numero_pregao), _ordem_natural(i.numero_item), i.pk))
+
 
 def _anos_disponiveis():
     """Retorna anos de 2020 ao corrente, mais quaisquer anos já cadastrados fora do range."""
@@ -84,10 +99,16 @@ def _aplicar_filtros_recursos(qs, filtros):
     return qs
 
 
+def _despesa_do_exercicio(anos):
+    """O exercício da despesa é o do recurso (empenho de 2021 pago em 2022 é de 2021);
+    sem recurso vinculado, vale o ano da data."""
+    return Q(recurso__ano_fiscal__in=anos) | Q(recurso__isnull=True, data_despesa__year__in=anos)
+
+
 def _aplicar_filtros_despesa(qs, filtros):
     from django.db.models import Q
     if filtros['ano']:
-        qs = qs.filter(data_despesa__year__in=filtros['ano'])
+        qs = qs.filter(_despesa_do_exercicio(filtros['ano']))
     if filtros['natureza']:
         qs = qs.filter(natureza__iexact=filtros['natureza'])
     if filtros['rubrica']:
@@ -244,7 +265,7 @@ def orcamento_dashboard(request):
         if chave in natureza_map:
             natureza_map[chave][recurso.ano_fiscal] += saldos_recursos.get(recurso.pk, Decimal('0'))
 
-    dados_area = json.dumps({
+    dados_area = _json_js({
         'anos':    anos_area,
         'custeio': [float(natureza_map['custeio'].get(a, Decimal('0'))) for a in anos_area],
         'capital': [float(natureza_map['capital'].get(a, Decimal('0'))) for a in anos_area],
@@ -267,7 +288,7 @@ def orcamento_dashboard(request):
         reverse=True,
     )[:15]
     # Calcular disponível por setor
-    dados_setor = json.dumps({
+    dados_setor = _json_js({
         'labels':      setor_labels,
         'comprometido':[float(comp_setor.get(label, Decimal('0'))) for label in setor_labels],
         'disponivel':  [float(rec_setor.get(label, Decimal('0'))) for label in setor_labels],
@@ -288,7 +309,7 @@ def orcamento_dashboard(request):
         key=lambda label: rec_rubrica.get(label, Decimal('0')) + comp_rubrica.get(label, Decimal('0')),
         reverse=True,
     )
-    dados_rubrica = json.dumps({
+    dados_rubrica = _json_js({
         'labels':      rubrica_labels,
         'comprometido':[float(comp_rubrica.get(label, Decimal('0'))) for label in rubrica_labels],
         'disponivel':  [float(rec_rubrica.get(label, Decimal('0'))) for label in rubrica_labels],
@@ -340,7 +361,7 @@ def orcamento_dashboard(request):
             sem_vinculo_pdi += valor
 
     pdi_perspectivas_sorted = sorted(pdi_perspectiva_map.items(), key=lambda x: -float(x[1]['total']))
-    dados_pdi = json.dumps({
+    dados_pdi = _json_js({
         'perspectivas': [
             {
                 'id': p_id,
@@ -450,8 +471,8 @@ def orcamento_dashboard(request):
         'tabela_cruzada':  tabela_cruzada,
         'tabela_recursos': tabela_recursos,
         'tabela_bens':     tabela_bens,
-        'total_orcado_json': json.dumps(float(total_orcado)),
-        'total_comprometido_json': json.dumps(float(total_comprometido)),
+        'total_orcado_json': _json_js(float(total_orcado)),
+        'total_comprometido_json': _json_js(float(total_comprometido)),
         'filtros':         filtros,
         'anos_selecionados':  [str(a) for a in anos_selecionados],
         'anos_disponiveis':   _anos_disponiveis(),
@@ -568,7 +589,7 @@ def recurso_list(request):
         sort = 'ano'
 
     # Filtros multi-select
-    sel_anos      = request.GET.getlist('ano')
+    sel_anos      = [a for a in request.GET.getlist('ano') if a.isdigit()]
     sel_setores   = request.GET.getlist('setor')
     sel_origens   = request.GET.getlist('origem')
     sel_naturezas = request.GET.getlist('natureza')
@@ -576,7 +597,7 @@ def recurso_list(request):
 
     # Dataset completo para cascade (antes dos filtros)
     all_qs = RecursoOrcamentario.objects.select_related('setor').all()
-    all_records_json = json.dumps([
+    all_records_json = _json_js([
         {
             'ano':      str(r.ano_fiscal),
             'setor':    str(r.setor_id) if r.setor_id else '',
@@ -686,8 +707,8 @@ def recurso_list(request):
         'linhas_transf':          [r for r in pagina if getattr(r, 'is_transferencia', False)],
         'page_obj':               pagina,
         'all_records_json':       all_records_json,
-        'rubrica_map_json':       json.dumps(rubrica_map),
-        'natureza_de_rubrica_json': json.dumps(natureza_de_rubrica),
+        'rubrica_map_json':       _json_js(rubrica_map),
+        'natureza_de_rubrica_json': _json_js(natureza_de_rubrica),
         'anos_opts':              _anos_disponiveis(),
         'setores_opts':           Setor.objects.filter(ativo=True).order_by('sigla', 'codigo'),
         'origens_opts':           OrigemRecurso.objects.filter(ativo=True).order_by('ordem', 'nome'),
@@ -802,7 +823,7 @@ def recurso_template_xlsx(request):
         dv.showErrorMessage = True
         dv.showInputMessage = True
         ws.add_data_validation(dv)
-        dv.add(f'{col_letter}2:{col_letter}501')
+        dv.add(f'{col_letter}2:{col_letter}5001')
 
     add_list_validation('B', 'A', len(setor_labels), 'SETOR')
     add_list_validation('C', 'B', len(origem_labels), 'ORIGEM DO RECURSO')
@@ -882,6 +903,10 @@ def _orc_parse_decimal(val, ponto_milhar=True):
     return d if d.is_finite() else None
 
 
+# Chave com o número real da linha na planilha (linhas em branco são puladas na leitura).
+LINHA_PLANILHA = '__linha__'
+
+
 def _orc_rows_from_xlsx(arquivo):
     import openpyxl
     wb = openpyxl.load_workbook(filename=io.BytesIO(arquivo.read()), data_only=True)
@@ -891,17 +916,25 @@ def _orc_rows_from_xlsx(arquivo):
         return []
     headers = [_orc_norm(h) for h in rows[0]]
     result = []
-    for row in rows[1:]:
-        if all(v is None for v in row):
+    for numero, row in enumerate(rows[1:], 2):
+        if all(v is None or str(v).strip() == '' for v in row):
             continue
-        result.append(dict(zip(headers, row)))
+        result.append({**dict(zip(headers, row)), LINHA_PLANILHA: numero})
     return result
 
 
 def _orc_rows_from_csv(arquivo):
-    decoded = arquivo.read().decode('utf-8-sig')
+    conteudo = arquivo.read()
+    try:
+        decoded = conteudo.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        decoded = conteudo.decode('cp1252')  # CSV salvo pelo Excel em português
     reader = csv.DictReader(decoded.splitlines(), delimiter=';')
-    return [{_orc_norm(k): v for k, v in row.items()} for row in reader]
+    result = []
+    for row in reader:
+        if any(isinstance(v, str) and v.strip() for v in row.values()):
+            result.append({**{_orc_norm(k): v for k, v in row.items()}, LINHA_PLANILHA: reader.line_num})
+    return result
 
 
 def _aviso_linhas_repetidas(primeira_linha, repetidas, rotulo, acao='apenas a primeira foi considerada'):
@@ -919,234 +952,6 @@ def _aviso_linhas_repetidas(primeira_linha, repetidas, rotulo, acao='apenas a pr
             f'Confira: {mostrar}.')
 
 
-def _resolver_setor(raw):
-    """Resolve setor por rótulo do catálogo, código SIPAC ou sigla."""
-    if not raw:
-        return None
-    texto = str(raw).strip()
-    texto_norm = _orc_norm(texto)
-
-    codigo = ''
-    if texto.endswith(')') and '(' in texto:
-        codigo = texto.rsplit('(', 1)[1].rstrip(')').strip()
-
-    candidatos = Setor.objects.filter(ativo=True)
-    if codigo:
-        setor = candidatos.filter(codigo__iexact=codigo).first()
-        if setor:
-            return setor
-
-    setor = candidatos.filter(codigo__iexact=texto).first()
-    if setor:
-        return setor
-
-    setor = candidatos.filter(sigla__iexact=texto).first()
-    if setor:
-        return setor
-
-    for sep in (' — ', ' - '):
-        if sep in texto:
-            sigla = texto.split(sep, 1)[0].strip()
-            setor = candidatos.filter(sigla__iexact=sigla).first()
-            if setor:
-                return setor
-
-    for setor in candidatos:
-        if texto_norm in {
-            _orc_norm(_setor_catalog_label(setor)),
-            _orc_norm(setor.nome),
-            _orc_norm(setor.sigla),
-            _orc_norm(setor.codigo),
-        }:
-            return setor
-    return None
-
-
-def _resolver_origem(raw):
-    """Resolve origem do recurso a partir do cadastro ativo."""
-    if not raw:
-        return ''
-    raw_norm = _orc_norm(str(raw))
-    for origem in OrigemRecurso.objects.filter(ativo=True):
-        nome_norm = _orc_norm(origem.nome)
-        if raw_norm == nome_norm or raw_norm in nome_norm or nome_norm in raw_norm:
-            return origem.nome
-    return ''
-
-
-def _resolver_rubrica(raw):
-    """Resolve o valor da rubrica a partir do texto da planilha.
-    Retorna o label completo 'CODIGO - Nome' conforme cadastrado, ou string vazia."""
-    if not raw:
-        return ''
-    raw_norm = _orc_norm(str(raw))
-    # Código numérico extraído do início (ex: "339030")
-    code_raw = str(raw).strip().split(' ')[0].strip()
-    raw_tem_nome = any(ch.isalpha() for ch in raw_norm)
-    matches_codigo = []
-
-    for r in Rubrica.objects.filter(ativo=True):
-        label = str(r)           # "339030 - Material de Consumo"
-        label_norm = _orc_norm(label)
-        if raw_norm == label_norm:
-            return label
-        if raw_tem_nome and (raw_norm in label_norm or label_norm in raw_norm):
-            return label
-        if code_raw == r.codigo:
-            matches_codigo.append(label)
-    if len(matches_codigo) == 1:
-        return matches_codigo[0]
-    return ''
-
-
-def _resolver_natureza(raw):
-    """Resolve o valor da natureza a partir do texto da planilha.
-    Retorna o nome conforme cadastrado em NaturezaRecurso."""
-    if not raw:
-        return ''
-    raw_norm = _orc_norm(str(raw))
-    for n in NaturezaRecurso.objects.filter(ativo=True):
-        if raw_norm == _orc_norm(n.nome):
-            return n.nome
-        if raw_norm in _orc_norm(n.nome) or _orc_norm(n.nome) in raw_norm:
-            return n.nome
-    return ''
-
-
-@gestor_financeiro_required
-def recurso_importar(request):
-    """Importa recursos orçamentários via planilha Excel ou CSV."""
-    if request.method == 'POST':
-        arquivo = request.FILES.get('arquivo')
-        if not arquivo:
-            messages.error(request, 'Nenhum arquivo enviado.')
-            return redirect('recurso_importar')
-
-        nome = arquivo.name.lower()
-        try:
-            if nome.endswith('.xlsx'):
-                linhas = _orc_rows_from_xlsx(arquivo)
-            else:
-                linhas = _orc_rows_from_csv(arquivo)
-        except Exception as e:
-            messages.error(request, f'Erro ao ler arquivo: {e}')
-            return redirect('recurso_importar')
-
-        criados = atualizados = inalterados = 0
-        erros = []
-        primeira_linha = {}
-        repetidas = defaultdict(list)
-        rubrica_natureza_por_label = {
-            str(r): (r.natureza.nome if r.natureza else '')
-            for r in Rubrica.objects.filter(ativo=True).select_related('natureza')
-        }
-
-        from django.db import transaction
-        with transaction.atomic():
-            for i, row in enumerate(linhas, 2):  # linha 2 = após cabeçalho
-                try:
-                    ano_raw = row.get(_orc_norm('ANO FISCAL')) or row.get(_orc_norm('ANO'))
-                    try:
-                        ano = int(str(ano_raw).strip())
-                    except (ValueError, TypeError):
-                        erros.append(f'Linha {i}: ANO FISCAL inválido ("{ano_raw}").')
-                        continue
-
-                    origem_raw = (
-                        row.get(_orc_norm('ORIGEM DO RECURSO')) or
-                        row.get(_orc_norm('ORIGEM')) or ''
-                    )
-                    origem = _resolver_origem(origem_raw)
-                    if not origem:
-                        erros.append(f'Linha {i}: ORIGEM DO RECURSO inválida ou não cadastrada ("{origem_raw}").')
-                        continue
-
-                    natureza = _resolver_natureza(
-                        row.get(_orc_norm('NATUREZA')) or
-                        row.get(_orc_norm('NATUREZA DO RECURSO'))
-                    )
-                    rubrica = _resolver_rubrica(
-                        row.get(_orc_norm('RUBRICA'))
-                    )
-                    if not natureza:
-                        erros.append(f'Linha {i}: NATUREZA inválida ou não cadastrada.')
-                        continue
-                    if not rubrica:
-                        erros.append(f'Linha {i}: RUBRICA inválida ou não cadastrada.')
-                        continue
-                    rubrica_natureza = rubrica_natureza_por_label.get(rubrica, '')
-                    if rubrica_natureza and rubrica_natureza != natureza:
-                        erros.append(
-                            f'Linha {i}: RUBRICA "{rubrica}" pertence à natureza '
-                            f'"{rubrica_natureza}", não "{natureza}".'
-                        )
-                        continue
-                    valor = _orc_parse_decimal(
-                        row.get(_orc_norm('VALOR ORCAMENTARIO')) or
-                        row.get(_orc_norm('VALOR'))
-                    )
-                    if valor is None or valor <= 0:
-                        erros.append(f'Linha {i}: VALOR ORÇAMENTÁRIO inválido.')
-                        continue
-
-                    observacoes = str(
-                        row.get(_orc_norm('OBSERVACOES')) or
-                        row.get(_orc_norm('OBS')) or ''
-                    ).strip()
-
-                    setor_raw = (
-                        row.get(_orc_norm('SETOR (SIGLA)')) or
-                        row.get(_orc_norm('SETOR')) or ''
-                    )
-                    setor = _resolver_setor(setor_raw)
-                    if not setor:
-                        erros.append(f'Linha {i}: SETOR inválido ou não cadastrado ("{setor_raw}").')
-                        continue
-
-                    # Linhas repetidas (mesmo ano/setor/origem/natureza/rubrica) não se
-                    # sobrescrevem em silêncio: vale a primeira e as demais são avisadas.
-                    chave = (ano, setor.pk, origem, natureza, rubrica)
-                    if chave in primeira_linha:
-                        repetidas[chave].append(i)
-                        continue
-                    primeira_linha[chave] = i
-
-                    existente = RecursoOrcamentario.objects.filter(
-                        ano_fiscal=ano, setor=setor, origem_recurso=origem,
-                        natureza=natureza, rubrica=rubrica,
-                    ).first()
-                    if existente is None:
-                        RecursoOrcamentario.objects.create(
-                            ano_fiscal=ano, setor=setor, origem_recurso=origem,
-                            natureza=natureza, rubrica=rubrica,
-                            valor_orcamentario=valor, observacoes=observacoes,
-                            criado_por=request.user,
-                        )
-                        criados += 1
-                    elif existente.valor_orcamentario == valor and existente.observacoes == observacoes:
-                        inalterados += 1
-                    else:
-                        existente.valor_orcamentario = valor
-                        existente.observacoes = observacoes
-                        existente.save(update_fields=['valor_orcamentario', 'observacoes'])
-                        atualizados += 1
-                except Exception as e:
-                    erros.append(f'Linha {i}: {e}')
-
-        resumo = (f'Importação de recursos: {criados} criado(s), {atualizados} atualizado(s), '
-                  f'{inalterados} já existente(s) sem alteração.')
-        if erros:
-            messages.warning(request, f'{resumo} {len(erros)} erro(s): ' + ' | '.join(erros[:5]))
-        else:
-            messages.success(request, resumo)
-        aviso_rep = _aviso_linhas_repetidas(primeira_linha, repetidas, 'recurso')
-        if aviso_rep:
-            messages.warning(request, aviso_rep)
-        return redirect('recurso_list')
-
-    return render(request, 'orcamento/recurso_importar.html')
-
-
 def _rubrica_map_ctx():
     """Contexto com mapeamento Natureza↔Rubrica para cascade no formulário."""
     rubrica_map = {}
@@ -1157,8 +962,8 @@ def _rubrica_map_ctx():
         rubrica_map.setdefault(nat, []).append(rb_str)
         natureza_de_rubrica[rb_str] = nat
     return {
-        'rubrica_map_json':          json.dumps(rubrica_map),
-        'natureza_de_rubrica_json':  json.dumps(natureza_de_rubrica),
+        'rubrica_map_json':          _json_js(rubrica_map),
+        'natureza_de_rubrica_json':  _json_js(natureza_de_rubrica),
     }
 
 
@@ -1283,22 +1088,24 @@ def transferencia_edit(request, pk):
         messages.error(request, 'Transferências canceladas não podem ser editadas.')
         return redirect('transferencia_list')
 
-    ano_atual = timezone.now().year
+    # Vale o exercício da própria transferência, não o ano corrente.
+    ano = t.origem.ano_fiscal
+    ctx = _contexto_transferencia(ano, transferencia=t)
 
     if request.method == 'POST':
-        post_data = _resolver_destino(request.POST, request.user, ano_atual)
-        form = TransferenciaForm(post_data, request.FILES or None, instance=t)
+        with transaction.atomic():
+            post_data = _resolver_destino(request.POST, request.user, ano)
+            form = TransferenciaForm(post_data, request.FILES or None, instance=t)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Transferência atualizada.')
+                return redirect('transferencia_list')
+            transaction.set_rollback(True)  # não deixa um recurso zerado criado à toa
     else:
         form = TransferenciaForm(instance=t)
 
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'Transferência atualizada.')
-        return redirect('transferencia_list')
-
-    ctx = _contexto_transferencia(timezone.now().year)
     ctx['form']   = form
-    ctx['object'] = t
+    ctx['object'] = Transferencia.objects.get(pk=t.pk)
     return render(request, 'orcamento/transferencia_form.html', ctx)
 
 
@@ -1327,9 +1134,13 @@ def transferencia_cancelar(request, pk):
                   {'transferencia': t, 'bloqueio': bloqueio})
 
 
-def _contexto_transferencia(ano_atual):
-    """Monta o contexto comum às views de criação/edição de transferência."""
-    from datetime import date
+def _contexto_transferencia(ano_atual, transferencia=None):
+    """Monta o contexto comum às views de criação/edição de transferência.
+    Na edição, os saldos mostrados desconsideram a própria transferência."""
+    ajuste = defaultdict(Decimal)
+    if transferencia and transferencia.status == 'realizada':
+        ajuste[transferencia.origem_id] += transferencia.valor
+        ajuste[transferencia.destino_id] -= transferencia.valor
 
     recursos = (
         RecursoOrcamentario.objects
@@ -1337,7 +1148,7 @@ def _contexto_transferencia(ano_atual):
         .filter(ano_fiscal=ano_atual)
         .order_by('setor__sigla', 'origem_recurso', 'natureza', 'rubrica')
     )
-    recursos_json = json.dumps([
+    recursos_json = _json_js([
         {
             'id': r.pk,
             'ano_fiscal': str(r.ano_fiscal),
@@ -1346,13 +1157,13 @@ def _contexto_transferencia(ano_atual):
             'origem_recurso': r.origem_recurso,
             'natureza': r.natureza,
             'rubrica': r.rubrica,
-            'saldo_atual': float(r.saldo_atual),
+            'saldo_atual': float(r.saldo_atual + ajuste.get(r.pk, Decimal('0'))),
         }
         for r in RecursoOrcamentario.precarregar_saldos(recursos)
     ])
 
     # Todos os setores activos → DESTINO pode receber em qualquer setor
-    setores_json = json.dumps([
+    setores_json = _json_js([
         {
             'id': str(s.pk),
             'sigla': s.sigla,
@@ -1364,12 +1175,12 @@ def _contexto_transferencia(ano_atual):
     ])
 
     # Todas as origens de recurso do catálogo
-    origens_json = json.dumps([
+    origens_json = _json_js([
         o.nome
         for o in OrigemRecurso.objects.filter(ativo=True).order_by('ordem', 'nome')
     ])
 
-    naturezas_json = json.dumps([
+    naturezas_json = _json_js([
         n.nome
         for n in NaturezaRecurso.objects.filter(ativo=True).order_by('ordem', 'nome')
     ])
@@ -1397,10 +1208,10 @@ def _contexto_transferencia(ano_atual):
         'origens_json':           origens_json,
         'naturezas_json':         naturezas_json,
         'campos_painel':          campos_painel,
-        'today_str':              date.today().isoformat(),
+        'today_str':              timezone.localdate().isoformat(),
         'ano_atual':              ano_atual,
-        'rubrica_map_transf_json': json.dumps(rubrica_map_transf),
-        'todas_rubricas_json':    json.dumps(todas_rubricas),
+        'rubrica_map_transf_json': _json_js(rubrica_map_transf),
+        'todas_rubricas_json':    _json_js(todas_rubricas),
     }
 
 
@@ -1417,11 +1228,9 @@ def _resolver_destino(post_data, user, ano_atual):
 
     origem_pk = post_data.get('origem', '').strip()
     origem = ''
-    if origem_pk:
-        try:
-            origem = RecursoOrcamentario.objects.get(pk=origem_pk).origem_recurso
-        except RecursoOrcamentario.DoesNotExist:
-            origem = post_data.get('destino_origem_recurso', '').strip()
+    if origem_pk.isdigit():
+        rec_origem = RecursoOrcamentario.objects.filter(pk=origem_pk).first()
+        origem = rec_origem.origem_recurso if rec_origem else post_data.get('destino_origem_recurso', '').strip()
     else:
         origem = post_data.get('destino_origem_recurso', '').strip()
 
@@ -1457,18 +1266,19 @@ def transferencia_create(request):
     ano_atual = timezone.now().year
 
     if request.method == 'POST':
-        post_data = _resolver_destino(request.POST, request.user, ano_atual)
-        form = TransferenciaForm(post_data, request.FILES or None)
+        with transaction.atomic():
+            post_data = _resolver_destino(request.POST, request.user, ano_atual)
+            form = TransferenciaForm(post_data, request.FILES or None)
+            if form.is_valid():
+                t = form.save(commit=False)
+                t.criada_por = request.user
+                t.status = 'realizada'
+                t.save()
+                messages.success(request, 'Transferência registrada e efetivada.')
+                return redirect('transferencia_list')
+            transaction.set_rollback(True)  # não deixa um recurso zerado criado à toa
     else:
         form = TransferenciaForm()
-
-    if request.method == 'POST' and form.is_valid():
-        t = form.save(commit=False)
-        t.criada_por = request.user
-        t.status = 'realizada'
-        t.save()
-        messages.success(request, 'Transferência registrada e efetivada.')
-        return redirect('transferencia_list')
 
     ctx = _contexto_transferencia(ano_atual)
     ctx['form'] = form
@@ -1485,13 +1295,14 @@ def despesa_list(request):
     ano      = request.GET.get('ano', '')
 
     if q:
-        qs = qs.filter(Q(discriminacao__icontains=q) | Q(nota_empenho__icontains=q))
+        qs = qs.filter(Q(discriminacao__icontains=q) | Q(nota_empenho__icontains=q)
+                       | Q(requisicao__icontains=q) | Q(pregao_ref__icontains=q))
     if situacao:
         qs = qs.filter(situacao=situacao)
     if natureza:
-        qs = qs.filter(natureza=natureza)
-    if ano:
-        qs = qs.filter(data_despesa__year=ano)
+        qs = qs.filter(natureza__iexact=natureza)
+    if ano.isdigit() and len(ano) == 4:
+        qs = qs.filter(_despesa_do_exercicio([int(ano)]))
 
     total_comprometido = qs.exclude(
         situacao__in=SituacaoDespesa.chaves_sem_impacto()
@@ -1503,214 +1314,17 @@ def despesa_list(request):
         'page_obj':          pagina,
         'total_comprometido': total_comprometido,
         'situacoes':         SituacaoDespesa.objects.all(),
+        'naturezas':         NaturezaRecurso.objects.filter(ativo=True).values_list('nome', flat=True),
         # .order_by() limpa o ordering padrão (-data_despesa) do Meta: sem isso o
         # DISTINCT considera a data completa e o mesmo ano aparece repetido no filtro.
         'anos': sorted(
-            Despesa.objects.order_by().values_list('data_despesa__year', flat=True).distinct()
+            set(Despesa.objects.order_by().filter(recurso__isnull=False)
+                .values_list('recurso__ano_fiscal', flat=True).distinct())
+            | set(Despesa.objects.order_by().filter(recurso__isnull=True)
+                  .values_list('data_despesa__year', flat=True).distinct())
         ),
     }
     return render(request, 'orcamento/despesa_list.html', ctx)
-
-
-def _resolver_situacao(raw):
-    """Resolve a chave da situação da despesa a partir do texto da planilha.
-    Vazio assume 'empenhada'. Retorna a chave, ou None se não reconhecida."""
-    if raw is None or not str(raw).strip():
-        return 'empenhada'
-    raw_norm = _orc_norm(str(raw))
-    for s in SituacaoDespesa.objects.all():
-        if raw_norm in {_orc_norm(s.nome), _orc_norm(s.chave)}:
-            return s.chave
-    return None
-
-
-@gestor_financeiro_required
-def despesa_importar(request):
-    """Importa despesas (execução orçamentária) via planilha Excel ou CSV.
-
-    Colunas: Data, Discriminação, Setor, Origem do Recurso, Rubrica,
-    Nota Empenho, Qtde, Comprometido, Situação. Pensado para inserir
-    rapidamente a execução de anos anteriores. Cada despesa é vinculada ao
-    recurso correspondente (ano da data + setor + origem + natureza + rubrica),
-    de modo que deduz do saldo do recurso."""
-    if request.method == 'POST':
-        arquivo = request.FILES.get('arquivo')
-        if not arquivo:
-            messages.error(request, 'Nenhum arquivo enviado.')
-            return redirect('despesa_importar')
-
-        nome = arquivo.name.lower()
-        try:
-            if nome.endswith('.xlsx'):
-                linhas = _orc_rows_from_xlsx(arquivo)
-            else:
-                linhas = _orc_rows_from_csv(arquivo)
-        except Exception as e:
-            messages.error(request, f'Erro ao ler arquivo: {e}')
-            return redirect('despesa_importar')
-
-        rubrica_natureza_por_label = {
-            str(r): (r.natureza.nome if r.natureza else '')
-            for r in Rubrica.objects.filter(ativo=True).select_related('natureza')
-        }
-
-        count = ignoradas = atualizadas = 0
-        erros = []
-        preexistentes = {}
-        ocorrencias = defaultdict(int)
-        primeira_linha = {}
-        repetidas = defaultdict(list)
-        from django.db import transaction
-        with transaction.atomic():
-            for i, row in enumerate(linhas, 2):  # linha 2 = após cabeçalho
-                try:
-                    data_despesa = _registro_parse_date(row.get(_orc_norm('DATA')))
-                    if not data_despesa:
-                        erros.append(f'Linha {i}: DATA inválida ou ausente.')
-                        continue
-
-                    discriminacao = str(
-                        row.get(_orc_norm('DISCRIMINACAO')) or
-                        row.get(_orc_norm('DISCRIMINACAO DO ITEM')) or ''
-                    ).strip()
-                    if not discriminacao:
-                        erros.append(f'Linha {i}: DISCRIMINAÇÃO obrigatória.')
-                        continue
-
-                    setor = _resolver_setor(row.get(_orc_norm('SETOR')))
-                    if not setor:
-                        erros.append(
-                            f'Linha {i}: SETOR inválido ou não cadastrado '
-                            f'("{row.get(_orc_norm("SETOR"))}").'
-                        )
-                        continue
-
-                    rubrica = _resolver_rubrica(row.get(_orc_norm('RUBRICA')))
-                    if not rubrica:
-                        erros.append(
-                            f'Linha {i}: RUBRICA inválida ou não cadastrada '
-                            f'("{row.get(_orc_norm("RUBRICA"))}").'
-                        )
-                        continue
-                    natureza = rubrica_natureza_por_label.get(rubrica, '')
-
-                    # Vincula a despesa ao recurso orçamentário (para deduzir do saldo).
-                    # Recurso = ano (da data) + setor + origem + natureza + rubrica.
-                    ano = data_despesa.year
-                    origem = _resolver_origem(
-                        row.get(_orc_norm('ORIGEM DO RECURSO')) or row.get(_orc_norm('ORIGEM'))
-                    )
-                    rec_qs = RecursoOrcamentario.objects.filter(
-                        ano_fiscal=ano, setor=setor, natureza=natureza, rubrica=rubrica,
-                    )
-                    if origem:
-                        rec_qs = rec_qs.filter(origem_recurso=origem)
-                    recursos_match = list(rec_qs[:2])
-                    if not recursos_match:
-                        erros.append(
-                            f'Linha {i}: nenhum recurso orçamentário encontrado para '
-                            f'{ano} / {setor} / {origem or "(origem não informada)"} / {natureza} / {rubrica}. '
-                            f'Cadastre o orçamento correspondente antes.'
-                        )
-                        continue
-                    if len(recursos_match) > 1:
-                        erros.append(
-                            f'Linha {i}: mais de um recurso corresponde a '
-                            f'{ano} / {setor} / {natureza} / {rubrica}. '
-                            f'Informe a coluna ORIGEM DO RECURSO para desambiguar.'
-                        )
-                        continue
-                    recurso = recursos_match[0]
-
-                    qtde = _orc_parse_decimal(row.get(_orc_norm('QTDE'))) or Decimal('1')
-                    if qtde <= 0:
-                        qtde = Decimal('1')
-                    comprometido = _orc_parse_decimal(row.get(_orc_norm('COMPROMETIDO')))
-                    if comprometido is None or comprometido < 0:
-                        erros.append(f'Linha {i}: COMPROMETIDO inválido.')
-                        continue
-                    # Mesma precisão do banco (evita falsa diferença ao reimportar).
-                    qtde = qtde.quantize(Decimal('0.001'))
-                    comprometido = comprometido.quantize(Decimal('0.01'))
-                    valor_unitario = (comprometido / qtde).quantize(Decimal('0.01'))
-
-                    situacao = _resolver_situacao(row.get(_orc_norm('SITUACAO')))
-                    if not situacao:
-                        erros.append(
-                            f'Linha {i}: SITUAÇÃO não reconhecida '
-                            f'("{row.get(_orc_norm("SITUACAO"))}").'
-                        )
-                        continue
-
-                    nota_empenho = str(
-                        row.get(_orc_norm('NOTA EMPENHO')) or
-                        row.get(_orc_norm('NOTA DE EMPENHO')) or ''
-                    ).strip()
-
-                    # Idempotência: a mesma despesa (recurso + data + NE + discriminação +
-                    # qtde + valor) já gravada não é criada de novo ao reimportar a planilha.
-                    # Linhas idênticas dentro da mesma planilha são casadas uma a uma com
-                    # as já existentes (a 2ª ocorrência casa com a 2ª despesa igual, etc.).
-                    chave = (recurso.pk, data_despesa, nota_empenho, discriminacao,
-                             qtde.normalize(), comprometido.normalize())
-                    if chave not in preexistentes:
-                        preexistentes[chave] = list(Despesa.objects.filter(
-                            recurso=recurso, data_despesa=data_despesa, nota_empenho=nota_empenho,
-                            discriminacao=discriminacao, quantidade=qtde,
-                            valor_comprometido=comprometido,
-                        ).order_by('pk'))
-                        primeira_linha[chave] = i
-                    else:
-                        repetidas[chave].append(i)
-                    ocorrencia = ocorrencias[chave]
-                    ocorrencias[chave] += 1
-
-                    if ocorrencia < len(preexistentes[chave]):
-                        existente = preexistentes[chave][ocorrencia]
-                        if existente.situacao != situacao:
-                            existente.situacao = situacao
-                            existente.save(update_fields=['situacao', 'atualizada_em'])
-                            atualizadas += 1
-                        else:
-                            ignoradas += 1
-                        continue
-
-                    Despesa.objects.create(
-                        data_despesa=data_despesa,
-                        discriminacao=discriminacao,
-                        recurso=recurso,
-                        setor=recurso.setor,
-                        rubrica=recurso.rubrica,
-                        natureza=recurso.natureza,
-                        nota_empenho=nota_empenho,
-                        quantidade=qtde,
-                        valor_unitario=valor_unitario,
-                        valor_comprometido=comprometido,
-                        situacao=situacao,
-                        criada_por=request.user,
-                    )
-                    count += 1
-                except Exception as e:
-                    erros.append(f'Linha {i}: {e}')
-
-        resumo = f'{count} despesa(s) importada(s).'
-        if ignoradas:
-            resumo += f' {ignoradas} linha(s) ignorada(s) por já estarem cadastradas (importação anterior).'
-        if atualizadas:
-            resumo += f' {atualizadas} despesa(s) já cadastrada(s) tiveram a situação atualizada.'
-        if erros:
-            messages.warning(request, f'{resumo} {len(erros)} erro(s): ' + ' | '.join(erros[:5]))
-        else:
-            messages.success(request, resumo)
-        aviso_rep = _aviso_linhas_repetidas(
-            primeira_linha, repetidas, 'despesa (mesma data, recurso, NE, discriminação, qtde e valor)',
-            acao='foram tratadas como despesas distintas; confira se não é lançamento em duplicidade',
-        )
-        if aviso_rep:
-            messages.warning(request, aviso_rep)
-        return redirect('despesa_list')
-
-    return render(request, 'orcamento/despesa_importar.html')
 
 
 @gestor_financeiro_required
@@ -1737,8 +1351,10 @@ def despesa_template_xlsx(request):
     headers = [
         'DATA', 'DISCRIMINAÇÃO', 'SETOR', 'ORIGEM DO RECURSO', 'RUBRICA',
         'NOTA EMPENHO', 'QTDE', 'COMPROMETIDO', 'SITUAÇÃO',
+        # Opcionais
+        'ANO DO ORÇAMENTO', 'PREGÃO', 'REQUISIÇÃO', 'OBSERVAÇÃO', 'OBJETIVO PDI',
     ]
-    col_widths = [14, 50, 30, 28, 40, 18, 10, 16, 16]
+    col_widths = [14, 50, 30, 28, 40, 18, 10, 16, 16, 20, 30, 16, 40, 50]
 
     header_fill = PatternFill('solid', fgColor='C6543C')
     header_font = Font(bold=True, color='FFFFFF', name='Calibri', size=11)
@@ -1800,7 +1416,7 @@ def despesa_template_xlsx(request):
         dv.error = f'Escolha um valor cadastrado na aba Referência para {label}.'
         dv.showErrorMessage = True
         ws.add_data_validation(dv)
-        dv.add(f'{col_letter}2:{col_letter}501')
+        dv.add(f'{col_letter}2:{col_letter}5001')
 
     add_list_validation('C', 'A', len(setor_labels), 'SETOR')
     add_list_validation('D', 'B', len(origem_labels), 'ORIGEM DO RECURSO')
@@ -1808,7 +1424,7 @@ def despesa_template_xlsx(request):
     add_list_validation('I', 'D', len(situacao_labels), 'SITUAÇÃO')
 
     ws.freeze_panes = 'A2'
-    ws.auto_filter.ref = 'A1:I1'
+    ws.auto_filter.ref = 'A1:N1'
     ws_ref.freeze_panes = 'A2'
 
     response = HttpResponse(
@@ -1824,7 +1440,13 @@ def _is_rubrica_material(rubrica_str):
     return 'consumo' in s or 'permanente' in s
 
 
-def _contexto_despesa(ano_atual):
+def _contexto_despesa(ano_atual, despesa=None):
+    """Monta o contexto (recursos, licitações e PDI) do formulário de despesa.
+    Na edição, o saldo mostrado desconsidera a própria despesa (senão ela seria descontada duas vezes)."""
+    ajuste = {}
+    if despesa and despesa.recurso_id and despesa.situacao not in SituacaoDespesa.chaves_sem_impacto():
+        ajuste[despesa.recurso_id] = despesa.valor_comprometido or Decimal('0')
+
     def build_rubrica_meta():
         meta = {}
         for rb in Rubrica.objects.filter(ativo=True).select_related('natureza'):
@@ -1850,7 +1472,6 @@ def _contexto_despesa(ano_atual):
         codigo = label.split(' - ', 1)[0].strip() if label else ''
         return {'label': label, 'codigo': codigo, 'natureza_key': ''}
 
-    """Monta o contexto de recursos orçamentários para o formulário de despesa."""
     # Todos os anos: permite lançar despesas de exercícios anteriores. O ano é
     # escolhido na cascata do formulário (campo Ano Fiscal), evitando ambiguidade
     # entre recursos de mesma combinação setor/origem/natureza/rubrica em anos distintos.
@@ -1859,7 +1480,7 @@ def _contexto_despesa(ano_atual):
         .select_related('setor')
         .order_by('-ano_fiscal', 'setor__sigla', 'origem_recurso', 'natureza', 'rubrica')
     )
-    recursos_json = json.dumps([
+    recursos_json = _json_js([
         {
             'id': r.pk,
             'ano_fiscal': r.ano_fiscal,
@@ -1872,15 +1493,11 @@ def _contexto_despesa(ano_atual):
             'rubrica_norm': _orc_norm(rubrica_info(r.rubrica)['label']),
             'rubrica_codigo': rubrica_info(r.rubrica)['codigo'],
             'is_material': _is_rubrica_material(r.rubrica),
-            'saldo_atual': float(r.saldo_atual),
+            'saldo_atual': float(r.saldo_atual + ajuste.get(r.pk, Decimal('0'))),
         }
         for r in RecursoOrcamentario.precarregar_saldos(recursos)
     ])
-    itens = (
-        RegistroPrecoItem.objects
-        .select_related('registro', 'registro__pregao')
-        .order_by('registro__numero_pregao', 'numero_item')
-    )
+    itens = _ordenar_itens_registro(RegistroPrecoItem.objects.select_related('registro'))
     licitacao_itens = []
     for item in itens:
         rub_info = rubrica_info(item.rubrica)
@@ -1903,6 +1520,10 @@ def _contexto_despesa(ano_atual):
             'validade': item.validade_efetiva.isoformat() if item.validade_efetiva else '',
             'situacao': situacao,
             'situacao_label': _registro_situacao_label(situacao),
+            'status': item.status,
+            'status_label': item.get_status_display(),
+            'motivo_status': item.motivo_status,
+            'encerrado': item.encerrado,
             'pregao_id': item.registro.pregao_id,
             'marca': item.marca,
         })
@@ -1914,8 +1535,8 @@ def _contexto_despesa(ano_atual):
 
     return {
         'recursos_json': recursos_json,
-        'licitacao_itens_json': json.dumps(licitacao_itens),
-        'pdis_json': json.dumps(pdis),
+        'licitacao_itens_json': _json_js(licitacao_itens),
+        'pdis_json': _json_js(pdis),
         'ano_atual': ano_atual,
     }
 
@@ -1989,7 +1610,7 @@ def _validar_itens_despesa(itens_payload, recurso, exigir_valor_positivo=True, i
             continue
 
         if row.get('is_livre'):
-            discriminacao_livre = str(row.get('discriminacao') or '').strip()[:500]
+            discriminacao_livre = str(row.get('discriminacao') or '').strip()[:2000]
             if not discriminacao_livre:
                 erros.append(f'Linha {idx}: informe a descrição do bem ou serviço.')
                 continue
@@ -2016,6 +1637,8 @@ def _validar_itens_despesa(itens_payload, recurso, exigir_valor_positivo=True, i
         total += valor_comprometido
         linhas.append({'is_livre': item is None, 'item': item,
                        'discriminacao': discriminacao_livre,
+                       'pregao_ref': str(row.get('pregao_ref') or '').strip()[:200],
+                       'categoria': str(row.get('categoria_material') or '').strip()[:100],
                        'quantidade': quantidade, 'valor_unitario': valor_unitario,
                        'valor_comprometido': valor_comprometido, 'pdi_links': pdi_links})
     return linhas, erros, total
@@ -2038,8 +1661,8 @@ def _campos_linha_despesa(linha):
         pdi_vinculos=pdi_links,
     )
     if linha['is_livre']:
-        campos.update(pregao_ref='', pregao=None, registro_preco_item=None,
-                      discriminacao=linha['discriminacao'], categoria_material='')
+        campos.update(pregao_ref=linha['pregao_ref'], pregao=None, registro_preco_item=None,
+                      discriminacao=linha['discriminacao'], categoria_material=linha['categoria'])
     else:
         item = linha['item']
         campos.update(pregao_ref=item.registro.numero_pregao, pregao=item.registro.pregao,
@@ -2048,12 +1671,12 @@ def _campos_linha_despesa(linha):
     return campos
 
 
-def _render_erros_despesa(request, erros, ctx, ano_atual):
+def _render_erros_despesa(request, erros, ctx, ano_atual, despesa=None):
     for erro in erros[:5]:
         messages.error(request, erro)
     if len(erros) > 5:
         messages.error(request, f'Há mais {len(erros) - 5} pendência(s) na despesa.')
-    ctx.update(_contexto_despesa(ano_atual))
+    ctx.update(_contexto_despesa(ano_atual, despesa))
     return render(request, 'orcamento/despesa_form.html', ctx)
 
 
@@ -2063,8 +1686,8 @@ def despesa_create(request):
     ano_atual = date.today().year
     pregao_pk = request.GET.get('pregao')
     initial = {'pregao': pregao_pk} if pregao_pk else {}
-    registro_item_pk = request.GET.get('registro_preco_item')
-    if registro_item_pk:
+    registro_item_pk = request.GET.get('registro_preco_item', '')
+    if registro_item_pk.isdigit():
         registro_item = get_object_or_404(
             RegistroPrecoItem.objects.select_related('registro'),
             pk=registro_item_pk,
@@ -2079,6 +1702,8 @@ def despesa_create(request):
             'quantidade': 1,
             'categoria_material': registro_item.marca,
         })
+    if request.GET.get('continuar'):
+        initial.update(request.session.get('despesa_continuar') or {})
     itens_json = request.POST.get('despesa_itens_json', '').strip()
     if request.method == 'POST' and itens_json:
         form = DespesaForm(request.POST, initial=initial)
@@ -2111,8 +1736,11 @@ def despesa_create(request):
         linhas, erros_itens, total_lote = _validar_itens_despesa(itens_payload or [], recurso)
         erros.extend(erros_itens)
 
-        if recurso and total_lote > recurso.saldo_atual:
-            erros.append(f'Valor total excede o saldo disponível do recurso selecionado (R$ {recurso.saldo_atual:,.2f}).')
+        # Situações que não deduzem do saldo (ex.: cancelada) não dependem dele.
+        if (recurso and situacao not in SituacaoDespesa.chaves_sem_impacto()
+                and total_lote > recurso.saldo_atual):
+            erros.append(
+                f'Valor total excede o saldo disponível do recurso selecionado ({formatar_brl(recurso.saldo_atual)}).')
 
         if erros:
             return _render_erros_despesa(request, erros, {'form': form}, ano_atual)
@@ -2133,6 +1761,13 @@ def despesa_create(request):
                     **_campos_linha_despesa(linha),
                 )
         messages.success(request, f'{len(linhas)} item(ns) de despesa registrado(s).')
+        if request.POST.get('continuar'):
+            # Próximo lançamento já abre com o mesmo recurso, data, situação e empenho.
+            request.session['despesa_continuar'] = {
+                'recurso': recurso.pk, 'data_despesa': data_despesa.isoformat(), 'situacao': situacao,
+                'nota_empenho': request.POST.get('nota_empenho', ''), 'requisicao': request.POST.get('requisicao', ''),
+            }
+            return redirect(reverse('despesa_create') + '?continuar=1')
         return redirect('despesa_list')
 
     form = DespesaForm(request.POST or None, initial=initial)
@@ -2153,10 +1788,10 @@ def despesa_edit(request, pk):
     from decimal import ROUND_HALF_UP
     obj = get_object_or_404(Despesa, pk=pk)
     ano_atual = obj.recurso.ano_fiscal if obj.recurso_id else date.today().year
+    # Valores gravados: o form.is_valid() copia os dados do POST para obj.
+    original = Despesa.objects.get(pk=pk)
     form = DespesaForm(request.POST or None, instance=obj)
     if form.is_valid():
-        # Valores originais (o form.is_valid() já copiou os dados do POST para obj).
-        original = Despesa.objects.get(pk=obj.pk)
         itens_json = (request.POST.get('despesa_itens_json') or '').strip()
         try:
             itens_payload = json.loads(itens_json) if itens_json else []
@@ -2166,7 +1801,7 @@ def despesa_edit(request, pk):
         if itens_payload is None:
             return _render_erros_despesa(
                 request, ['A lista de itens da despesa não pôde ser lida. Nada foi alterado.'],
-                {'form': form, 'object': obj, 'itens_iniciais_json': '[]'}, ano_atual)
+                {'form': form, 'object': obj, 'itens_iniciais_json': '[]'}, ano_atual, original)
 
         if not itens_payload:
             form.save()
@@ -2182,19 +1817,26 @@ def despesa_edit(request, pk):
             itens_payload, recurso, exigir_valor_positivo=False,
             itens_legados=[original.registro_preco_item_id],
         )
+        if linhas:
+            ajuste = original.ajuste_arredondamento(linhas[0]['quantidade'], linhas[0]['valor_unitario'])
+            linhas[0]['valor_comprometido'] += ajuste
+            total += ajuste
         sem_impacto = set(SituacaoDespesa.chaves_sem_impacto())
         if not erros and situacao not in sem_impacto:
             saldo = recurso.saldo_atual
+            ja_deduzido = Decimal('0')
             if original.recurso_id == recurso.pk and original.situacao not in sem_impacto:
-                saldo += original.valor_comprometido or Decimal('0')
-            if total > saldo:
+                ja_deduzido = original.valor_comprometido or Decimal('0')
+                saldo += ja_deduzido
+            # Recurso já estourado: ainda dá para corrigir a despesa sem aumentar o gasto.
+            if total > saldo and total > ja_deduzido:
                 erros.append(
-                    f'Valor total dos itens (R$ {total:,.2f}) excede o saldo disponível do '
-                    f'recurso selecionado (R$ {saldo:,.2f}).'
+                    f'Valor total dos itens ({formatar_brl(total)}) excede o saldo disponível do '
+                    f'recurso selecionado ({formatar_brl(saldo)}).'
                 )
         if erros:
             return _render_erros_despesa(
-                request, erros, {'form': form, 'object': obj, 'itens_iniciais_json': '[]'}, ano_atual)
+                request, erros, {'form': form, 'object': obj, 'itens_iniciais_json': '[]'}, ano_atual, original)
 
         with transaction.atomic():
             despesa = form.save(commit=False)
@@ -2256,7 +1898,7 @@ def despesa_edit(request, pk):
         val_unit_str = format(val_unit, 'f')
 
         if _is_rubrica_material(obj.rubrica) and obj.registro_preco_item_id:
-            raw = json.dumps([{
+            raw = _json_js([{
                 'registro_preco_item': str(obj.registro_preco_item_id),
                 'quantidade': qtd_str,
                 'valor_unitario': val_unit_str,
@@ -2265,9 +1907,11 @@ def despesa_edit(request, pk):
                 'pdi_links': pdi_links,
             }], ensure_ascii=False)
         else:
-            raw = json.dumps([{
+            raw = _json_js([{
                 'id': 'livre_1',
                 'discriminacao': obj.discriminacao or '',
+                'pregao_ref': obj.pregao_ref or '',
+                'categoria_material': obj.categoria_material or '',
                 'rubrica': obj.rubrica or '',
                 'quantidade': qtd_str,
                 'valor_unitario': val_unit_str,
@@ -2277,7 +1921,7 @@ def despesa_edit(request, pk):
         itens_iniciais_json = raw.replace('</', '<\\/')
 
     ctx = {'form': form, 'object': obj, 'itens_iniciais_json': itens_iniciais_json}
-    ctx.update(_contexto_despesa(ano_atual))
+    ctx.update(_contexto_despesa(ano_atual, original))
     return render(request, 'orcamento/despesa_form.html', ctx)
 
 
@@ -2587,8 +2231,41 @@ def licitacao_list(request):
 
 REGISTRO_PRECO_HEADERS = [
     'Pregão', 'Material Licitado', 'Item', 'Material', 'Rubrica', 'Unidade', 'Qtd. Emp.',
-    'Marca', 'Valor', 'Saldo UFPB', 'Saldo Unidade', 'Validade',
+    'Marca', 'Valor', 'Saldo UFPB', 'Saldo Unidade', 'Validade', 'Status', 'Motivo do Status',
 ]
+
+
+def _registro_parse_status(value):
+    """Lê a coluna Status da planilha. Retorna a chave, '' (não informado) ou None se
+    não reconhecer. Com mais de uma marcação (ex.: "Bloqueado; Restrito") vale a mais grave."""
+    texto = _orc_norm(value)
+    if not texto:
+        return ''
+    if texto in ('SEM RESTRICAO', 'SEM MARCACAO', 'LIBERADO', 'DISPONIVEL'):
+        return 'sem_restricao'
+    for trecho, chave in (('CANCELAD', 'cancelado'), ('NAO VIGENTE', 'nao_vigente'),
+                          ('BLOQUEAD', 'bloqueado'), ('RESTRIT', 'restrito')):
+        if trecho in texto:
+            return chave
+    return None
+
+
+def _celula(row, *nomes):
+    """Primeira coluna preenchida entre os nomes aceitos. O zero conta como preenchido."""
+    for nome in nomes:
+        valor = row.get(_orc_norm(nome))
+        if valor is not None and str(valor).strip() != '':
+            return valor
+    return None
+
+
+def _celula_texto(row, *nomes):
+    valor = _celula(row, *nomes)
+    if valor is None:
+        return ''
+    if isinstance(valor, float) and valor.is_integer():
+        valor = int(valor)
+    return str(valor).strip()
 
 
 def _registro_parse_date(value):
@@ -2729,11 +2406,11 @@ def registro_preco_list(request):
     q = request.GET.get('q', '').strip()
     origem = request.GET.get('origem', '').strip()
     situacao = request.GET.get('situacao', '').strip()
+    status = request.GET.get('status', '').strip()
 
     qs = (
         RegistroPrecoItem.objects
-        .select_related('registro', 'pregao_item__item')
-        .order_by('registro__numero_pregao', 'numero_item')
+        .select_related('registro')
     )
     if q:
         qs = qs.filter(
@@ -2742,31 +2419,38 @@ def registro_preco_list(request):
             Q(marca__icontains=q) |
             Q(rubrica__icontains=q) |
             Q(registro__numero_pregao__icontains=q) |
-            Q(numero_item__icontains=q)
+            Q(numero_item__icontains=q) |
+            Q(motivo_status__icontains=q)
         )
     if origem:
         qs = qs.filter(registro__origem=origem)
 
-    itens = list(qs)
+    if status == 'nao_informado':
+        qs = qs.filter(status='')
+    elif status:
+        qs = qs.filter(status=status)
+
+    itens = _ordenar_itens_registro(qs)
     if situacao:
         itens = [i for i in itens if i.situacao_vigencia == situacao]
 
     registros = {i.registro_id: i.registro for i in itens}
+    # Item cancelado ou não vigente no SIPAC não conta como vigente, mesmo com a ata na validade.
     stats = {
         'total': len(itens),
-        'vigentes': sum(1 for i in itens if i.situacao_vigencia == 'vigente'),
-        'a_vencer': sum(1 for i in itens if i.situacao_vigencia == 'a_vencer'),
-        'vencidos': sum(1 for i in itens if i.situacao_vigencia == 'vencido'),
+        'vigentes': sum(1 for i in itens if not i.encerrado and i.situacao_vigencia in ('vigente', 'a_vencer')),
+        'bloqueados': sum(1 for i in itens if i.status == 'bloqueado'),
+        'encerrados': sum(1 for i in itens if i.encerrado),
         'pregoes_total': len(registros),
-        'pregoes_vigentes': sum(1 for r in registros.values() if r.situacao_vigencia == 'vigente'),
+        'pregoes_vigentes': sum(1 for r in registros.values() if r.situacao_vigencia in ('vigente', 'a_vencer')),
     }
     pagina = paginar(request, itens)
     ctx = {
         'itens': pagina,
         'page_obj': pagina,
         'stats': stats,
-        'filtros': {'q': q, 'origem': origem, 'situacao': situacao},
-        'situacao_label': _registro_situacao_label,
+        'filtros': {'q': q, 'origem': origem, 'situacao': situacao, 'status': status},
+        'status_opcoes': RegistroPrecoItem.STATUS_CHOICES,
     }
     return render(request, 'orcamento/registro_preco_list.html', ctx)
 
@@ -2817,7 +2501,7 @@ def registro_preco_template_xlsx(request):
         cell.alignment = Alignment(horizontal='center', vertical='center')
         cell.border = border
 
-    widths = [18, 60, 10, 60, 38, 16, 14, 24, 16, 16, 16, 16]
+    widths = [18, 60, 10, 60, 38, 16, 14, 24, 16, 16, 16, 16, 18, 60]
     for idx, width in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(idx)].width = width
     ws.freeze_panes = 'A2'
@@ -2837,7 +2521,22 @@ def registro_preco_template_xlsx(request):
         dv.promptTitle = 'Rubrica'
         dv.prompt = 'Selecione uma rubrica cadastrada.'
         ws.add_data_validation(dv)
-        dv.add('E2:E501')
+        dv.add('E2:E5001')
+
+    status_nomes = [nome for _chave, nome in RegistroPrecoItem.STATUS_CHOICES]
+    ws_ref['B1'] = 'Status'
+    ws_ref['B1'].font = Font(bold=True)
+    for row, value in enumerate(status_nomes, 2):
+        ws_ref.cell(row=row, column=2, value=value)
+    ws_ref.column_dimensions['B'].width = 20
+    dv_status = DataValidation(
+        type='list', formula1=f"'Referências'!$B$2:$B${len(status_nomes) + 1}", allow_blank=True)
+    dv_status.errorTitle = 'Status inválido'
+    dv_status.error = 'Escolha um status da aba Referências ou deixe em branco.'
+    dv_status.promptTitle = 'Status'
+    dv_status.prompt = 'Marcação do item na ata do SIPAC. Em branco = não informado.'
+    ws.add_data_validation(dv_status)
+    dv_status.add('M2:M5001')
 
     response = HttpResponse(
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -2861,95 +2560,132 @@ def registro_preco_importar(request):
             messages.error(request, f'Não foi possível ler a planilha: {exc}')
             return redirect('registro_preco_importar')
 
-        criados = atualizados = 0
         erros = []
         primeira_linha = {}
         repetidas = defaultdict(list)
-        for idx, row in enumerate(rows, 2):
-            numero_pregao = str(row.get(_orc_norm('Pregão')) or row.get(_orc_norm('Pregao')) or '').strip()
-            numero_item = str(row.get(_orc_norm('Item')) or '').strip()
-            material_licitado = str(row.get(_orc_norm('Material Licitado')) or '').strip()
-            material = str(row.get(_orc_norm('Material')) or '').strip()
-            rubrica_raw = str(row.get(_orc_norm('Rubrica')) or '').strip()
-            unidade = _normalizar_unidade_registro(
-                row.get(_orc_norm('Unidade')) or
-                row.get(_orc_norm('Unid.')) or
-                row.get(_orc_norm('Unid')) or
-                row.get(_orc_norm('Und.')) or
-                row.get(_orc_norm('Und')) or
-                ''
-            )
-            marca = str(row.get(_orc_norm('Marca')) or '').strip()
-            saldo_unidade = str(
-                row.get(_orc_norm('Saldo Unidade')) or
-                row.get(_orc_norm('Saldo Und.')) or
-                row.get(_orc_norm('Saldo Und')) or
-                ''
-            ).strip()
-            validade = _registro_parse_date(row.get(_orc_norm('Validade')))
+        criar, atualizar = [], []
+        limites = {f: RegistroPrecoItem._meta.get_field(f).max_length
+                   for f in ('numero_item', 'unidade', 'marca', 'saldo_unidade')}
+        limites['numero_pregao'] = RegistroPrecoVigente._meta.get_field('numero_pregao').max_length
 
-            if not (numero_pregao and numero_item and material):
-                erros.append(f'Linha {idx}: Pregão, Item e Material são obrigatórios.')
-                continue
-            try:
-                rubrica = rubrica_normalizada(rubrica_raw, strict=bool(rubrica_raw))
-            except ValueError as exc:
-                erros.append(f'Linha {idx}: {exc}')
-                continue
+        with transaction.atomic():
+            registros = {}
+            for reg in RegistroPrecoVigente.objects.filter(origem='sipac').order_by('-pk'):
+                registros[reg.numero_pregao] = reg
+            existentes = {}
+            por_identidade = defaultdict(list)
+            for item in RegistroPrecoItem.objects.filter(registro__origem='sipac').select_related('registro'):
+                existentes[item.chave_importacao] = item
+                por_identidade[_registro_preco_chave(
+                    item.registro.numero_pregao, item.numero_item, item.material, item.marca)].append(item)
+            chaves_planilha = set()
+            linhas = []
 
-            quantidade_empenhada = _orc_parse_decimal(
-                row.get(_orc_norm('Qtd. Emp.')) or row.get(_orc_norm('Qtd Emp'))
-            )
-            valor = _orc_parse_decimal(row.get(_orc_norm('Valor')))
-            saldo = _orc_parse_decimal(
-                row.get(_orc_norm('Saldo UFPB')) or
-                row.get(_orc_norm('Saldo'))
-            )
-            chave = 'sipac:' + _registro_preco_chave(numero_pregao, numero_item, material, marca, validade or '')
-            # Mesmo item repetido na planilha: não sobrescreve em silêncio a 1ª linha.
-            if chave in primeira_linha:
-                repetidas[chave].append(idx)
-                continue
-            primeira_linha[chave] = idx
+            for idx, row in enumerate(rows, 2):
+                idx = row.get(LINHA_PLANILHA, idx)
+                numero_pregao = _celula_texto(row, 'Pregão')
+                numero_item = _celula_texto(row, 'Item')
+                material = _celula_texto(row, 'Material')
+                rubrica_raw = _celula_texto(row, 'Rubrica')
+                marca = _celula_texto(row, 'Marca')
+                unidade = _normalizar_unidade_registro(
+                    _celula_texto(row, 'Unidade', 'Unid.', 'Unid', 'Und.', 'Und'))
+                saldo_unidade = _celula(row, 'Saldo Unidade', 'Saldo Und.', 'Saldo Und')
+                if isinstance(saldo_unidade, (int, float, Decimal)) and not isinstance(saldo_unidade, bool):
+                    saldo_unidade = _format_quantidade_saldo_unidade(str(saldo_unidade))
+                saldo_unidade = str(saldo_unidade if saldo_unidade is not None else '').strip()
+                validade_raw = _celula(row, 'Validade')
+                validade = _registro_parse_date(validade_raw)
 
-            registro = RegistroPrecoVigente.objects.filter(
-                origem='sipac',
-                numero_pregao=numero_pregao,
-            ).first()
-            if not registro:
-                registro = RegistroPrecoVigente(
-                    origem='sipac',
-                    numero_pregao=numero_pregao,
-                    criado_por=request.user,
-                )
-            registro.objeto = registro.objeto or f'Pregão {numero_pregao}'
-            if validade and (not registro.validade or validade > registro.validade):
-                registro.validade = validade
-            registro.save()
+                if not (numero_pregao and numero_item and material):
+                    erros.append(f'Linha {idx}: Pregão, Item e Material são obrigatórios.')
+                    continue
+                if validade_raw is not None and not validade:
+                    erros.append(f'Linha {idx}: Validade não reconhecida ("{validade_raw}").')
+                    continue
+                try:
+                    rubrica = rubrica_normalizada(rubrica_raw, strict=bool(rubrica_raw))
+                except ValueError as exc:
+                    erros.append(f'Linha {idx}: {exc}')
+                    continue
+                status = _registro_parse_status(_celula(row, 'Status', 'Situação'))
+                if status is None:
+                    erros.append(f'Linha {idx}: Status não reconhecido ("{_celula(row, "Status", "Situação")}").')
+                    continue
+                longos = [nome for nome, texto in (
+                    ('numero_pregao', numero_pregao), ('numero_item', numero_item), ('unidade', unidade),
+                    ('marca', marca), ('saldo_unidade', saldo_unidade)) if len(texto) > limites[nome]]
+                if longos:
+                    erros.append(f'Linha {idx}: texto longo demais em {", ".join(longos)}.')
+                    continue
 
-            _, created = RegistroPrecoItem.objects.update_or_create(
-                chave_importacao=chave,
-                defaults={
-                    'registro': registro,
-                    'pregao_item': None,
+                chave = 'sipac:' + _registro_preco_chave(numero_pregao, numero_item, material, marca, validade or '')
+                # Mesmo item repetido na planilha: não sobrescreve em silêncio a 1ª linha.
+                if chave in primeira_linha:
+                    repetidas[chave].append(idx)
+                    continue
+                primeira_linha[chave] = idx
+                chaves_planilha.add(chave)
+
+                campos = {
                     'numero_item': numero_item,
-                    'material_licitado': material_licitado,
+                    'material_licitado': _celula_texto(row, 'Material Licitado'),
                     'material': material,
                     'rubrica': rubrica,
                     'unidade': unidade,
-                    'quantidade_empenhada': quantidade_empenhada,
+                    'quantidade_empenhada': _orc_parse_decimal(_celula(row, 'Qtd. Emp.', 'Qtd Emp')),
                     'marca': marca,
-                    'valor': valor,
-                    'saldo': saldo,
+                    'valor': _orc_parse_decimal(_celula(row, 'Valor')),
+                    'saldo': _orc_parse_decimal(_celula(row, 'Saldo UFPB', 'Saldo')),
                     'saldo_unidade': saldo_unidade,
                     'validade': validade,
+                    'chave_importacao': chave,
                 }
-            )
-            criados += 1 if created else 0
-            atualizados += 0 if created else 1
+                # Planilha antiga, sem a coluna Status: mantém o que já estava gravado.
+                if _orc_norm('Status') in row or _orc_norm('Situação') in row:
+                    campos['status'] = status
+                    campos['motivo_status'] = _celula_texto(row, 'Motivo do Status', 'Motivo')
+                linhas.append((numero_pregao, campos))
+
+            agora = timezone.now()
+            for numero_pregao, campos in linhas:
+                validade = campos['validade']
+                registro = registros.get(numero_pregao)
+                if not registro:
+                    registro = registros[numero_pregao] = RegistroPrecoVigente(
+                        origem='sipac', numero_pregao=numero_pregao, objeto=f'Pregão {numero_pregao}',
+                        validade=validade, criado_por=request.user)
+                    registro.save()
+                elif validade and (not registro.validade or validade > registro.validade):
+                    registro.validade = validade
+                    registro.save(update_fields=['validade', 'atualizado_em'])
+
+                item = existentes.get(campos['chave_importacao'])
+                if item is None:
+                    # Ata prorrogada: é o mesmo item com outra validade. Atualiza em vez de duplicar.
+                    antigos = por_identidade[_registro_preco_chave(
+                        numero_pregao, campos['numero_item'], campos['material'], campos['marca'])]
+                    item = next((i for i in antigos if i.chave_importacao not in chaves_planilha), None)
+                if item is None:
+                    criar.append(RegistroPrecoItem(registro=registro, **campos))
+                    continue
+                for campo, valor in campos.items():
+                    setattr(item, campo, valor)
+                item.registro = registro
+                item.atualizado_em = agora
+                atualizar.append(item)
+
+            RegistroPrecoItem.objects.bulk_create(criar, batch_size=300)
+            RegistroPrecoItem.objects.bulk_update(atualizar, [
+                'registro', 'numero_item', 'material_licitado', 'material', 'rubrica', 'unidade',
+                'quantidade_empenhada', 'marca', 'valor', 'saldo', 'saldo_unidade', 'validade',
+                'status', 'motivo_status', 'chave_importacao', 'atualizado_em'], batch_size=50)
+        criados, atualizados = len(criar), len(atualizar)
 
         if erros:
-            messages.warning(request, 'Importação concluída com alertas: ' + ' | '.join(erros[:8]))
+            resto = f' | … e mais {len(erros) - 8}' if len(erros) > 8 else ''
+            messages.warning(
+                request, f'{len(erros)} linha(s) não importada(s): ' + ' | '.join(erros[:8]) + resto)
         aviso_rep = _aviso_linhas_repetidas(
             primeira_linha, repetidas, 'item (pregão, item, material, marca e validade)')
         if aviso_rep:

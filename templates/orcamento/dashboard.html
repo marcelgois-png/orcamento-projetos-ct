@@ -1,5 +1,5 @@
 {% extends 'base_orcamento.html' %}
-{% load l10n %}
+{% load l10n core_tags %}
 
 {% block title %}Dashboard Público – Orçamento – Financeiro CT{% endblock %}
 
@@ -322,9 +322,9 @@
               <tr>
                 <td>{{ row.origem }}</td>
                 {% for v in row.valores %}
-                <td>{% if v %}R$ {{ v|floatformat:2 }}{% else %}—{% endif %}</td>
+                <td>{% if v %}R$ {{ v|floatformat:"2g" }}{% else %}—{% endif %}</td>
                 {% endfor %}
-                <td class="fw-bold">R$ {{ row.total|floatformat:2 }}</td>
+                <td class="fw-bold">R$ {{ row.total|floatformat:"2g" }}</td>
               </tr>
               {% empty %}
               <tr><td colspan="99" class="text-center text-muted py-3">Sem dados.</td></tr>
@@ -334,8 +334,8 @@
             <tfoot>
               <tr>
                 <td>TOTAL</td>
-                {% for t in tabela_cruzada.totais %}<td>R$ {{ t|floatformat:2 }}</td>{% endfor %}
-                <td>R$ {{ tabela_cruzada.grand_total|floatformat:2 }}</td>
+                {% for t in tabela_cruzada.totais %}<td>R$ {{ t|floatformat:"2g" }}</td>{% endfor %}
+                <td>R$ {{ tabela_cruzada.grand_total|floatformat:"2g" }}</td>
               </tr>
             </tfoot>
             {% endif %}
@@ -366,8 +366,8 @@
                 <td>{{ r.origem }}</td>
                 <td>{{ r.natureza }}</td>
                 <td>{{ r.rubrica|default:"—" }}</td>
-                <td class="text-end text-nowrap">R$ {{ r.orcado|floatformat:2 }}</td>
-                <td class="text-end text-nowrap fw-semibold">R$ {{ r.saldo|floatformat:2 }}</td>
+                <td class="text-end text-nowrap">R$ {{ r.orcado|floatformat:"2g" }}</td>
+                <td class="text-end text-nowrap fw-semibold">R$ {{ r.saldo|floatformat:"2g" }}</td>
               </tr>
               {% empty %}
               <tr><td colspan="7" class="text-center text-muted py-3">Nenhum recurso encontrado.</td></tr>
@@ -398,8 +398,8 @@
               {% for d in tabela_bens %}
               <tr>
                 <td class="px-3">{{ d.discriminacao }}</td>
-                <td class="text-end text-nowrap fw-semibold">R$ {{ d.valor_comprometido|floatformat:2 }}</td>
-                <td class="text-end">{{ d.quantidade|floatformat:0 }}</td>
+                <td class="text-end text-nowrap fw-semibold">R$ {{ d.valor_comprometido|floatformat:"2g" }}</td>
+                <td class="text-end">{{ d.quantidade|numero_br }}</td>
                 <td>{{ d.nota_empenho|default:"—" }}</td>
               </tr>
               {% empty %}

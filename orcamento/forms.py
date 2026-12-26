@@ -7,7 +7,7 @@ from core.models import Setor
 from .models import (
     RecursoOrcamentario, Transferencia, Despesa,
     Pdi, PdiPerspectiva, PdiObjetivoEstrategico, PdiIndicador, PdiMeta,
-    NaturezaRecurso, Rubrica, OrigemRecurso, RegistroPrecoItem, SituacaoDespesa,
+    NaturezaRecurso, Rubrica, OrigemRecurso, RegistroPrecoItem, SituacaoDespesa, formatar_brl,
 )
 
 
@@ -183,6 +183,10 @@ class TransferenciaForm(forms.ModelForm):
             self.add_error('destino', 'Origem e destino não podem ser iguais.')
             return cleaned
 
+        if origem.ano_fiscal != destino.ano_fiscal:
+            self.add_error(
+                'destino', f'Origem ({origem.ano_fiscal}) e destino ({destino.ano_fiscal}) devem ser do mesmo ano.')
+
         if origem.origem_recurso != destino.origem_recurso:
             self.add_error(
                 'destino',
@@ -231,7 +235,7 @@ class TransferenciaForm(forms.ModelForm):
         if inst.pk and inst.status == 'realizada' and inst.origem_id == origem.pk:
             saldo += inst.valor or Decimal('0')
         if valor and valor > saldo:
-            self.add_error('valor', f'Valor excede o saldo disponível (R$ {saldo:,.2f}).')
+            self.add_error('valor', f'Valor excede o saldo disponível ({formatar_brl(saldo)}).')
 
         # Na edição, reduzir o valor ou trocar o destino retira dinheiro do destino
         # original: bloqueia se ele já tiver gasto o que recebeu (saldo negativo).
@@ -259,7 +263,8 @@ class DespesaForm(forms.ModelForm):
             'nota_empenho':       forms.TextInput(attrs={'class': 'form-control'}),
             'pregao_ref':         forms.TextInput(attrs={'class': 'form-control'}),
             'pregao':             forms.Select(attrs={'class': 'form-select'}),
-            'registro_preco_item': forms.Select(attrs={'class': 'form-select'}),
+            # Preenchido pelo script da tela: uma lista com milhares de opções pesaria a página.
+            'registro_preco_item': forms.HiddenInput(),
             'discriminacao':      forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'quantidade':         forms.NumberInput(attrs={'class': 'form-control', 'step': '0.001'}),
             'valor_unitario':     forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
@@ -287,11 +292,7 @@ class DespesaForm(forms.ModelForm):
         self.fields['indicador_pdi'].empty_label = '— Selecione —'
         self.fields['pregao'].empty_label = '— Nenhum (licitação externa) —'
 
-        self.fields['registro_preco_item'].queryset = (
-            RegistroPrecoItem.objects.select_related('registro', 'pregao_item')
-            .order_by('registro__numero_pregao', 'numero_item')
-        )
-        self.fields['registro_preco_item'].empty_label = '— Nenhum —'
+        self.fields['registro_preco_item'].queryset = RegistroPrecoItem.objects.select_related('registro')
 
         # Natureza e Rubrica dinâmicas
         self.fields['natureza'] = forms.ChoiceField(
@@ -338,14 +339,24 @@ class DespesaForm(forms.ModelForm):
             self.add_error('recurso', 'Selecione o recurso que será utilizado para esta despesa.')
             return cleaned
 
-        saldo_disponivel = recurso.saldo_atual
-        if self.instance.pk and self.instance.recurso_id == recurso.pk:
-            saldo_disponivel += self.instance.valor_comprometido or Decimal('0')
+        # Situações que não deduzem do saldo (ex.: cancelada) não dependem dele: dá para
+        # cancelar uma despesa mesmo com o recurso já estourado.
+        sem_impacto = SituacaoDespesa.chaves_sem_impacto()
+        if cleaned.get('situacao') in sem_impacto:
+            return cleaned
 
-        if valor and valor > saldo_disponivel:
+        saldo_disponivel = recurso.saldo_atual
+        ja_deduzido = Decimal('0')
+        if (self.instance.pk and self.instance.recurso_id == recurso.pk
+                and self.instance.situacao not in sem_impacto):
+            ja_deduzido = self.instance.valor_comprometido or Decimal('0')
+            saldo_disponivel += ja_deduzido
+            valor += self.instance.ajuste_arredondamento(cleaned.get('quantidade'), cleaned.get('valor_unitario'))
+
+        if valor > saldo_disponivel and valor > ja_deduzido:
             self.add_error(
                 'valor_comprometido',
-                f'Valor excede o saldo disponível do recurso selecionado (R$ {saldo_disponivel:,.2f}).',
+                f'Valor excede o saldo disponível do recurso selecionado ({formatar_brl(saldo_disponivel)}).',
             )
 
         return cleaned

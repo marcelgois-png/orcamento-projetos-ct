@@ -159,9 +159,9 @@ th.sortable-col:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
               </span>
             </td>
             <td>{{ r.rubrica|truncatechars:35 }}</td>
-            <td class="text-end">R$&nbsp;{{ r.valor_orcamentario|floatformat:2|intcomma }}</td>
+            <td class="text-end">R$&nbsp;{{ r.valor_orcamentario|floatformat:"2g" }}</td>
             <td class="text-end {% if r.saldo_atual < 0 %}text-danger fw-semibold{% elif r.saldo_atual == 0 %}text-muted{% else %}text-success{% endif %}">
-              R$&nbsp;{{ r.saldo_atual|floatformat:2|intcomma }}
+              R$&nbsp;{{ r.saldo_atual|floatformat:"2g" }}
             </td>
             <td class="text-center text-nowrap">
               <a href="{% url 'recurso_edit' r.pk %}" class="btn btn-xs btn-outline-secondary" title="Editar">
@@ -202,7 +202,7 @@ th.sortable-col:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
               </span>
             </td>
             <td class="text-end {% if r.transf_tipo == 'debito' %}text-danger{% else %}text-success{% endif %} fw-semibold">
-              {% if r.transf_tipo == 'debito' %}−{% else %}+{% endif %}R$&nbsp;{{ r.valor_orcamentario|floatformat:2|cut:"-"|intcomma }}
+              {% if r.transf_tipo == 'debito' %}−{% else %}+{% endif %}R$&nbsp;{{ r.valor_orcamentario|floatformat:"2g"|cut:"-" }}
             </td>
             <td class="text-end text-muted">—</td>
             <td class="text-center text-nowrap">
@@ -219,9 +219,9 @@ th.sortable-col:not(.asc):not(.desc) .sort-icon::after { content: '⇅'; }
           <tr>
             <td></td>
             <td colspan="5" class="px-3 text-end">Totais:</td>
-            <td class="text-end">R$&nbsp;{{ total_orcado|floatformat:2|intcomma }}</td>
+            <td class="text-end">R$&nbsp;{{ total_orcado|floatformat:"2g" }}</td>
             <td class="text-end {% if total_saldo < 0 %}text-danger{% else %}text-success{% endif %}">
-              R$&nbsp;{{ total_saldo|floatformat:2|intcomma }}
+              R$&nbsp;{{ total_saldo|floatformat:"2g" }}
             </td>
             <td></td>
           </tr>

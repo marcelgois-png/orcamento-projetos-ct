@@ -234,10 +234,21 @@ e depois o passo extra abaixo.
 
 **Passo extra: importar setores e servidores do inventário**
 
-Há 3 migrações novas, aplicadas pelo entrypoint: `core.0031_perfil_trocar_senha`,
-`orcamento.0019_pdi_por_exercicio` e `orcamento.0020_pdi_vincula_existentes`
+Há 6 migrações novas, aplicadas pelo entrypoint: `core.0031_perfil_trocar_senha`,
+`core.0032_importacao_controle` (tipo de setor "Projeto ou unidade externa"),
+`orcamento.0019_pdi_por_exercicio`, `orcamento.0020_pdi_vincula_existentes`
 (as perspectivas de PDI já cadastradas passam a pertencer a um "PDI UFPB 2024–2028";
-metas repetidas do mesmo indicador e ano são removidas).
+metas repetidas do mesmo indicador e ano são removidas),
+`orcamento.0021_registro_preco_status` (status e motivo do SIPAC em cada item de licitação) e
+`orcamento.0022_importacao_controle` (correspondências usadas na importação).
+
+**Passo extra: importar a execução orçamentária desde 2021**
+
+Faça depois de importar os setores (passo abaixo), pela tela: **Execução Orçamentária →
+Despesas → Importar**, enviando a planilha de controle da execução como está. O sistema
+mostra a conferência (totais por ano, erros, setores e situações) e só grava ao confirmar.
+Tire um backup antes; se 2026 já tiver lançamentos no sistema, confira na tela o aviso
+de despesas que existem no sistema e não aparecem na planilha.
 Depois do deploy, copie a planilha "01 Inventário dos Espaços Físicos do CT.xlsx"
 para o servidor (ex.: `/tmp/inventario.xlsx`) e rode, primeiro em simulação:
 
